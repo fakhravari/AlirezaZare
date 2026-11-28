@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Identity;
 using Shop.Data.Application.Account.Contracts;
 using Shop.Data.Application.Admin.Contracts;
 using Shop.Data.Application.Email.Contracts;
@@ -19,6 +20,7 @@ using Shop.Data.Infrastructure.Persistence;
 using Shop.Data.Infrastructure.Persistence.Repositories;
 using Shop.Data.Infrastructure.Store;
 using Shop.Data.Infrastructure.Warehouse;
+using Shop.Data.Domain.Admin.Entities;
 
 namespace Shop.Data.Infrastructure;
 
@@ -26,6 +28,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddAdminDataOperations(this IServiceCollection services)
     {
+        services.AddSingleton<PasswordHasher<AdminSystemUser>>();
+        services.AddScoped<IAdminIdentityData, AdminIdentityData>();
         services.AddScoped<IAdminUsersData, AdminUsersDataService>();
         services.AddScoped<IWarehouseMovementsAdminData, WarehouseMovementsAdminData>();
         services.AddScoped<IWarehouseDefinitionsAdminData, WarehouseDefinitionsAdminData>();
@@ -46,7 +50,6 @@ public static class DependencyInjection
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IEmailVerificationCodeStore, DatabaseEmailVerificationCodeStore>();
         services.AddScoped<IAccountDataCommands, AccountDataCommands>();
-        services.AddScoped<IAdminIdentityData, AdminIdentityData>();
         services.AddScoped<ISystemProblemsData, SystemProblemsDataService>();
         services.AddScoped<IWarehouseStockLedger, WarehouseStockLedger>();
         services.AddScoped<IVoucherNumberGenerator, VoucherNumberGenerator>();

@@ -32,6 +32,7 @@ test('category features distinguish inherited and direct selections', { skip: !e
   await page.locator('[data-category-content]').first().click();
   await page.locator('[data-feature-choice][value="1"]').waitFor();
   assert.equal(await page.locator('[data-feature-choice][value="1"]').isDisabled(), true);
+  assert.equal(await page.locator('[data-feature-value-owner] option[value="1"]').count(), 0);
   assert.equal(await page.locator('[data-feature-choice][value="2"]').isChecked(), true);
   await page.locator('[data-feature-save]').click();
   await page.waitForFunction(() => window.calls.some(call => call.body));

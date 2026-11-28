@@ -20,6 +20,8 @@ test('catalog feature manager creates and edits color metadata', { skip: !exists
     window.features = [
       { id: 1, name: 'سایز', kind: 1, isActive: true, values: [{ id: 10, name: 'بزرگ', isActive: true }] },
       { id: 2, name: 'رنگ', kind: 2, isActive: true, values: [{ id: 20, name: 'آبی', isActive: true, valueKey: 'blue', nameEn: 'Blue', hexCode: '#2563EB' }] },
+      { id: 3, name: 'رنگ', kind: 1, isActive: true, values: [{ id: 30, name: 'قرمز', isActive: true, valueKey: 'red', nameEn: 'Red', hexCode: '#DC2626' }] },
+      { id: 4, name: 'رنگ خردکن', kind: 1, isActive: true, values: [{ id: 40, name: 'شفاف', isActive: true, valueKey: 'clear', nameEn: 'Clear', hexCode: '#E2E8F0' }] },
     ];
     window.AdminUI = { getJson: async (input, options) => {
       const url = String(input);
@@ -69,5 +71,18 @@ test('catalog feature manager creates and edits color metadata', { skip: !exists
   await page.waitForFunction(() => window.calls.some(call => call.method === 'PUT' && call.url.endsWith('/2/values/20')));
   const updateCall = await page.evaluate(() => window.calls.find(call => call.method === 'PUT' && call.url.endsWith('/2/values/20')));
   assert.deepEqual(JSON.parse(updateCall.body), { name: 'آبی', nameEn: 'Azure', valueKey: 'blue', hexCode: '#1D4ED8' });
-  assert.equal(await page.locator('[data-reference-feature-list="1"] > ul > li[role="treeitem"]').count(), 1);
+  const priceColorList = page.locator('[data-reference-feature-list="1"]');
+  const priceColorRoot = priceColorList.locator('[data-reference-rename-feature="3"]').locator('xpath=../..');
+  assert.match(await priceColorRoot.locator('strong').innerText(), /رنگ/);
+  assert.equal(await priceColorRoot.locator('[data-reference-rename-feature]').isDisabled(), true);
+  await priceColorRoot.locator('.admin-permission-toggle').click();
+  await priceColorList.locator('[data-reference-value-update="30"] [name="hexCode"]').waitFor();
+  assert.equal(await priceColorRoot.locator('[style*="background-color"]').count(), 1);
+  assert.equal(await priceColorList.locator('[data-reference-value-create="3"] [name="valueKey"]').count(), 1);
+  const namedColorRoot = priceColorList.locator('[data-reference-rename-feature="4"]').locator('xpath=../..');
+  assert.match(await namedColorRoot.locator('strong').innerText(), /رنگ خردکن/);
+  assert.equal(await namedColorRoot.locator('[data-reference-rename-feature]').isDisabled(), true);
+  await namedColorRoot.locator('.admin-permission-toggle').click();
+  await priceColorList.locator('[data-reference-value-update="40"] [name="hexCode"]').waitFor();
+  assert.equal(await page.locator('[data-reference-feature-list="1"] > ul > li[role="treeitem"]').count(), 3);
 });

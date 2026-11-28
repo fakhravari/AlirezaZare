@@ -337,7 +337,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 ValueId = attributeValue.value.Id,
                 ValueLabel = attributeValue.value.Name,
                 ValueTreePathIds = attributeValue.value.TreePathIds,
-                ValueTreePathNames = attributeValue.value.TreePathNames
+                ValueTreePathNames = attributeValue.value.TreePathNames,
+                attributeValue.value.HexCode
             })
             .ToListAsync(cancellationToken);
         return Success(rows.GroupBy(x => new { x.Id, x.Label }).Select(group => new
@@ -348,7 +349,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             values = group.Select(x => new
             {
                 id = x.ValueId, label = x.ValueLabel,
-                treePathIds = x.ValueTreePathIds, treePathNames = x.ValueTreePathNames
+                treePathIds = x.ValueTreePathIds, treePathNames = x.ValueTreePathNames,
+                hexCode = x.HexCode
             }).ToArray()
         }).ToArray());
     }
@@ -1330,6 +1332,9 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         User.IsInRole("system.full-access") ||
         User.HasClaim("admin_permission", "Warehouse:Features:Index:variant-names");
 
+    private static bool IsColorFeatureName(string name) =>
+        name == "رنگ" || name.StartsWith("رنگ ", StringComparison.Ordinal);
+
     private async Task SaveVariantAttributesAsync(ProductVariant variant,
         IReadOnlyCollection<VariantAttributeInput> input,
         CancellationToken cancellationToken)
@@ -1353,7 +1358,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             {
                 linkValueAttribute.attribute.Label,
                 linkValueAttribute.value.DisplayValue,
-                ValueId = linkValueAttribute.value.Id
+                ValueId = linkValueAttribute.value.Id,
+                linkValueAttribute.value.Swatch
             })
             .ToListAsync(cancellationToken);
         db.ProductVariantAttributeValues.RemoveRange(currentLinks);
@@ -1374,6 +1380,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             {
                 var preserved =
                     await db.ProductAttributeValues.SingleAsync(x => x.Id == oldValue.ValueId, cancellationToken);
+                if (IsColorFeatureName(feature.Name)) preserved.Swatch = selected.HexCode;
                 db.ProductVariantAttributeValues.Add(new ProductVariantAttributeValue
                     { IdProduct = variant.IdProduct, ProductVariant = variant, AttributeValue = preserved });
                 db.StoreVariantCatalogFeatureValues.Add(new StoreVariantCatalogFeatureValue
@@ -1401,7 +1408,9 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 value = new ProductAttributeValue
                 {
                     IdProduct = variant.IdProduct, IdProductAttribute = attribute.Id, ValueKey = valueKey,
-                    Label = selected.Name, DisplayValue = selected.Name, IsActive = true
+                    Label = selected.Name, DisplayValue = selected.Name,
+                    Swatch = IsColorFeatureName(feature.Name) ? selected.HexCode : null,
+                    IsActive = true
                 };
                 db.ProductAttributeValues.Add(value);
                 await db.SaveChangesAsync(cancellationToken);

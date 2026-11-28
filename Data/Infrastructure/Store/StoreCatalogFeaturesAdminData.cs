@@ -18,7 +18,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         if (feature is null) return CatalogFeatureRenameStatus.NotFound;
         if (name.Length < 1 || name.Length > (feature.Kind == StoreCatalogFeatureKinds.PriceVariant ? 80 : 200))
             return CatalogFeatureRenameStatus.InvalidName;
-        if (IsColorFeature(feature) && name != "رنگ")
+        if (IsColorFeature(feature) && !IsColorFeatureName(name))
             return CatalogFeatureRenameStatus.InvalidMetadata;
         if (await db.StoreCatalogFeatures.AnyAsync(x => x.Id != featureId && x.IdParent == null && x.Kind == feature.Kind && x.Name == name,
                 cancellationToken)) return CatalogFeatureRenameStatus.Duplicate;
@@ -87,6 +87,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             {
                 oldValue.DisplayValue = name;
                 oldValue.Label = name;
+                if (IsColorFeature(feature)) oldValue.Swatch = value.HexCode;
             }
         }
         value.Name = name;
@@ -298,7 +299,11 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
     }
 
     private static bool IsColorFeature(StoreCatalogFeature feature) =>
-        feature.Kind == StoreCatalogFeatureKinds.Display && feature.Name == "رنگ";
+        (feature.Kind is StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) &&
+        IsColorFeatureName(feature.Name);
+
+    private static bool IsColorFeatureName(string? name) =>
+        name == "رنگ" || name?.StartsWith("رنگ ", StringComparison.Ordinal) == true;
 
     private static bool IsValidColorMetadata(string? valueKey, string? nameEn, string? hexCode) =>
         valueKey is { Length: > 0 and <= 80 } &&

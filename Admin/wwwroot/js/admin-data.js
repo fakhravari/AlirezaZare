@@ -20,6 +20,10 @@
         return ids && names ? `${ids} · ${names}` : names || ids;
     }
 
+    function isColorFeatureName(name) {
+        return name === "رنگ" || name?.startsWith("رنگ ") === true;
+    }
+
     function appendFeatureValueSwatch(parent, value) {
         if (!/^#[0-9a-f]{6}$/i.test(value?.hexCode || "")) return;
         const swatch = document.createElement("span");
@@ -135,7 +139,7 @@
                 const rootList = document.createElement("ul"); rootList.className = "admin-permission-list"; rootList.setAttribute("role", "group");
                 if (rows.length) list.append(rootList);
                 for (const feature of rows) {
-                    const isColorFeature = kind === 2 && feature.name === "رنگ";
+                    const isColorFeature = isColorFeatureName(feature.name);
                     const node = document.createElement("li"); node.className = "admin-permission-node"; node.setAttribute("role", "treeitem");
                     const row = document.createElement("div"); row.className = "admin-permission-row";
                     const childList = document.createElement("ul"); childList.className = "admin-permission-list"; childList.setAttribute("role", "group"); childList.hidden = true;
@@ -226,7 +230,7 @@
                 const rootList = document.createElement("ul"); rootList.className = "admin-permission-list"; rootList.setAttribute("role", "tree"); section.append(rootList);
                 for (const feature of features.filter(item => item.kind === kind && item.isActive)) {
                     const id = String(feature.id);
-                    const isColorFeature = kind === 2 && feature.name === "رنگ";
+                    const isColorFeature = isColorFeatureName(feature.name);
                     if (!isColorFeature) select.append(new Option(`${featurePathLabel(feature)} — ${title}`, id));
                     const node = document.createElement("li"); node.className = "admin-permission-node"; node.setAttribute("role", "treeitem");
                     const row = document.createElement("div"); row.className = "admin-permission-row";
@@ -262,6 +266,7 @@
                         editValue.dataset.featureRenameValue = String(value.id); editValue.dataset.featureOwner = id;
                         editValue.dataset.featureCurrentName = value.name; editValue.textContent = `ویرایش ${featurePathLabel(value)}`;
                         const valueName = document.createElement("span"); valueName.className = "admin-permission-name"; valueName.textContent = featurePathLabel(value);
+                        if (isColorFeature) appendFeatureValueSwatch(valueRow, value);
                         valueRow.append(valueName, editValue); valueNode.append(valueRow); childList.append(valueNode);
                     }
                     row.append(toggle, name, rename); node.append(row, childList); rootList.append(node);

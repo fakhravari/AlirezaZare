@@ -3475,6 +3475,7 @@ public partial class ShopDbContext : DbContext
             entity.ToTable("VariantCatalogFeatureValue", "Store", table =>
             {
                 table.HasCheckConstraint("CK_Store_VariantCatalogFeatureValue_Kind", "([Kind]=(1))");
+                table.UseSqlOutputClause(false);
             });
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
@@ -3883,6 +3884,7 @@ public partial class ShopDbContext : DbContext
             {
                 table.HasCheckConstraint("CK_Warehouse_StockBalance_Minimum_NonNegative", "([MinimumQuantity]>=(0))");
                 table.HasCheckConstraint("CK_Warehouse_StockBalance_Quantity_NonNegative", "([Quantity]>=(0))");
+                table.UseSqlOutputClause(false);
             });
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
@@ -3906,7 +3908,8 @@ public partial class ShopDbContext : DbContext
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("(sysutcdatetime())");
             entity.Property(e => e.Version)
-                .HasColumnType("timestamp");
+                .HasColumnType("timestamp")
+                .IsRowVersion();
 
             entity.HasIndex(e => e.IdInventoryItem)
                 .HasDatabaseName("IX_StockBalance_IdInventoryItem");
@@ -3944,6 +3947,7 @@ public partial class ShopDbContext : DbContext
             entity.ToTable("VariantName", "Warehouse", table =>
             {
                 table.HasCheckConstraint("CK_Warehouse_VariantName_Name", "(len(ltrim(rtrim([Name])))>(0))");
+                table.UseSqlOutputClause(false);
             });
             entity.Property(e => e.Id)
                 .HasColumnType("bigint")

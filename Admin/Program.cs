@@ -1,11 +1,9 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Shop.Admin.Security;
-using Shop.Data.Domain.Admin.Entities;
 using Shop.Data.Helpers;
 using Shop.Data.Infrastructure;
 using Shop.Data.Infrastructure.Ftp;
@@ -40,7 +38,6 @@ builder.Services.AddRateLimiter(options =>
         limiter.AutoReplenishment = true;
     });
 });
-builder.Services.AddSingleton<PasswordHasher<AdminSystemUser>>();
 builder.Services.AddScoped<AdminAuthentication>();
 builder.Services.AddScoped<AdminCookieEvents>();
 builder.Services.AddScoped<FtpMediaUploadService>();

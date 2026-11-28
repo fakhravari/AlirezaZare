@@ -484,6 +484,16 @@
         attributeSelect.dataset.attributeField = "attributeId"; attributeSelect.setAttribute("aria-label", "ویژگی تنوع");
         const valueSelect = element("select", null, "form-select form-select-sm");
         valueSelect.dataset.attributeField = "valueId"; valueSelect.setAttribute("aria-label", "مقدار ویژگی");
+        const valueSwatch = element("span", null, "admin-variant-value-swatch");
+        valueSwatch.setAttribute("aria-hidden", "true");
+        valueSwatch.style.cssText = "display:inline-block;width:1rem;height:1rem;flex:0 0 1rem;border-radius:50%;border:1px solid #94a3b8;vertical-align:middle";
+        const updateValueSwatch = () => {
+            const selectedValue = tree.find(item => String(item.id) === String(attributeSelect.value))?.values
+                ?.find(item => String(item.id) === String(valueSelect.value));
+            const hexCode = selectedValue?.hexCode || "";
+            valueSwatch.hidden = !/^#[0-9a-f]{6}$/i.test(hexCode);
+            if (!valueSwatch.hidden) valueSwatch.style.backgroundColor = hexCode;
+        };
         const fillValues = selectedId => {
             valueSelect.replaceChildren();
             const placeholder = element("option", tree.length ? "انتخاب مقدار" : "ابتدا کالایی با درخت تنوع انتخاب کنید"); placeholder.value = ""; valueSelect.append(placeholder);
@@ -494,6 +504,7 @@
             }
             valueSelect.value = selectedId == null ? "" : String(selectedId);
             valueSelect.disabled = !attribute;
+            updateValueSwatch();
         };
         const emptyAttribute = element("option", tree.length ? "انتخاب ویژگی" : "درخت تنوعی برای این کالا ثبت نشده است"); emptyAttribute.value = ""; attributeSelect.append(emptyAttribute);
         for (const item of tree) {
@@ -506,7 +517,12 @@
         for (const [control, label] of [[attributeSelect, "ویژگی"], [valueSelect, "مقدار"]]) {
             const column = element("div", null, "col-12 col-md-6");
             const caption = element("label", label, "form-label small"); caption.htmlFor = `variant-attribute-${label}-${Math.random().toString(36).slice(2)}`;
-            control.id = caption.htmlFor; column.append(caption, control); grid.append(column);
+            control.id = caption.htmlFor; column.append(caption);
+            if (control === valueSelect) {
+                const valueControl = element("div", null, "d-flex align-items-center gap-2");
+                valueControl.append(valueSelect, valueSwatch); column.append(valueControl);
+            } else column.append(control);
+            grid.append(column);
         }
         const remove = actionButton("حذف ویژگی", "fa-trash", "btn btn-sm btn-outline-danger mt-2");
         remove.addEventListener("click", () => row.remove());
