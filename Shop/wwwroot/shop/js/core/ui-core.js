@@ -145,7 +145,7 @@
 
   let accountCartSyncQueue = Promise.resolve();
   let accountCartSyncVersion = 0;
-  cart.syncAccount = (items = cart.read()) => {
+  cart.setSyncAccount((items = cart.read()) => {
     if (!auth.isLoggedIn() || !cart.isAccountReady() || cart.isRestoringAccount()) return Promise.resolve(null);
     const version = ++accountCartSyncVersion;
     const payloadItems = items.map((item) => ({
@@ -164,7 +164,7 @@
       }
       return response;
     });
-  };
+  });
 
   document.addEventListener(EVENTS.cartChange, (event) => {
     if (!auth.isLoggedIn() || !cart.isAccountReady() || cart.isRestoringAccount() || !Array.isArray(event.detail)) return;

@@ -264,7 +264,13 @@
   let cartItems = [];
   let accountReady = false;
   let restoringAccount = false;
+  let syncAccount = () => Promise.resolve(null);
   const cart = {
+    get syncAccount() { return syncAccount; },
+    setSyncAccount(handler) {
+      if (typeof handler !== "function") throw new TypeError("Cart account sync handler must be a function.");
+      syncAccount = handler;
+    },
     sortBySalesPlan,
     groupBySalesPlan,
     salesPlanName,
