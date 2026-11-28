@@ -1819,13 +1819,6 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
     const normalizeCoupon = (value) =>
         ui.toEnglishDigits(value.trim()).toUpperCase();
     const couponDiscount = () => couponQuote?.code === couponCode ? Number(couponQuote.discountAmount) || 0 : 0;
-    const cartApiPayload = (items) => ({ items: items.map((item) => ({
-        productId: Number(String(item.id).replace(/:.*$/, "")),
-        variantId: item.variantId || null,
-        quantity: Number(item.quantity),
-        salesPlanId: String(item.salesPlanId || "regular"),
-        accessoryIds: (item.options?.accessories || []).filter((accessory) => accessory.selected !== false).map((accessory) => Number(accessory.productAccessoryId)).filter((id) => Number.isSafeInteger(id) && id > 0),
-    })) });
     const couponErrorText = (code) => ({
         "invalid-coupon": "کد تخفیف را با حروف انگلیسی و عدد وارد کنید.",
         "coupon-unavailable": "این کد تخفیف معتبر یا فعال نیست.",
@@ -1840,7 +1833,8 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
         couponRequestPending = true;
         const signature = JSON.stringify(ui.cart.read());
         try {
-            const save = await ui.api.request("account/cart", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cartApiPayload(ui.cart.read())) });
+            const save = await ui.cart.syncAccount();
+            if (!save) throw new Error("ذخیرهٔ سبد در حساب آماده نیست؛ صفحه را تازه کنید.");
             if (!save.ok) {
                 const result = await save.json().catch(() => ({}));
                 throw new Error(`بررسی کد تخفیف متوقف شد: ${purchaseErrorText(result.code)}`);
@@ -1854,10 +1848,10 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
                 couponMessage = "";
             }
         } catch (error) {
-            if (requestedCode === couponCode) {
+            if (requestedCode === couponCode && signature === JSON.stringify(ui.cart.read())) {
                 couponQuote = null;
                 couponError = true;
-            couponMessage = error.message && !["Failed to fetch", "NetworkError when attempting to fetch resource."].includes(error.message)
+                couponMessage = error.message && !["Failed to fetch", "NetworkError when attempting to fetch resource."].includes(error.message)
                     ? error.message
                     : "بررسی کد تخفیف انجام نشد؛ ارتباط با فروشگاه برقرار نشد. اتصال را بررسی و دوباره تلاش کنید.";
             }
@@ -2095,6 +2089,8 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
     renderCart();
     document.addEventListener("hn:cart-change", () => {
         couponQuote = null;
+        couponError = false;
+        couponMessage = "";
         renderCart();
         if (couponCode && ui.auth.isLoggedIn()) void refreshCouponQuote();
     });

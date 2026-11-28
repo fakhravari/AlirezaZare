@@ -8,11 +8,33 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
     const checkoutPreview = document.querySelector("#checkoutAddressPreview");
     const payment = document.querySelector("#finalPayment");
     const cartCheckoutLink = () => document.querySelector("#cartView .cart-checkout-link");
+    const actionContents = new WeakMap();
     let addresses = [];
     const checkoutPage = document.querySelector(".invoice-page");
     let selectedPaymentMethod = checkoutPage?.dataset.paymentMethod || "zarinpal";
     let checkoutPending = false;
     let savedOrder = null;
+    function setActionLoading(control, message) {
+        if (!actionContents.has(control)) {
+            actionContents.set(control, [...control.childNodes].map((node) => node.cloneNode(true)));
+        }
+        const spinner = document.createElement("span");
+        spinner.className = "flow-button-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = message;
+        control.replaceChildren(spinner, label);
+        control.classList.add("is-loading");
+        control.setAttribute("aria-busy", "true");
+    }
+
+    function clearActionLoading(control) {
+        const contents = actionContents.get(control);
+        if (contents) control.replaceChildren(...contents.map((node) => node.cloneNode(true)));
+        control.classList.remove("is-loading");
+        control.removeAttribute("aria-busy");
+        actionContents.delete(control);
+    }
     const purchaseErrorText = (code) => ({
         "insufficient-stock": "موجودی کافی از این کالا باقی نمانده است؛ تعداد یا تنوع را در سبد اصلاح کنید.",
         "inventory-variant-required": "برای یکی از کالاها تنوع انبار را انتخاب کنید.",
@@ -111,8 +133,8 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                 Boolean(selectedAddress()) &&
                 Boolean(selectedPaymentMethod) &&
                 ui.cart.read().length > 0;
-            link.classList.toggle("is-disabled", !ready);
-            link.setAttribute("aria-disabled", String(!ready));
+            link.classList.toggle("is-disabled", !ready || checkoutPending);
+            link.setAttribute("aria-disabled", String(!ready || checkoutPending));
             link.title = ready
                 ? ""
                 : !selectedAddress()
@@ -280,13 +302,9 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                         syncPayment();
                         return;
                     }
-                    const items = ui.cart.read().map((item) => ({
-                        productId: Number(String(item.id).replace(/:.*$/, "")),
-                        salesPlanId: item.salesPlanId || "regular", quantity: item.quantity,
-                        variantId: item.variantId || null,
-                        accessoryIds: (item.options?.accessories || []).filter((accessory) => accessory.selected !== false).map((accessory) => Number(accessory.productAccessoryId)).filter((id) => Number.isSafeInteger(id) && id > 0),
-                    }));
-                    const saveResponse = await ui.api.request("account/cart", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
+                    setActionLoading(link, "در حال بررسی و ثبت سفارش");
+                    const saveResponse = await ui.cart.syncAccount();
+                    if (!saveResponse) throw new Error("ذخیرهٔ سبد در حساب آماده نیست؛ صفحه را تازه کنید.");
                     if (!saveResponse.ok) {
                         const error = await saveResponse.json().catch(() => ({}));
                         throw new Error(checkoutErrorText(error.code));
@@ -301,6 +319,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                     window.location.assign(`${link.href.split("?")[0]}?orderId=${encodeURIComponent(result.id)}`);
                 } catch (error) {
                     checkoutPending = false;
+                    clearActionLoading(link);
                     syncPayment();
                     ui.setMessage(document.querySelector("#paymentMethodStatus"), `ثبت سفارش انجام نشد: ${error.message || "ارتباط با فروشگاه برقرار نشد."}`, "error");
                 }
@@ -348,11 +367,13 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
             if (payment.disabled) return;
             checkoutPending = true;
             payment.disabled = true;
+            setActionLoading(payment, "در حال اتصال به درگاه");
             try {
                 const url = await ui.payment.start(Number(savedOrder.id));
                 window.location.assign(url);
             } catch (error) {
                 checkoutPending = false;
+                clearActionLoading(payment);
                 syncPayment();
                 ui.setMessage(document.querySelector("#paymentStatus"), error.message || "درگاه پرداخت در دسترس نیست؛ سفارش در انتظار پرداخت است.", "error");
             }

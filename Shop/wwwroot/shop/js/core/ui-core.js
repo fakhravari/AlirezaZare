@@ -143,21 +143,32 @@
     },
   };
 
-  document.addEventListener(EVENTS.cartChange, (event) => {
-    if (!auth.isLoggedIn() || !cart.isAccountReady() || cart.isRestoringAccount() || !Array.isArray(event.detail)) return;
-    const items = event.detail.map((item) => ({
-      productId: Number(String(item.id).replace(/:.*$/, "")),
-      variantId: item.variantId || null,
-      quantity: Number(item.quantity),
-      salesPlanId: String(item.salesPlanId || "regular"),
+  let accountCartSyncQueue = Promise.resolve();
+  let accountCartSyncVersion = 0;
+  cart.syncAccount = (items = cart.read()) => {
+    if (!auth.isLoggedIn() || !cart.isAccountReady() || cart.isRestoringAccount()) return Promise.resolve(null);
+    const version = ++accountCartSyncVersion;
+    const payloadItems = items.map((item) => ({
+      productId: Number(String(item.id).replace(/:.*$/, "")), variantId: item.variantId || null,
+      quantity: Number(item.quantity), salesPlanId: String(item.salesPlanId || "regular"),
       accessoryIds: (item.options?.accessories || []).filter((accessory) => accessory.selected !== false).map((accessory) => Number(accessory.productAccessoryId)).filter((id) => Number.isSafeInteger(id) && id > 0),
     })).filter((item) => Number.isSafeInteger(item.productId) && item.productId > 0);
-    void api.request("account/cart", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) })
-      .then(async (response) => {
-        if (response.ok) return;
+    const request = accountCartSyncQueue.catch(() => {}).then(() => api.request("account/cart", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: payloadItems }),
+    }));
+    accountCartSyncQueue = request.catch(() => {});
+    return request.then(async (response) => {
+      if (!response.ok && version === accountCartSyncVersion) {
         const state = await api.request("account/state");
-        if (state.ok) cart.restoreAccountLines((await state.json()).cart);
-      }).catch(() => {});
+        if (state.ok && version === accountCartSyncVersion) cart.restoreAccountLines((await state.json()).cart);
+      }
+      return response;
+    });
+  };
+
+  document.addEventListener(EVENTS.cartChange, (event) => {
+    if (!auth.isLoggedIn() || !cart.isAccountReady() || cart.isRestoringAccount() || !Array.isArray(event.detail)) return;
+    void cart.syncAccount(event.detail).catch(() => {});
   });
   document.addEventListener(EVENTS.listsChange, () => {
     if (!auth.isLoggedIn()) return;

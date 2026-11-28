@@ -19,7 +19,7 @@
             <div class="modal-body admin-modal-grid-two">
                 <div class="alert alert-danger d-none mb-0" role="alert" aria-live="assertive" data-coupon-form-error></div>
                 <div class="admin-modal-field">
-                    <label for="coupon-code-@suffix" class="form-label">کد تخفیف</label><input id="coupon-code-@suffix" name="code" value="@Model.Code" class="form-control" dir="auto" maxlength="32" readonly="@lockedCode" required/><small class="text-muted">@(lockedCode ? "کد دارای سابقه قابل تغییر نیست." : "هر کد غیرخالی تا ۳۲ نویسه پذیرفته می‌شود؛ کد تکراری ذخیره نمی‌شود.")</small>
+                    <label for="coupon-code-@suffix" class="form-label">کد تخفیف</label><input id="coupon-code-@suffix" name="code" value="@(isNew ? "" : Model.Code.ToLowerInvariant())" class="form-control" dir="ltr" autocapitalize="off" maxlength="32" readonly="@lockedCode" required/><small class="text-muted">@(lockedCode ? "کد دارای سابقه قابل تغییر نیست." : "هر کد غیرخالی تا ۳۲ نویسه پذیرفته می‌شود؛ کد تکراری ذخیره نمی‌شود.")</small>
                 </div>
                 <div class="admin-modal-field">
                     <label for="coupon-percent-@suffix" class="form-label">درصد تخفیف</label><input id="coupon-percent-@suffix" name="discountPercent" value="@(isNew ? "" : Model.DiscountPercent.ToString())" type="number" min="1" max="99" class="form-control" required/><small class="text-muted">از ۱ تا ۹۹ درصد</small>

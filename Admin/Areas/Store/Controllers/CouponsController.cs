@@ -15,7 +15,7 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
         ViewData["Title"] = "کدهای تخفیف";
         ViewData["AreaTitle"] = "مدیریت فروشگاه";
         ViewData["FeatureId"] = "coupons";
-        q = (q ?? "").Trim().ToUpperInvariant();
+        q = (q ?? "").Trim();
         status = (status ?? "").Trim().ToLowerInvariant();
         if (q.Length > 254 || page is < 1 or > 100000 ||
             status is not ("" or "active" or "disabled" or "expired" or "exhausted")) return BadRequest();

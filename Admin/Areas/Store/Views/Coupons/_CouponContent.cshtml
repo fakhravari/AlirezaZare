@@ -21,7 +21,7 @@
             <label for="coupon-search" class="visually-hidden">جست‌وجوی کد یا ایمیل</label><input id="coupon-search" name="q" value="@Model.Query" maxlength="254" dir="auto" class="form-control" placeholder="جست‌وجوی کد یا ایمیل"/>
             <label for="coupon-status" class="visually-hidden">وضعیت</label>
             <select id="coupon-status" name="status" class="form-select"><option value="" selected="@(Model.Status == "")">همهٔ وضعیت‌ها</option><option value="active" selected="@(Model.Status == "active")">قابل استفاده</option><option value="disabled" selected="@(Model.Status == "disabled")">غیرفعال</option><option value="expired" selected="@(Model.Status == "expired")">منقضی</option><option value="exhausted" selected="@(Model.Status == "exhausted")">ظرفیت تکمیل</option></select>
-            <button class="btn btn-primary" type="submit"><i class="fa fa-magnifying-glass me-1" aria-hidden="true"></i>جست‌وجو</button><a asp-action="Index" class="btn btn-default" data-coupon-clear>پاک‌کردن فیلتر</a>
+            <noscript><button class="btn btn-primary" type="submit">اعمال فیلتر</button></noscript><a asp-action="Index" class="btn btn-default" data-coupon-clear>پاک‌کردن فیلتر</a>
         </form>
         <p class="small text-muted">@Model.Total.ToString("N0") کد · @Model.Uses.ToString("N0") مصرف · @Model.Discount.ToString("N0") تومان تخفیف ثبت‌شده در همهٔ وضعیت‌های سفارش</p>
         <div class="table-responsive admin-table-wrap">

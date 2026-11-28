@@ -11,6 +11,7 @@
 
     let activeRequest;
     let requestNumber = 0;
+    let filterTimer;
 
     const showMessage = (message, isError = false) => {
         if (!root) return;
@@ -52,8 +53,9 @@
         if (errorBox && control.checkValidity()) errorBox.classList.add("d-none");
     });
 
-    const loadContent = async (url, { updateHistory = false, message = "" } = {}) => {
+    const loadContent = async (url, { updateHistory = false, replaceHistory = false, message = "" } = {}) => {
         if (!root) return;
+        window.clearTimeout(filterTimer);
         activeRequest?.abort();
         activeRequest = new AbortController();
         const currentRequest = ++requestNumber;
@@ -72,12 +74,24 @@
             if (!nextContent || !currentContent || currentRequest !== requestNumber) throw new Error("پاسخ فهرست معتبر نیست.");
             currentContent.replaceWith(nextContent);
             if (updateHistory) history.pushState({}, "", url);
+            else if (replaceHistory) history.replaceState({}, "", url);
             if (message) showMessage(message);
         } catch (error) {
             if (error.name !== "AbortError") showMessage(error.message || "ارتباط با سرور برقرار نشد.", true);
         } finally {
             if (currentRequest === requestNumber) root.removeAttribute("aria-busy");
         }
+    };
+
+    const scheduleFilter = form => {
+        window.clearTimeout(filterTimer);
+        filterTimer = window.setTimeout(() => {
+            const params = new URLSearchParams(new FormData(form));
+            params.delete("page");
+            const url = new URL(form.action, window.location.href);
+            url.search = params.toString();
+            void loadContent(url, { replaceHistory: true });
+        }, 300);
     };
 
     const hideModal = async form => {
@@ -124,6 +138,7 @@
 
         if (form.matches("[data-coupon-filter]")) {
             event.preventDefault();
+            window.clearTimeout(filterTimer);
             const params = new URLSearchParams(new FormData(form));
             const submitter = event.submitter;
             if (submitter?.name) params.set(submitter.name, submitter.value);
@@ -185,11 +200,20 @@
 
     document.addEventListener("change", event => {
         const field = event.target;
+        const filterForm = field instanceof HTMLElement ? field.closest("form[data-coupon-filter]") : null;
+        if (filterForm && field.name === "status" && root?.contains(filterForm)) scheduleFilter(filterForm);
         if (field instanceof HTMLInputElement && field.name === "expiresOn" && field.value) {
             const form = field.closest("form");
             const errorBox = form?.querySelector("[data-coupon-form-error]");
             if (errorBox?.textContent === "تاریخ انقضا را انتخاب کنید.") errorBox.classList.add("d-none");
         }
+    });
+
+    document.addEventListener("input", event => {
+        const field = event.target;
+        const filterForm = field instanceof HTMLInputElement && field.name === "q"
+            ? field.closest("form[data-coupon-filter]") : null;
+        if (filterForm && root?.contains(filterForm)) scheduleFilter(filterForm);
     });
 
     window.addEventListener("popstate", () => void loadContent(window.location.href));
