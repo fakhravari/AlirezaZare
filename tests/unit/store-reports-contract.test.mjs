@@ -21,6 +21,9 @@ test("store report page, data and export routes use the current permission filte
     assert.match(controller, /\[HttpGet\("export"\)\][\s\S]*?Task<IActionResult> Export/);
     assert.match(controller, /const int exportPageSize = AdminListQuery\.ExportBatchSize/);
     assert.match(controller, /while \(\(long\)\(page - 1\) \* exportPageSize < total\)/);
+    assert.match(permissionFilter, /StoreReportsAdminApi[\s\S]*?action = "GetReport"/);
+    assert.match(permissionFilter, /StoreNewsletterSubscribersAdminApi[\s\S]*?action = "List"/);
+    assert.match(permissionFilter, /WarehouseAdminApi[\s\S]*?action = "GetStock"/);
     assert.match(permissionFilter, /string required = AdminAuthentication\.RoutePermission\(area, controller, action, feature\)/);
     assert.match(permissionFilter, /claim\.Value, required, StringComparison\.OrdinalIgnoreCase/);
 });
