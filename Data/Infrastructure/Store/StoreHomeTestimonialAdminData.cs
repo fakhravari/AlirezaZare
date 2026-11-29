@@ -7,21 +7,27 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreHomeTestimonialAdminData(ShopDbContext db) : IStoreHomeTestimonialAdminData
 {
-    public async Task<IReadOnlyList<HomeTestimonialAdminRow>> ReadAsync(CancellationToken ct) =>
-        await db.StoreHomeTestimonials.AsNoTracking()
+    public async Task<IReadOnlyList<HomeTestimonialAdminRow>> ReadAsync(CancellationToken ct)
+    {
+        return await db.StoreHomeTestimonials.AsNoTracking()
             .Join(db.Products.AsNoTracking(), item => item.IdProduct, product => product.Id,
                 (item, product) => new HomeTestimonialAdminRow(item.Id, item.IdProduct, item.DisplayName,
                     item.FeedbackText, item.Rating, item.CreatedAtUtc, product.NameFa, product.ProductKey,
                     item.IsActive, item.SortOrder, item.ImagePath))
             .OrderByDescending(x => x.IsActive).ThenBy(x => x.SortOrder)
             .ThenByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id).ToListAsync(ct);
+    }
 
-    public async Task<IReadOnlyList<HomeTestimonialProduct>> ReadProductsAsync(CancellationToken ct) =>
-        await db.Products.AsNoTracking().OrderBy(x => x.NameFa).ThenBy(x => x.Id)
+    public async Task<IReadOnlyList<HomeTestimonialProduct>> ReadProductsAsync(CancellationToken ct)
+    {
+        return await db.Products.AsNoTracking().OrderBy(x => x.NameFa).ThenBy(x => x.Id)
             .Select(x => new HomeTestimonialProduct(x.Id, x.NameFa, x.ProductKey, x.IsStoreEnabled)).ToListAsync(ct);
+    }
 
-    public Task<bool> ProductExistsAsync(decimal productId, CancellationToken ct) =>
-        db.Products.AnyAsync(x => x.Id == productId, ct);
+    public Task<bool> ProductExistsAsync(decimal productId, CancellationToken ct)
+    {
+        return db.Products.AnyAsync(x => x.Id == productId, ct);
+    }
 
     public async Task<long> CreateAsync(HomeTestimonialReviewData input, CancellationToken ct)
     {
@@ -55,11 +61,15 @@ public sealed class StoreHomeTestimonialAdminData(ShopDbContext db) : IStoreHome
         return true;
     }
 
-    public Task<bool> ExistsAsync(long id, CancellationToken ct) =>
-        db.StoreHomeTestimonials.AnyAsync(x => x.Id == id, ct);
+    public Task<bool> ExistsAsync(long id, CancellationToken ct)
+    {
+        return db.StoreHomeTestimonials.AnyAsync(x => x.Id == id, ct);
+    }
 
-    public Task<string?> ReadImagePathAsync(long id, CancellationToken ct) =>
-        db.StoreHomeTestimonials.Where(x => x.Id == id).Select(x => x.ImagePath).SingleOrDefaultAsync(ct);
+    public Task<string?> ReadImagePathAsync(long id, CancellationToken ct)
+    {
+        return db.StoreHomeTestimonials.Where(x => x.Id == id).Select(x => x.ImagePath).SingleOrDefaultAsync(ct);
+    }
 
     public async Task<bool> SetImagePathAsync(long id, string? path, CancellationToken ct)
     {

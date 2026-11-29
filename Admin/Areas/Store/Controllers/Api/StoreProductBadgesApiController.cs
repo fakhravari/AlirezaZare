@@ -9,17 +9,24 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData data) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct) => Ok(await data.ReadBadgesAsync(ct));
+    public async Task<IActionResult> List(CancellationToken ct)
+    {
+        return Ok(await data.ReadBadgesAsync(ct));
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([FromBody] BadgeInput input, CancellationToken ct) =>
-        await Save(null, input, ct);
+    public async Task<IActionResult> Create([FromBody] BadgeInput input, CancellationToken ct)
+    {
+        return await Save(null, input, ct);
+    }
 
     [HttpPut("{id:long}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Update(long id, [FromBody] BadgeInput input, CancellationToken ct) =>
-        await Save(id, input, ct);
+    public async Task<IActionResult> Update(long id, [FromBody] BadgeInput input, CancellationToken ct)
+    {
+        return await Save(id, input, ct);
+    }
 
     private async Task<IActionResult> Save(long? id, BadgeInput input, CancellationToken ct)
     {

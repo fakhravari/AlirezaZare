@@ -101,9 +101,12 @@ public sealed partial class EmailVerificationController(
     }
 
     [HttpGet("session")]
-    public IActionResult Session() => User.Identity?.IsAuthenticated == true
+    public IActionResult Session()
+    {
+        return User.Identity?.IsAuthenticated == true
         ? Ok(new { authenticated = true, email = User.FindFirstValue(ClaimTypes.Email) })
         : Ok(new { authenticated = false });
+    }
 
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
@@ -113,7 +116,10 @@ public sealed partial class EmailVerificationController(
         return Ok(new { authenticated = false });
     }
 
-    private static string NormalizeEmail(string? email) => (email ?? "").Trim().ToLowerInvariant();
+    private static string NormalizeEmail(string? email)
+    {
+        return (email ?? "").Trim().ToLowerInvariant();
+    }
 
     private static bool IsValidEmail(string email)
     {
@@ -128,8 +134,10 @@ public sealed partial class EmailVerificationController(
         }
     }
 
-    private static bool IsValidPassword(string? password) =>
-        !string.IsNullOrEmpty(password) && password.Length <= 500;
+    private static bool IsValidPassword(string? password)
+    {
+        return !string.IsNullOrEmpty(password) && password.Length <= 500;
+    }
 
     [GeneratedRegex("^[0-9]{6}$", RegexOptions.CultureInvariant)]
     private static partial Regex SixDigitCode();

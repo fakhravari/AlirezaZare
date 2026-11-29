@@ -17,8 +17,10 @@ public sealed class StoreContactMessagesAdminApiController(
     ILogger<StoreContactMessagesAdminApiController> logger) : ControllerBase
 {
     [HttpGet("statuses")]
-    public async Task<IActionResult> Statuses(CancellationToken cancellationToken) =>
-        Ok(await data.ReadStatusesAsync(cancellationToken));
+    public async Task<IActionResult> Statuses(CancellationToken cancellationToken)
+    {
+        return Ok(await data.ReadStatusesAsync(cancellationToken));
+    }
 
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] string? q,

@@ -77,7 +77,10 @@ public sealed class ProductFeedbackApiController(IProductFeedbackRepository feed
         return Ok(new { saved = true, imported });
     }
 
-    private static bool IsValidType(string type) => type is "reviews" or "questions";
+    private static bool IsValidType(string type)
+    {
+        return type is "reviews" or "questions";
+    }
 
     public sealed record FeedbackRequest(string? Name, string? Text, byte? Rating);
 

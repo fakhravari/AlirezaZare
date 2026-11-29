@@ -15,27 +15,35 @@ public sealed class StoreFeedbackApiController(IProductFeedbackRepository feedba
     public Task<IActionResult> Reviews([FromQuery] int? statusId, [FromQuery] string? search,
         [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
         [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null,
-        CancellationToken cancellationToken = default) =>
-        ListAsync("reviews", statusId, search, page, pageSize, from, to, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        return ListAsync("reviews", statusId, search, page, pageSize, from, to, cancellationToken);
+    }
 
     [HttpGet("questions")]
     public Task<IActionResult> Questions([FromQuery] int? statusId, [FromQuery] string? search,
         [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
         [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null,
-        CancellationToken cancellationToken = default) =>
-        ListAsync("questions", statusId, search, page, pageSize, from, to, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        return ListAsync("questions", statusId, search, page, pageSize, from, to, cancellationToken);
+    }
 
     [HttpPut("reviews/{id:long}")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> ModerateReview(long id, [FromBody] FeedbackModerationInput input,
-        CancellationToken cancellationToken) =>
-        ModerateAsync(id, "reviews", input, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        return ModerateAsync(id, "reviews", input, cancellationToken);
+    }
 
     [HttpPut("questions/{id:long}")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> ModerateQuestion(long id, [FromBody] FeedbackModerationInput input,
-        CancellationToken cancellationToken) =>
-        ModerateAsync(id, "questions", input, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        return ModerateAsync(id, "questions", input, cancellationToken);
+    }
 
     private async Task<IActionResult> ListAsync(string type, int? statusId, string? search, int page, int pageSize,
         DateOnly? from, DateOnly? to,

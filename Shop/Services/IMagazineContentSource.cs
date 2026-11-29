@@ -22,9 +22,11 @@ public sealed class DatabaseMagazineContentSource(
     }
 
     public async Task<MagazineDetailsModel?> ReadArticleAsync(string slug,
-        CancellationToken cancellationToken = default) =>
-        (await ReadDatasetAsync(cancellationToken)).Articles.Select(item => item.Article).FirstOrDefault(article =>
+        CancellationToken cancellationToken = default)
+    {
+        return (await ReadDatasetAsync(cancellationToken)).Articles.Select(item => item.Article).FirstOrDefault(article =>
             string.Equals(article.Slug, slug, StringComparison.OrdinalIgnoreCase));
+    }
 
     private async Task<MagazineDataset> ReadDatasetAsync(CancellationToken cancellationToken)
     {

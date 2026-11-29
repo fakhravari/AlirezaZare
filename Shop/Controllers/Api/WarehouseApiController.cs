@@ -10,8 +10,10 @@ public sealed class WarehouseApiController(IWarehouseReadService warehouseReadSe
 {
     [HttpGet("warehouses")]
     [ProducesResponseType<IReadOnlyList<WarehouseInfo>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WarehouseInfo>>> GetWarehouses(CancellationToken cancellationToken) =>
-        Ok(await warehouseReadService.GetWarehousesAsync(cancellationToken));
+    public async Task<ActionResult<IReadOnlyList<WarehouseInfo>>> GetWarehouses(CancellationToken cancellationToken)
+    {
+        return Ok(await warehouseReadService.GetWarehousesAsync(cancellationToken));
+    }
 
     [HttpGet("stock")]
     [ProducesResponseType<IReadOnlyList<WarehouseStockItem>>(StatusCodes.Status200OK)]

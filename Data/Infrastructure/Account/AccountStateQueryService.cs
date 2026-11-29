@@ -22,7 +22,10 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
         return document.RootElement.Clone();
     }
 
-    private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
+    private static DateTime AsUtc(DateTime value)
+    {
+        return DateTime.SpecifyKind(value, DateTimeKind.Utc);
+    }
 
     public async Task<string?> ReadJsonAsync(long profileId, CancellationToken ct)
     {

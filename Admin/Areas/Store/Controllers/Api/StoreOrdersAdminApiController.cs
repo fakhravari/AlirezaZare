@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Store.Contracts;
@@ -13,8 +13,10 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 public sealed class StoreOrdersAdminApiController(IStoreOrdersAdminData orderData) : ControllerBase
 {
     [HttpGet("statuses")]
-    public async Task<IActionResult> Statuses(CancellationToken cancellationToken) =>
-        Ok(await orderData.ReadStatusesAsync(cancellationToken));
+    public async Task<IActionResult> Statuses(CancellationToken cancellationToken)
+    {
+        return Ok(await orderData.ReadStatusesAsync(cancellationToken));
+    }
 
     [HttpPut("{id:long}/shipping-status")]
     [ValidateAntiForgeryToken]

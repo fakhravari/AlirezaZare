@@ -94,12 +94,16 @@ public sealed class ProductController : PageController
     }
 
     [HttpGet("/products/{id:int}")]
-    public async Task<IActionResult> LegacyPath(int id) =>
-        id > 0 ? await CanonicalRedirect(id) : NotFound();
+    public async Task<IActionResult> LegacyPath(int id)
+    {
+        return id > 0 ? await CanonicalRedirect(id) : NotFound();
+    }
 
     [HttpGet("/Product")]
-    public async Task<IActionResult> LegacyDetails([FromQuery] int? id) =>
-        id is > 0 ? await CanonicalRedirect(id.Value) : NotFound();
+    public async Task<IActionResult> LegacyDetails([FromQuery] int? id)
+    {
+        return id is > 0 ? await CanonicalRedirect(id.Value) : NotFound();
+    }
 
     private async Task<IActionResult> CanonicalRedirect(int id)
     {

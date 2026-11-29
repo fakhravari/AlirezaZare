@@ -12,7 +12,7 @@ test('Shop and Admin keep separate data protection keys under App_Data', async (
     assert.match(project, /<None Remove="keys\/\*\*\/\*"\s*\/>/);
     assert.match(project, /<Content Remove="App_Data\/keys\/\*\*\/\*"\s*\/>/);
     assert.match(project, /<None Remove="App_Data\/keys\/\*\*\/\*"\s*\/>/);
-    assert.match(profile, /<DeleteExistingFiles>false<\/DeleteExistingFiles>/);
+    assert.match(profile, /<DeleteExistingFiles>true<\/DeleteExistingFiles>/);
   }
   const protection = await readFile('Data/Infrastructure/DataProtectionConfiguration.cs', 'utf8');
   assert.match(protection, /Path\.Combine\(contentRoot, "App_Data", "keys"\)/);

@@ -11,8 +11,11 @@ namespace Shop.Data.Infrastructure.Warehouse;
 public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStockLedger stockLedger,
     IVoucherNumberGenerator voucherNumberGenerator) : IStorePaidOrderDispatchData
 {
-    public Task<long?> ReadSalesWarehouseIdAsync(CancellationToken ct) => db.StoreSiteIdentities.AsNoTracking()
+    public Task<long?> ReadSalesWarehouseIdAsync(CancellationToken ct)
+    {
+        return db.StoreSiteIdentities.AsNoTracking()
         .Where(x => x.Id == 1).Select(x => x.IdWarehouse).SingleOrDefaultAsync(ct);
+    }
 
     public async Task<PaidOrderPageData> ReadPaidOrdersAsync(string search, int page, int pageSize,
         CancellationToken ct)
@@ -145,7 +148,10 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
         { return Fail("orders-changed"); }
     }
 
-    private static StoreDispatchResult Fail(string reason) => new(false, reason, 0, null);
+    private static StoreDispatchResult Fail(string reason)
+    {
+        return new(false, reason, 0, null);
+    }
     private sealed record DispatchLine(decimal OrderId, decimal InventoryId, long UnitId, long PlanId,
         decimal Quantity, string ProductName, string? VariantName, string UnitName);
 }

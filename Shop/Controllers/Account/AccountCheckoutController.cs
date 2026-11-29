@@ -11,16 +11,22 @@ namespace Shop.Controllers;
 public sealed class AccountCheckoutController(IAccountCheckoutData checkoutService) : ControllerBase
 {
     [HttpPost("coupon/quote")]
-    public async Task<IActionResult> QuoteCoupon([FromBody] CouponRequest request, CancellationToken cancellationToken) =>
-        ToActionResult(await checkoutService.QuoteCouponAsync(ProfileId, request.Code, cancellationToken));
+    public async Task<IActionResult> QuoteCoupon([FromBody] CouponRequest request, CancellationToken cancellationToken)
+    {
+        return ToActionResult(await checkoutService.QuoteCouponAsync(ProfileId, request.Code, cancellationToken));
+    }
 
     [HttpPost("checkout")]
-    public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request, CancellationToken cancellationToken) =>
-        ToActionResult(await checkoutService.CheckoutAsync(ProfileId, request.AddressId, request.PaymentMethod, request.CouponCode, cancellationToken));
+    public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request, CancellationToken cancellationToken)
+    {
+        return ToActionResult(await checkoutService.CheckoutAsync(ProfileId, request.AddressId, request.PaymentMethod, request.CouponCode, cancellationToken));
+    }
 
     private long ProfileId => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
-    private IActionResult ToActionResult(CheckoutResult result) => result.Status switch
+    private IActionResult ToActionResult(CheckoutResult result)
+    {
+        return result.Status switch
     {
         CheckoutStatus.Ok => Ok(result.Body),
         CheckoutStatus.BadRequest => BadRequest(result.Body),
@@ -28,4 +34,5 @@ public sealed class AccountCheckoutController(IAccountCheckoutData checkoutServi
         CheckoutStatus.Conflict => Conflict(result.Body),
         _ => StatusCode(StatusCodes.Status500InternalServerError)
     };
+    }
 }

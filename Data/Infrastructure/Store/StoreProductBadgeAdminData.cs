@@ -8,11 +8,13 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreProductBadgeAdminData(ShopDbContext db) : IStoreProductBadgeAdminData
 {
-    public async Task<IReadOnlyList<ProductBadgeData>> ReadBadgesAsync(CancellationToken cancellationToken) =>
-        await db.StoreProductBadges.AsNoTracking().OrderBy(badge => badge.Title)
+    public async Task<IReadOnlyList<ProductBadgeData>> ReadBadgesAsync(CancellationToken cancellationToken)
+    {
+        return await db.StoreProductBadges.AsNoTracking().OrderBy(badge => badge.Title)
             .Select(badge => new ProductBadgeData(badge.Id, badge.Title, badge.BackgroundColor, badge.TextColor,
                 badge.BorderColor, db.Products.Count(product => product.IdBadge == badge.Id)))
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<(int Total, IReadOnlyList<ProductBadgeProductData> Items)> ReadProductsAsync(string search,
         long? badgeId, bool withoutBadge, int offset, int pageSize, CancellationToken cancellationToken)

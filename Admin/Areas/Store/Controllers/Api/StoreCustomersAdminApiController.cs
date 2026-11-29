@@ -101,14 +101,23 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
         };
     }
 
-    private static CustomerRow ToRow(CustomerAdminRow x) => new()
+    private static CustomerRow ToRow(CustomerAdminRow x)
+    {
+        return new()
     {
         Id = x.Id, FirstName = x.FirstName, LastName = x.LastName, Email = x.Email, Phone = x.Phone,
         CreatedAtUtc = x.CreatedAtUtc, OrderCount = x.OrderCount
     };
+    }
 
-    private static bool ValidName(string value) => value.Length is >= 1 and <= 100;
-    private static string? NormalizePhone(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static bool ValidName(string value)
+    {
+        return value.Length is >= 1 and <= 100;
+    }
+    private static string? NormalizePhone(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 
     private static bool TryNormalizeEmail(string? value, out string email)
     {

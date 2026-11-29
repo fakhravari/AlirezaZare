@@ -14,8 +14,10 @@ public sealed class SalesPlansController(
     IStorePublicPageData pageData) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
-        Ok(await plans.ReadAsync(cancellationToken));
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        return Ok(await plans.ReadAsync(cancellationToken));
+    }
 
     [HttpGet("products/{productId:int}")]
     public async Task<IActionResult> Product(int productId, CancellationToken cancellationToken)

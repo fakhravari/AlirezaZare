@@ -19,7 +19,10 @@ namespace Shop.Controllers.Account;
 public sealed class AccountArticlesController : AccountApiControllerBase
 {
     private readonly IAccountDataCommands data;
-    public AccountArticlesController(IAccountDataCommands accountData) : base(accountData) => data = accountData;
+    public AccountArticlesController(IAccountDataCommands accountData) : base(accountData)
+    {
+        data = accountData;
+    }
 
     [HttpPost("articles/{slug}/interactions/{type}")]
     public async Task<IActionResult> ToggleArticleInteraction(string slug, string type, CancellationToken ct)

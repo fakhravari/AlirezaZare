@@ -295,9 +295,11 @@ public sealed record CatalogSnapshot(
         return nonLeafCategories;
     }
 
-    private static bool IsLowercaseSlug(string value) =>
-        value.Length > 0 && value[0] != '-' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal) &&
+    private static bool IsLowercaseSlug(string value)
+    {
+        return value.Length > 0 && value[0] != '-' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal) &&
         value.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
+    }
 
     private static void ValidateOptions(JsonElement product)
     {
@@ -456,13 +458,17 @@ public sealed record CatalogSnapshot(
         }
     }
 
-    private static string Text(JsonElement item, string property) =>
-        item.GetProperty(property).GetString() is { Length: > 0 } text
+    private static string Text(JsonElement item, string property)
+    {
+        return item.GetProperty(property).GetString() is { Length: > 0 } text
             ? text
             : throw new InvalidDataException($"Missing catalog field: {property}");
+    }
 
-    private static JsonElement Reference(JsonElement collection, JsonElement item, string property) =>
-        collection.TryGetProperty(Text(item, property), out JsonElement result)
+    private static JsonElement Reference(JsonElement collection, JsonElement item, string property)
+    {
+        return collection.TryGetProperty(Text(item, property), out JsonElement result)
             ? result
             : throw new InvalidDataException($"Broken catalog relation: {property}");
+    }
 }

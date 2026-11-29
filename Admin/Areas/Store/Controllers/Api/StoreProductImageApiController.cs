@@ -205,16 +205,22 @@ public sealed class StoreProductImageApiController(
         return new PreparedImage(variants[0].Path, variants[2].Path, variants);
     }
 
-    private static string GetVariantPath(string mainPath, string variant) =>
-        mainPath.Replace(MainFolder, $"content/products/images/{variant}/", StringComparison.Ordinal);
+    private static string GetVariantPath(string mainPath, string variant)
+    {
+        return mainPath.Replace(MainFolder, $"content/products/images/{variant}/", StringComparison.Ordinal);
+    }
 
-    private static string[] GetVariantPaths(string mainPath) =>
-        [mainPath, GetVariantPath(mainPath, "card"), GetVariantPath(mainPath, "thumbnail")];
+    private static string[] GetVariantPaths(string mainPath)
+    {
+        return [mainPath, GetVariantPath(mainPath, "card"), GetVariantPath(mainPath, "thumbnail")];
+    }
 
-    private static bool IsValidImagePath(string? path, long productId) =>
-        !string.IsNullOrWhiteSpace(path) && path.StartsWith(MainFolder, StringComparison.Ordinal) &&
+    private static bool IsValidImagePath(string? path, long productId)
+    {
+        return !string.IsNullOrWhiteSpace(path) && path.StartsWith(MainFolder, StringComparison.Ordinal) &&
         Regex.IsMatch(path, $"^content/products/images/main/product-{productId}-[a-f0-9]{{32}}\\.webp$",
             RegexOptions.CultureInvariant);
+    }
 
     public sealed record ProductImageSelection(string Path);
 

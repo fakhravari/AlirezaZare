@@ -65,6 +65,8 @@ public static class StoreAdminFeatureCatalog
                 "عنوان، توضیح، بخش‌های متن و انتشار صفحه‌های خدماتی، FAQ و مقاله‌های مجله از همین پنل مدیریت می‌شوند.")
         };
 
-    public static bool TryGet(string featureId, out FeaturePageViewModel page) =>
-        Pages.TryGetValue(featureId, out page!);
+    public static bool TryGet(string featureId, out FeaturePageViewModel page)
+    {
+        return Pages.TryGetValue(featureId, out page!);
+    }
 }

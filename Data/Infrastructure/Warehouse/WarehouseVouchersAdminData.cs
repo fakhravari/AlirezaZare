@@ -551,8 +551,10 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             });
     }
 
-    private Task RebuildStockAsync(decimal voucherId, CancellationToken cancellationToken) =>
-        stockLedger.RebuildVoucherAsync(voucherId, cancellationToken);
+    private Task RebuildStockAsync(decimal voucherId, CancellationToken cancellationToken)
+    {
+        return stockLedger.RebuildVoucherAsync(voucherId, cancellationToken);
+    }
 
     private async Task<string> CaptureSnapshotAsync(decimal voucherId, CancellationToken cancellationToken)
     {
@@ -597,12 +599,16 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         await db.VoucherLines.Where(x => x.IdVoucher == voucherId).ExecuteDeleteAsync(cancellationToken);
     }
 
-    private async Task<bool> CanAccessWarehouseAsync(long id, CancellationToken cancellationToken) =>
-        User.IsInRole("system.full-access") || await db.AdminSystemUserWarehouses.AsNoTracking()
+    private async Task<bool> CanAccessWarehouseAsync(long id, CancellationToken cancellationToken)
+    {
+        return User.IsInRole("system.full-access") || await db.AdminSystemUserWarehouses.AsNoTracking()
             .AnyAsync(x => x.IdUser == CurrentUserId() && x.IdWarehouse == id, cancellationToken);
+    }
 
-    private Task<bool> IsPaidOrderLinkedAsync(decimal voucherId, CancellationToken cancellationToken) =>
-        db.StoreCustomerOrders.AnyAsync(x => x.IdVoucher == voucherId, cancellationToken);
+    private Task<bool> IsPaidOrderLinkedAsync(decimal voucherId, CancellationToken cancellationToken)
+    {
+        return db.StoreCustomerOrders.AnyAsync(x => x.IdVoucher == voucherId, cancellationToken);
+    }
 
     private async Task<long[]> AllowedWarehouseIdsAsync(CancellationToken cancellationToken)
     {
@@ -621,12 +627,20 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             .ToArray();
     }
 
-    private long CurrentUserId() => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out long id) ? id : 0;
+    private long CurrentUserId()
+    {
+        return long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out long id) ? id : 0;
+    }
 
-    private string CurrentUserKey() =>
-        User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "system";
+    private string CurrentUserKey()
+    {
+        return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "system";
+    }
 
-    private string CurrentActorKey() => $"{CurrentUserKey()}:{User.Identity?.Name ?? "system"}";
+    private string CurrentActorKey()
+    {
+        return $"{CurrentUserKey()}:{User.Identity?.Name ?? "system"}";
+    }
 
     private sealed record PreparedLine(
         decimal InventoryItemId,

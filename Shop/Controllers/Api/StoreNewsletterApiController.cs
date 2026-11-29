@@ -35,7 +35,10 @@ public sealed class StoreNewsletterApiController(IStorePublicPageData pageData) 
         return Ok(new { subscribed = true, alreadySubscribed = !created });
     }
 
-    private static string NormalizeEmail(string? value) => (value ?? string.Empty).Trim().ToLowerInvariant();
+    private static string NormalizeEmail(string? value)
+    {
+        return (value ?? string.Empty).Trim().ToLowerInvariant();
+    }
 
     private static bool IsValidEmail(string email)
     {

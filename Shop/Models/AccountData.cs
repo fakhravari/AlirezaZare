@@ -73,11 +73,16 @@ public static class AccountOrderStatus
     public const string Delivered = "delivered";
     public const string Cancelled = "cancelled";
 
-    public static bool IsKnown(string status) => status is
+    public static bool IsKnown(string status)
+    {
+        return status is
         PendingPayment or PaymentConfirmed or WarehouseConfirmed or InTransit or
         ShippedToPost or Delivered or Cancelled;
+    }
 
-    public static string Label(string status) => status switch
+    public static string Label(string status)
+    {
+        return status switch
     {
         PendingPayment => "در انتظار پرداخت",
         PaymentConfirmed => "تایید پرداخت",
@@ -88,8 +93,11 @@ public static class AccountOrderStatus
         Cancelled => "لغوشده",
         _ => "نامشخص"
     };
+    }
 
-    public static string Icon(string status) => status switch
+    public static string Icon(string status)
+    {
+        return status switch
     {
         PendingPayment => "bi-hourglass-split",
         PaymentConfirmed => "bi-credit-card",
@@ -99,6 +107,7 @@ public static class AccountOrderStatus
         Cancelled => "bi-x-circle-fill",
         _ => "bi-question-circle"
     };
+    }
 }
 
 public sealed record AccountCoupon(
@@ -110,10 +119,16 @@ public sealed record AccountCoupon(
     int UsageLimit,
     IReadOnlyList<string> OrderIds)
 {
-    public bool IsActive(DateOnly today) => Enabled && ExpiresOn >= today;
+    public bool IsActive(DateOnly today)
+    {
+        return Enabled && ExpiresOn >= today;
+    }
 }
 
 public static class AccountDisplay
 {
-    public static string Date(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("fa-IR"));
+    public static string Date(DateOnly date)
+    {
+        return date.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("fa-IR"));
+    }
 }

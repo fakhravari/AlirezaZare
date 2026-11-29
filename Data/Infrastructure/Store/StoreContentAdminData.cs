@@ -10,10 +10,12 @@ public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdmin
     private static readonly string[] EditablePageKeys =
         ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
 
-    public async Task<IReadOnlyList<ManagedPageListRow>> ReadManagedPagesAsync(CancellationToken cancellationToken) =>
-        await db.StoreContentPages.AsNoTracking().Where(page => EditablePageKeys.Contains(page.PageKey))
+    public async Task<IReadOnlyList<ManagedPageListRow>> ReadManagedPagesAsync(CancellationToken cancellationToken)
+    {
+        return await db.StoreContentPages.AsNoTracking().Where(page => EditablePageKeys.Contains(page.PageKey))
             .OrderBy(page => page.Title).Select(page => new ManagedPageListRow(page.PageKey, page.RoutePath,
                 page.Title, page.IsPublished, page.Sections.Count)).ToListAsync(cancellationToken);
+    }
 
     public async Task<ManagedPageEditData?> ReadManagedPageAsync(string pageKey,
         CancellationToken cancellationToken)
@@ -75,12 +77,14 @@ public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdmin
         return true;
     }
 
-    public async Task<IReadOnlyList<StoreFaqAdminRow>> ReadFaqItemsAsync(CancellationToken cancellationToken) =>
-        await db.StoreFaqItems.AsNoTracking()
+    public async Task<IReadOnlyList<StoreFaqAdminRow>> ReadFaqItemsAsync(CancellationToken cancellationToken)
+    {
+        return await db.StoreFaqItems.AsNoTracking()
             .Where(item => db.StoreContentPages.Any(page => page.Id == item.IdContentPage && page.PageKey == "faq"))
             .OrderBy(item => item.SortOrder).ThenBy(item => item.Id)
             .Select(item => new StoreFaqAdminRow(item.Id, item.Question, item.Answer, item.LinkText, item.LinkUrl,
                 item.SortOrder, item.IsPublished)).ToListAsync(cancellationToken);
+    }
 
     public async Task<StoreFaqSaveResult> SaveFaqAsync(long? id, StoreFaqAdminEdit edit,
         CancellationToken cancellationToken)

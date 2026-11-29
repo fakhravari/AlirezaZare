@@ -47,10 +47,12 @@ public sealed class StorePriceVersionService(ShopDbContext db) : IStorePriceVers
     }
 
     private Task<StorePriceVersion?> FindActiveAsync(decimal productId, long salesPlanId, long? productVariantId,
-        decimal? accessoryId, CancellationToken cancellationToken) =>
-        db.StorePriceVersions.SingleOrDefaultAsync(
+        decimal? accessoryId, CancellationToken cancellationToken)
+    {
+        return db.StorePriceVersions.SingleOrDefaultAsync(
             x => x.IdProduct == productId && x.IdSalesPlan == salesPlanId && x.IdVariant == productVariantId &&
                  x.IdAccessory == accessoryId && x.IsActive, cancellationToken);
+    }
 
     private static void Validate(decimal amount, decimal discountPercent)
     {

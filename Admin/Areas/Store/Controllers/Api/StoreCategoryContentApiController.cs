@@ -59,9 +59,12 @@ public sealed class StoreCategoryContentApiController(IStoreContentAdminData dat
         }
     }
 
-    private static bool ValidText(JsonElement value) => value.ValueKind == JsonValueKind.String &&
+    private static bool ValidText(JsonElement value)
+    {
+        return value.ValueKind == JsonValueKind.String &&
                                                         value.GetString() is { Length: > 0 and <= 1000 } text &&
                                                         !string.IsNullOrWhiteSpace(text);
+    }
 }
 
 public sealed record CategoryContentInput(string? Intro, string? Highlights, string? Specs);

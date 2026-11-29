@@ -267,7 +267,10 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         return null;
     }
 
-    private static string? NormalizeLabel(string? label) => string.IsNullOrWhiteSpace(label) ? null : label.Trim();
+    private static string? NormalizeLabel(string? label)
+    {
+        return string.IsNullOrWhiteSpace(label) ? null : label.Trim();
+    }
 
     public async Task<AdminOperationResult> SavePlan(long id, PlanSettingsInput input,
         CancellationToken cancellationToken)
@@ -472,8 +475,11 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         return true;
     }
 
-    private bool CanManage() => User.IsInRole("system.full-access") ||
+    private bool CanManage()
+    {
+        return User.IsInRole("system.full-access") ||
                                 User.HasClaim("admin_permission", "Store:Features:Index:promotions");
+    }
 
     public sealed class VariantPlanPriceRow
     {

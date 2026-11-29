@@ -351,13 +351,15 @@ public sealed class StoreMediaUploadApiController(
         }
     }
 
-    private static bool ValidSlider(string? title, string? url) =>
-        !string.IsNullOrWhiteSpace(title) && title.Trim().Length <= 200 &&
+    private static bool ValidSlider(string? title, string? url)
+    {
+        return !string.IsNullOrWhiteSpace(title) && title.Trim().Length <= 200 &&
         !string.IsNullOrWhiteSpace(url) && url.Length <= 1000 && !url.Any(char.IsControl) &&
         ((url.StartsWith("/", StringComparison.Ordinal) && !url.StartsWith("//", StringComparison.Ordinal) &&
           !url.Contains('\\')) ||
          (Uri.TryCreate(url, UriKind.Absolute, out var parsed) &&
           (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps)));
+    }
 
     [HttpGet("sliders")]
     public async Task<IActionResult> Sliders(CancellationToken ct)

@@ -7,17 +7,23 @@ namespace Shop.Data.Infrastructure.Persistence.Repositories;
 public sealed class StorePublicPageData(ShopDbContext dbContext) : IStorePublicPageData
 {
     public async Task<IReadOnlyList<PaymentInstitutionData>> ReadPaymentInstitutionsAsync(
-        CancellationToken cancellationToken) => await dbContext.StoreBanks
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.StoreBanks
         .AsNoTracking()
         .Where(bank => bank.IsActive)
         .OrderBy(bank => bank.Id)
         .Select(bank => new PaymentInstitutionData(bank.NameFa, bank.LogoPath))
         .ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<PaymentInstitutionAdminData>> ReadPaymentInstitutionAdminRowsAsync(
-        CancellationToken cancellationToken) => await dbContext.StoreBanks.AsNoTracking().OrderBy(bank => bank.Id)
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.StoreBanks.AsNoTracking().OrderBy(bank => bank.Id)
         .Select(bank => new PaymentInstitutionAdminData(bank.Id, bank.Code, bank.NameFa, bank.LogoPath, bank.IsActive))
         .ToListAsync(cancellationToken);
+    }
 
     public async Task<ManagedPageData?> ReadPublishedPageAsync(string pageKey, CancellationToken cancellationToken)
     {
@@ -43,34 +49,46 @@ public sealed class StorePublicPageData(ShopDbContext dbContext) : IStorePublicP
     }
 
     public async Task<IReadOnlyList<OrderTrackingData>> FindOrderTrackingCandidatesAsync(decimal orderId,
-        CancellationToken cancellationToken) => await dbContext.StoreCustomerOrders
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.StoreCustomerOrders
         .AsNoTracking()
         .Where(order => order.Id == orderId)
         .Select(order => new OrderTrackingData(order.Id, order.StatusReference.NameEn,
             order.StatusReference.NameFa, order.CreatedAtUtc, order.Address.Phone))
         .ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<AssignedCouponData>> ReadAssignedCouponsAsync(long profileId,
-        CancellationToken cancellationToken) => await dbContext.AccountCoupons
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.AccountCoupons
         .AsNoTracking()
         .Where(coupon => coupon.IdProfile == profileId)
         .Select(coupon => new AssignedCouponData(coupon.CouponKey, coupon.Code, coupon.DiscountPercent, coupon.Enabled,
             coupon.ExpiresOn, coupon.UsageLimit))
         .ToListAsync(cancellationToken);
+    }
 
-    public async Task<IReadOnlyList<ProfileGenderData>> ReadProfileGendersAsync(CancellationToken cancellationToken) =>
-        await dbContext.AccountGenders.AsNoTracking().OrderBy(gender => gender.Id)
+    public async Task<IReadOnlyList<ProfileGenderData>> ReadProfileGendersAsync(CancellationToken cancellationToken)
+    {
+        return await dbContext.AccountGenders.AsNoTracking().OrderBy(gender => gender.Id)
             .Select(gender => new ProfileGenderData(gender.Id, gender.Code, gender.NameFa))
             .ToListAsync(cancellationToken);
+    }
 
-    public async Task<IReadOnlyList<HomeSliderData>> ReadHomeSlidersAsync(CancellationToken cancellationToken) =>
-        await dbContext.StoreSliders.AsNoTracking().Where(slider => slider.IsActive)
+    public async Task<IReadOnlyList<HomeSliderData>> ReadHomeSlidersAsync(CancellationToken cancellationToken)
+    {
+        return await dbContext.StoreSliders.AsNoTracking().Where(slider => slider.IsActive)
             .Where(slider => slider.ShowOnMobile || slider.ShowOnDesktop).OrderBy(slider => slider.Id)
             .Select(slider => new HomeSliderData(slider.ShowOnMobile, slider.ShowOnDesktop, slider.Url,
                 slider.ImagePath, slider.Title)).ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<HomeTestimonialData>> ReadHomeTestimonialsAsync(
-        CancellationToken cancellationToken) => await dbContext.StoreHomeTestimonials.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.StoreHomeTestimonials.AsNoTracking()
         .Where(testimonial => testimonial.IsActive)
         .OrderBy(testimonial => testimonial.SortOrder)
         .ThenByDescending(testimonial => testimonial.CreatedAtUtc)
@@ -78,16 +96,22 @@ public sealed class StorePublicPageData(ShopDbContext dbContext) : IStorePublicP
         .Select(testimonial => new HomeTestimonialData(testimonial.DisplayName, testimonial.Product.NameFa,
             testimonial.FeedbackText, testimonial.Rating, testimonial.CreatedAtUtc, testimonial.ImagePath))
         .ToListAsync(cancellationToken);
+    }
 
     public async Task<PasswordCredentialData?> ReadPasswordCredentialAsync(string email,
-        CancellationToken cancellationToken) => await dbContext.AccountProfiles.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.AccountProfiles.AsNoTracking()
         .Where(profile => profile.Email == email)
         .Select(profile => new PasswordCredentialData(profile.Id, profile.Password))
         .SingleOrDefaultAsync(cancellationToken);
+    }
 
-    public async Task<int> ReadEmailVerificationLifetimeMinutesAsync(CancellationToken cancellationToken) =>
-        await dbContext.StoreSiteIdentities.AsNoTracking().Where(identity => identity.Id == 1)
+    public async Task<int> ReadEmailVerificationLifetimeMinutesAsync(CancellationToken cancellationToken)
+    {
+        return await dbContext.StoreSiteIdentities.AsNoTracking().Where(identity => identity.Id == 1)
             .Select(identity => identity.EmailVerificationCodeLifetimeMinutes).SingleOrDefaultAsync(cancellationToken);
+    }
 
     public async Task<VerifiedAccountData> EnsureVerifiedAccountAsync(string email, string? password,
         CancellationToken cancellationToken)

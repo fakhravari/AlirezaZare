@@ -12,7 +12,10 @@ namespace Shop.Admin.Areas.Admin.Controllers;
 public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDataProtectionProvider protection) : Controller
 {
     [HttpGet]
-    public IActionResult Slider() => View();
+    public IActionResult Slider()
+    {
+        return View();
+    }
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -128,13 +131,17 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task PopulateWarehouses(CancellationToken cancellationToken) =>
+    private async Task PopulateWarehouses(CancellationToken cancellationToken)
+    {
         ViewData["Warehouses"] = (await data.ReadSalesWarehousesAsync(cancellationToken))
             .Select(w => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
                 { Value = w.Id.ToString(), Text = w.Text }).ToList();
+    }
 
-    private static string? NormalizeOptionalUrl(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? NormalizeOptionalUrl(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 
     private void ValidateHttpsUrl(string? value, string fieldName)
     {

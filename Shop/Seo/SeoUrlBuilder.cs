@@ -19,16 +19,22 @@ public static class SeoUrlBuilder
         return $"{request.Scheme}://{request.Host}";
     }
 
-    public static string SiteRoot(string? configuredSiteUrl, HttpRequest request) =>
-        $"{SiteOrigin(configuredSiteUrl, request)}{request.PathBase}/";
+    public static string SiteRoot(string? configuredSiteUrl, HttpRequest request)
+    {
+        return $"{SiteOrigin(configuredSiteUrl, request)}{request.PathBase}/";
+    }
 
-    public static string AbsolutePageUrl(string siteRoot, string path) =>
-        Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute)
+    public static string AbsolutePageUrl(string siteRoot, string path)
+    {
+        return Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute)
             ? absolute.AbsoluteUri
             : new Uri(new Uri(siteRoot), path.TrimStart('/')).AbsoluteUri;
+    }
 
-    public static string AbsoluteAssetUrl(string siteOrigin, string path) =>
-        Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute)
+    public static string AbsoluteAssetUrl(string siteOrigin, string path)
+    {
+        return Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute)
             ? absolute.AbsoluteUri
             : new Uri(new Uri(siteOrigin.TrimEnd('/') + "/"), path.TrimStart('/')).AbsoluteUri;
+    }
 }

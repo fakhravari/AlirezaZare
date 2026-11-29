@@ -19,7 +19,10 @@ namespace Shop.Controllers.Account;
 public sealed class AccountMessagesController : AccountApiControllerBase
 {
     private readonly IAccountDataCommands data;
-    public AccountMessagesController(IAccountDataCommands accountData) : base(accountData) => data = accountData;
+    public AccountMessagesController(IAccountDataCommands accountData) : base(accountData)
+    {
+        data = accountData;
+    }
 
     [HttpGet("messages")]
     public async Task<IActionResult> Messages(CancellationToken ct)

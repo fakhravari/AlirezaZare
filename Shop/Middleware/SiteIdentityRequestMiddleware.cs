@@ -12,7 +12,10 @@ public sealed class SiteIdentityRequestContext
                                         throw new InvalidOperationException(
                                             "Site identity was not loaded for this request.");
 
-    internal void Set(SiteIdentityOptions value) => _value = value;
+    internal void Set(SiteIdentityOptions value)
+    {
+        _value = value;
+    }
 }
 
 public sealed class RequestSiteIdentityOptions(SiteIdentityRequestContext context) : IOptions<SiteIdentityOptions>

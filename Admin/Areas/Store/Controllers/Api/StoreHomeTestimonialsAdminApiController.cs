@@ -35,9 +35,11 @@ public sealed class StoreHomeTestimonialsAdminApiController(
 
     [HttpGet("products")]
     [Authorize(Roles = "system.full-access")]
-    public async Task<IActionResult> Products(CancellationToken cancellationToken) =>
-        Ok((await data.ReadProductsAsync(cancellationToken)).Select(x => new
+    public async Task<IActionResult> Products(CancellationToken cancellationToken)
+    {
+        return Ok((await data.ReadProductsAsync(cancellationToken)).Select(x => new
             { x.Id, Name = x.Name, x.ProductKey, x.IsStoreEnabled }));
+    }
 
     [HttpPost]
     [Authorize(Roles = "system.full-access")]
@@ -226,8 +228,11 @@ public sealed class StoreHomeTestimonialsAdminApiController(
             await ftp.DeleteFile("/" + thumb, cancellationToken);
     }
 
-    private static HomeTestimonialReviewData ToData(HomeTestimonialReviewInput input) => new(input.ProductId,
+    private static HomeTestimonialReviewData ToData(HomeTestimonialReviewInput input)
+    {
+        return new(input.ProductId,
         input.DisplayName.Trim(), input.FeedbackText.Trim(), (byte)input.Rating, input.IsActive, input.SortOrder);
+    }
 }
 
 public sealed record HomeTestimonialInput(bool IsActive, int SortOrder);

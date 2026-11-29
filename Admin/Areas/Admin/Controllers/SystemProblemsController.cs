@@ -10,6 +10,8 @@ namespace Shop.Admin.Areas.Admin.Controllers;
 public sealed class SystemProblemsController(ISystemProblemsData data) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? check, int page = 1, CancellationToken cancellationToken = default) =>
-        View(await data.ReadAsync(check, page, cancellationToken));
+    public async Task<IActionResult> Index(string? check, int page = 1, CancellationToken cancellationToken = default)
+    {
+        return View(await data.ReadAsync(check, page, cancellationToken));
+    }
 }

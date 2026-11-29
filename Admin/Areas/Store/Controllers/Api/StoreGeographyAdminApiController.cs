@@ -25,11 +25,16 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
     }
 
     [HttpPost("{kind}"), ValidateAntiForgeryToken]
-    public Task<IActionResult> Create(string kind, Input input, CancellationToken ct) => Save(kind, null, input, ct);
+    public Task<IActionResult> Create(string kind, Input input, CancellationToken ct)
+    {
+        return Save(kind, null, input, ct);
+    }
 
     [HttpPut("{kind}/{id:long}"), ValidateAntiForgeryToken]
-    public Task<IActionResult> Update(string kind, long id, Input input, CancellationToken ct) =>
-        Save(kind, id, input, ct);
+    public Task<IActionResult> Update(string kind, long id, Input input, CancellationToken ct)
+    {
+        return Save(kind, id, input, ct);
+    }
 
     private async Task<IActionResult> Save(string kind, long? id, Input input, CancellationToken ct)
     {

@@ -2,11 +2,16 @@ namespace Shop.Data.Domain.Store.Entities;
 
 public static class StorePriceVersionReference
 {
-    public static string GetComponent(long? idProductVariant, decimal? idAccessory) =>
-        idAccessory.HasValue ? "accessory" :
+    public static string GetComponent(long? idProductVariant, decimal? idAccessory)
+    {
+        return idAccessory.HasValue ? "accessory" :
         idProductVariant.HasValue ? "variant" : "product";
+    }
 
-    public static bool AppliesDiscount(decimal? idAccessory) => !idAccessory.HasValue;
+    public static bool AppliesDiscount(decimal? idAccessory)
+    {
+        return !idAccessory.HasValue;
+    }
 }
 
 /// <summary>A historical price value. Exactly one version per typed target is active at a time.</summary>

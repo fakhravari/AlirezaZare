@@ -17,9 +17,9 @@ public interface IStoreHomeCollectionAdminData
 
 public sealed record HomeCollectionProductData(decimal Id, decimal ProductId, string Name, string Code, int SortOrder,
     bool IsStoreEnabled);
-public sealed record HomeCollectionCategoryData(long Id, string Name);
+public sealed record HomeCollectionCategoryData(long Id, string Name, int ProductCount);
 public sealed record HomeCollectionTabData(long Id, long CategoryId, string Name, int SortOrder, bool IsActive,
-    bool CategoryActive);
+    bool CategoryActive, int ProductCount);
 public sealed record HomeCollectionCandidateData(decimal Id, string Name, string Code);
 public sealed record HomeCollectionAdminData(IReadOnlyList<HomeCollectionProductData> Products,
     IReadOnlyList<HomeCollectionTabData> Tabs, IReadOnlyList<HomeCollectionCategoryData> Categories,

@@ -14,7 +14,9 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public async Task<AdminOperationResult> Get(string section, CancellationToken cancellationToken) => section switch
+    public async Task<AdminOperationResult> Get(string section, CancellationToken cancellationToken)
+    {
+        return section switch
     {
         "companies" => await GetCompaniesAsync(cancellationToken),
         "warehouses" => await GetWarehousesAsync(cancellationToken),
@@ -76,6 +78,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         "sales-plan-mapping" => await GetSalesPlanMappingAsync(cancellationToken),
         _ => Missing()
     };
+    }
 
     private async Task<AdminOperationResult> GetVariantsAsync(CancellationToken cancellationToken)
     {
@@ -208,12 +211,16 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         }).ToArray());
     }
 
-    public Task<AdminOperationResult> CreateVariantName(VariantNameInput input, CancellationToken cancellationToken) =>
-        SaveVariantName(null, input, cancellationToken);
+    public Task<AdminOperationResult> CreateVariantName(VariantNameInput input, CancellationToken cancellationToken)
+    {
+        return SaveVariantName(null, input, cancellationToken);
+    }
 
     public Task<AdminOperationResult> UpdateVariantName(long id, VariantNameInput input,
-        CancellationToken cancellationToken) =>
-        SaveVariantName(id, input, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        return SaveVariantName(id, input, cancellationToken);
+    }
 
     public async Task<AdminOperationResult> ActivateVariantName(long id, CancellationToken cancellationToken)
     {
@@ -356,12 +363,16 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     }
 
     public async Task<AdminOperationResult> Create(string section, JsonElement payload,
-        CancellationToken cancellationToken) =>
-        !CanAccessVariants(section) ? Denied() : await SaveCoreAsync(section, null, payload, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        return !CanAccessVariants(section) ? Denied() : await SaveCoreAsync(section, null, payload, cancellationToken);
+    }
 
     public async Task<AdminOperationResult> Save(string section, long id, JsonElement payload,
-        CancellationToken cancellationToken) =>
-        !CanAccessVariants(section) ? Denied() : await SaveCoreAsync(section, id, payload, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        return !CanAccessVariants(section) ? Denied() : await SaveCoreAsync(section, id, payload, cancellationToken);
+    }
 
     public async Task<AdminOperationResult> DeleteUnusedUnitDefinition(string section, long id,
         CancellationToken cancellationToken)
@@ -1322,16 +1333,22 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         return true;
     }
 
-    private bool CanAccessVariants(string section) =>
-        !string.Equals(section, "variants", StringComparison.OrdinalIgnoreCase) ||
+    private bool CanAccessVariants(string section)
+    {
+        return !string.Equals(section, "variants", StringComparison.OrdinalIgnoreCase) ||
         User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Warehouse:Features:Index:variants");
+    }
 
-    private bool CanAccessVariantNames() =>
-        User.IsInRole("system.full-access") ||
+    private bool CanAccessVariantNames()
+    {
+        return User.IsInRole("system.full-access") ||
         User.HasClaim("admin_permission", "Warehouse:Features:Index:variant-names");
+    }
 
-    private static bool IsColorFeatureName(string name) =>
-        name == "رنگ" || name.StartsWith("رنگ ", StringComparison.Ordinal);
+    private static bool IsColorFeatureName(string name)
+    {
+        return name == "رنگ" || name.StartsWith("رنگ ", StringComparison.Ordinal);
+    }
 
     private async Task SaveVariantAttributesAsync(ProductVariant variant,
         IReadOnlyCollection<VariantAttributeInput> input,
@@ -1699,9 +1716,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         return true;
     }
 
-    private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken) =>
-        db.StoreSiteIdentities.AsNoTracking()
+    private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
+    {
+        return db.StoreSiteIdentities.AsNoTracking()
             .AnyAsync(x => x.Id == 1 && x.IdWarehouse == warehouseId, cancellationToken);
+    }
 
     private async Task<bool> CanAccessWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
     {
@@ -1749,11 +1768,16 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         }
     }
 
-    private static bool ValidCodeName(string? code, string? name, int codeMax, int nameMax) =>
-        !string.IsNullOrWhiteSpace(code) && code.Trim().Length <= codeMax && !string.IsNullOrWhiteSpace(name) &&
+    private static bool ValidCodeName(string? code, string? name, int codeMax, int nameMax)
+    {
+        return !string.IsNullOrWhiteSpace(code) && code.Trim().Length <= codeMax && !string.IsNullOrWhiteSpace(name) &&
         name.Trim().Length <= nameMax;
+    }
 
-    private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? NormalizeOptional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 
     private sealed record StockOwnerInput(string Code, string DisplayName, byte IdStockOwnerType, bool IsActive);
 

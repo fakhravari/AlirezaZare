@@ -1,6 +1,6 @@
 # مدل و زیرساخت پایگاه داده
 
-Migration `189-store-slider-soft-delete.sql` ستون `Store.Slider.IsActive` را با مقدار پیش‌فرض فعال اضافه می‌کند تا غیرفعال‌سازی اسلاید بدون حذف فیزیکی انجام شود. فایل migration در checkout آماده است؛ اجرا روی پایگاه داده انجام نشده است.
+Migration `189-store-slider-soft-delete.sql` ستون `Store.Slider.IsActive` را با مقدار پیش‌فرض فعال اضافه می‌کند تا غیرفعال‌سازی اسلاید بدون حذف فیزیکی انجام شود. این migration در ۲۹ نوامبر ۲۰۲۶ روی پایگاه اصلی `bsshopir_fakhravari` اعمال شد؛ marker ۱۸۹ و ستون جدید پس از اجرا تأیید شدند.
 
 Migration `185-catalog-feature-colors.sql` توسعهٔ مدل کاتالوگ است: نام‌های فارسی/انگلیسی، `ColorKey` و HEX را به مقدارهای ویژگی نمایشی «رنگ» منتقل می‌کند، تخصیص کالا و دسته را می‌سازد و سپس `Store.ProductColor` و `Store.Color` را حذف می‌کند. تا وقتی marker `185-catalog-feature-colors` روی هر پایگاه ثبت نشده، نسخهٔ برنامه‌ای که فقط مدل جدید را می‌خواند با schema قدیمی سازگار نیست؛ فایل migration به‌تنهایی گزارش اجرای پایگاه نیست.
 
@@ -262,7 +262,7 @@ Migration `133-remove-warehouse-type.sql` نام‌های تخصیص را در `
 
 Migration `140-remove-document-type-code.sql` ستون `Warehouse.DocumentType.Code` را حذف و پیش از حذف، نقش حوالهٔ سیستمی فروش و نوع مرجوعی را به‌ترتیب در `IsSystemSalesDispatch` و `IsReturn` منتقل می‌کند. برای جلوگیری از چند حوالهٔ سیستمی، شاخص یکتای فیلترشده ساخته می‌شود. این migration در ۲۱ نوامبر ۲۰۲۶ روی `bsshopir_fakhravari` اجرا شد؛ پنج نوع سند حفظ شدند، یک حوالهٔ سیستمی فعال، نبود ستون کد، نبود ارجاع شکستهٔ اسناد و marker بررسی شد. اجرای آزمایشی rollback شد و پشتیبان `COPY_ONLY` با checksum در مسیر سرور `C:\Program Files\Microsoft SQL Server\MSSQL16.SQLSERVER2022\MSSQL\Backup\bsshop-document-type-2026-11-21-112441.bak` تهیه شد؛ بازیابی آن مستقلاً تأیید نشده است. نسخهٔ جدید Admin باید با schema جدید مستقر شود؛ نسخهٔ قبلی با آن سازگار نیست.
 
-Migration `188-remove-warehouse-voucher-return-flag.sql` ستون `Warehouse.DocumentType.IsReturn` را حذف می‌کند؛ این مشخصه پس از حذف صفحهٔ مرجوعی انبار و تیک تعریف نوع سند مصرف‌کننده‌ای ندارد. فایل migration ساخته شده اما اجرای آن روی هیچ پایگاه داده‌ای در این تغییر انجام نشده است.
+Migration `188-remove-warehouse-voucher-return-flag.sql` ستون بدون مصرف `Warehouse.VoucherType.IsReturn` را حذف می‌کند. نام جدول در مدل و پایگاه `VoucherType` است. در ۲۹ نوامبر ۲۰۲۶ هر پنج نوع سند مقدار صفر داشتند؛ migration پس از اصلاح نام جدول روی پایگاه اصلی `bsshopir_fakhravari` اجرا شد و marker ۱۸۸ و نبود ستون تأیید شدند. پیش از اجرای migrationهای ۱۸۸ و ۱۸۹، پشتیبان `COPY_ONLY` با `CHECKSUM` در مسیر سرور `C:\Program Files\Microsoft SQL Server\MSSQL16.SQLSERVER2022\MSSQL\Backup\bsshopir-before-slider-188-189-20261129.bak` ساخته شد؛ بازیابی این پشتیبان مستقلاً آزمایش نشده است.
 
 بازبینی پیشین دادهٔ فروشگاه، پیش از migration ۱۰۰: ۲۱ برند فعال و قابل‌نمایش و از ۳۲ کالا، ۲۹ کالا با هر دو وضعیت قدیمی فعال و ۳ کالا منتشرنشده بودند. این شمارش وضعیت کنونی پایگاه را تضمین نمی‌کند. `ShowInStore` فقط فهرست و معرفی برند را کنترل می‌کند و برند فعالِ مخفی، ارتباط کالا را قطع نمی‌کند.
 

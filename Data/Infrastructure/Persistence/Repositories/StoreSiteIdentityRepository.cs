@@ -6,8 +6,9 @@ namespace Shop.Data.Infrastructure.Persistence.Repositories;
 
 public sealed class StoreSiteIdentityRepository(ShopDbContext dbContext) : IStoreSiteIdentityRepository
 {
-    public Task<StoreSiteIdentitySnapshot?> ReadAsync(CancellationToken cancellationToken) =>
-        dbContext.StoreSiteIdentities.AsNoTracking().Where(identity => identity.Id == 1).Select(identity =>
+    public Task<StoreSiteIdentitySnapshot?> ReadAsync(CancellationToken cancellationToken)
+    {
+        return dbContext.StoreSiteIdentities.AsNoTracking().Where(identity => identity.Id == 1).Select(identity =>
             new StoreSiteIdentitySnapshot(
                 identity.DisplayName,
                 identity.StoreName,
@@ -20,4 +21,5 @@ public sealed class StoreSiteIdentityRepository(ShopDbContext dbContext) : IStor
                 identity.InstagramUrl,
                 identity.TelegramUrl,
                 identity.LinkedInUrl)).SingleOrDefaultAsync(cancellationToken);
+    }
 }

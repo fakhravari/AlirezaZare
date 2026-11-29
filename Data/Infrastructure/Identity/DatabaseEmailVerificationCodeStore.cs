@@ -101,5 +101,8 @@ public sealed class DatabaseEmailVerificationCodeStore(ShopDbContext db) : IEmai
         return false;
     }
 
-    private static byte[] Hash(string code) => SHA256.HashData(Encoding.UTF8.GetBytes(code));
+    private static byte[] Hash(string code)
+    {
+        return SHA256.HashData(Encoding.UTF8.GetBytes(code));
+    }
 }

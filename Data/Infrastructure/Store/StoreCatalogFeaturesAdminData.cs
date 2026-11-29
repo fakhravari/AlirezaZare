@@ -298,16 +298,22 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         return chain;
     }
 
-    private static bool IsColorFeature(StoreCatalogFeature feature) =>
-        (feature.Kind is StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) &&
+    private static bool IsColorFeature(StoreCatalogFeature feature)
+    {
+        return (feature.Kind is StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) &&
         IsColorFeatureName(feature.Name);
+    }
 
-    private static bool IsColorFeatureName(string? name) =>
-        name == "رنگ" || name?.StartsWith("رنگ ", StringComparison.Ordinal) == true;
+    private static bool IsColorFeatureName(string? name)
+    {
+        return name == "رنگ" || name?.StartsWith("رنگ ", StringComparison.Ordinal) == true;
+    }
 
-    private static bool IsValidColorMetadata(string? valueKey, string? nameEn, string? hexCode) =>
-        valueKey is { Length: > 0 and <= 80 } &&
+    private static bool IsValidColorMetadata(string? valueKey, string? nameEn, string? hexCode)
+    {
+        return valueKey is { Length: > 0 and <= 80 } &&
         Regex.IsMatch(valueKey.Trim(), "^[a-z0-9]+(?:-[a-z0-9]+)*$") &&
         nameEn is { Length: > 0 and <= 300 } && !string.IsNullOrWhiteSpace(nameEn) &&
         hexCode is { Length: 7 } && Regex.IsMatch(hexCode.Trim(), "^#[0-9a-fA-F]{6}$");
+    }
 }

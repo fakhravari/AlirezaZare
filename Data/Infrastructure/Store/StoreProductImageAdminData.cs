@@ -8,15 +8,22 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProductImageAdminData
 {
-    public Task<bool> ProductExistsAsync(decimal id, CancellationToken ct) => db.Products.AnyAsync(x => x.Id == id, ct);
-    public Task<string?> ReadProductNameAsync(decimal id, CancellationToken ct) =>
-        db.Products.Where(x => x.Id == id).Select(x => x.NameFa).SingleOrDefaultAsync(ct);
+    public Task<bool> ProductExistsAsync(decimal id, CancellationToken ct)
+    {
+        return db.Products.AnyAsync(x => x.Id == id, ct);
+    }
+    public Task<string?> ReadProductNameAsync(decimal id, CancellationToken ct)
+    {
+        return db.Products.Where(x => x.Id == id).Select(x => x.NameFa).SingleOrDefaultAsync(ct);
+    }
 
-    public async Task<IReadOnlyList<ProductImageData>> ReadImagesAsync(decimal productId, CancellationToken ct) =>
-        await db.StoreProductAssets.AsNoTracking().Where(x => x.IdProduct == productId &&
+    public async Task<IReadOnlyList<ProductImageData>> ReadImagesAsync(decimal productId, CancellationToken ct)
+    {
+        return await db.StoreProductAssets.AsNoTracking().Where(x => x.IdProduct == productId &&
                 x.IdMediaType == ProductMediaTypes.Image).OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .Select(x => new ProductImageData(x.Id, x.Path, x.ThumbnailPath, x.IsDefault, x.SortOrder))
             .ToListAsync(ct);
+    }
 
     public async Task<bool> AddImagesAsync(decimal productId, string productName,
         IReadOnlyList<ProductImageUploadData> images, CancellationToken ct)
@@ -55,11 +62,13 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
         return true;
     }
 
-    public Task<ProductImageData?> ReadImageAsync(decimal productId, string path, CancellationToken ct) =>
-        db.StoreProductAssets.AsNoTracking().Where(x => x.IdProduct == productId &&
+    public Task<ProductImageData?> ReadImageAsync(decimal productId, string path, CancellationToken ct)
+    {
+        return db.StoreProductAssets.AsNoTracking().Where(x => x.IdProduct == productId &&
                 x.IdMediaType == ProductMediaTypes.Image && x.Path == path)
             .Select(x => new ProductImageData(x.Id, x.Path, x.ThumbnailPath, x.IsDefault, x.SortOrder))
             .SingleOrDefaultAsync(ct);
+    }
 
     public async Task<bool> DeleteImageRecordAsync(decimal productId, string path, CancellationToken ct)
     {

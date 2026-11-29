@@ -8,12 +8,15 @@ namespace Shop.Data.Infrastructure.Store;
 public sealed class StoreAccountMessageAdminData(ShopDbContext db) : IStoreAccountMessageAdminData
 {
     public async Task<IReadOnlyList<AdminCustomerMatchData>> FindCustomersAsync(string search,
-        CancellationToken cancellationToken) => await db.AccountProfiles.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await db.AccountProfiles.AsNoTracking()
         .Where(profile => profile.Email.Contains(search) || profile.FirstName.Contains(search) ||
                           profile.LastName.Contains(search))
         .OrderBy(profile => profile.FirstName).ThenBy(profile => profile.LastName).Take(20)
         .Select(profile => new AdminCustomerMatchData(profile.Id, profile.Email, profile.FirstName, profile.LastName))
         .ToListAsync(cancellationToken);
+    }
 
     public async Task<(int Total, IReadOnlyList<AdminAccountMessageData> Items)> ReadMessagesAsync(string search,
         DateTime? fromUtc, DateTime? untilUtc, int offset, int pageSize, CancellationToken cancellationToken)

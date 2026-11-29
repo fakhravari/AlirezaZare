@@ -11,7 +11,7 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken = default)
     {
-        ViewData["Title"] = "محصولات منتخب صفحهٔ اصلی";
+        ViewData["Title"] = "محصولات صفحهٔ اصلی";
         ViewData["AreaTitle"] = "مدیریت فروشگاه";
         ViewData["FeatureId"] = "home-collection";
         var result = await data.ReadAsync(cancellationToken);
@@ -19,8 +19,8 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
             result.Products.Select(x => new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Code, x.SortOrder,
                 x.IsStoreEnabled)).ToList(),
             result.Tabs.Select(x => new HomeCollectionTab(x.Id, x.CategoryId, x.Name, x.SortOrder, x.IsActive,
-                x.CategoryActive)).ToList(),
-            result.Categories.Select(x => new HomeCollectionCategory(x.Id, x.Name)).ToList(),
+                x.CategoryActive, x.ProductCount)).ToList(),
+            result.Categories.Select(x => new HomeCollectionCategory(x.Id, x.Name, x.ProductCount)).ToList(),
             result.TabsReady));
     }
 
@@ -88,7 +88,7 @@ public sealed record HomeCollectionProduct(
     int SortOrder,
     bool IsStoreEnabled);
 
-public sealed record HomeCollectionCategory(long Id, string Name);
+public sealed record HomeCollectionCategory(long Id, string Name, int ProductCount);
 
 public sealed record HomeCollectionTab(
     long Id,
@@ -96,7 +96,8 @@ public sealed record HomeCollectionTab(
     string Name,
     int SortOrder,
     bool IsActive,
-    bool CategoryActive);
+    bool CategoryActive,
+    int ProductCount);
 
 public sealed record HomeCollectionModel(
     List<HomeCollectionProduct> Products,

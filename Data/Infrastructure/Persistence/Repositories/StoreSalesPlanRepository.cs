@@ -390,15 +390,21 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
         public List<string> AccessoryIds { get; } = [];
         public Dictionary<string, string> SpecificationOverrides { get; } = new(StringComparer.Ordinal);
 
-        public StoreSalesOfferRow Build() => new(productId, salesPlanId, priceAmount, discountPercent,
+        public StoreSalesOfferRow Build()
+        {
+            return new(productId, salesPlanId, priceAmount, discountPercent,
             stockQuantity, maxPurchaseQuantity, IsEnabled, AccessoryPriceAmounts, AccessoryIds,
             SpecificationOverrides)
         {
             PriceVersionId = priceVersionId, FinalPriceAmount = finalPriceAmount,
             AccessoryPriceVersionIds = AccessoryPriceVersionIds
         };
+        }
 
-        public void Disable() => IsEnabled = false;
+        public void Disable()
+        {
+            IsEnabled = false;
+        }
     }
 
     private sealed class InventoryVariantBuilder
@@ -427,11 +433,14 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
         public Dictionary<string, decimal> PriceVersionIdsBySalesPlan { get; } = new(StringComparer.Ordinal);
         public List<string> DisabledSalesPlanIds { get; } = [];
 
-        public StoreInventoryVariantRow Build() => new(ProductId, VariantId, Name, Code, Attributes, IsDefault,
+        public StoreInventoryVariantRow Build()
+        {
+            return new(ProductId, VariantId, Name, Code, Attributes, IsDefault,
             StockBySalesPlan, PriceBySalesPlan, DiscountBySalesPlan)
         {
             PriceVersionIdsBySalesPlan = PriceVersionIdsBySalesPlan, FinalPriceBySalesPlan = FinalPriceBySalesPlan,
             DisabledSalesPlanIds = DisabledSalesPlanIds
         };
+        }
     }
 }

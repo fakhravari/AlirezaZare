@@ -5,8 +5,11 @@ namespace Shop.Admin.Areas.Store.Controllers;
 [Area("Store")]
 public sealed class CatalogController : Controller
 {
-    public IActionResult Products() => CatalogPage("products", "کالاها و پیش‌نویس‌ها",
+    public IActionResult Products()
+    {
+        return CatalogPage("products", "کالاها و پیش‌نویس‌ها",
         "کالاهای منتشرشده و پیش‌نویس‌های کاتالوگ فروشگاه.");
+    }
 
     public IActionResult ProductDetails(long id)
     {
@@ -17,10 +20,15 @@ public sealed class CatalogController : Controller
         return View(id);
     }
 
-    public IActionResult Categories() =>
-        CatalogPage("categories", "دسته‌بندی‌ها", "ساختار درختی دسته‌بندی‌های کاتالوگ.");
+    public IActionResult Categories()
+    {
+        return CatalogPage("categories", "دسته‌بندی‌ها", "ساختار درختی دسته‌بندی‌های کاتالوگ.");
+    }
 
-    public IActionResult Brands() => CatalogPage("brands", "برندها", "برندهای متصل به کالاهای فروشگاه.");
+    public IActionResult Brands()
+    {
+        return CatalogPage("brands", "برندها", "برندهای متصل به کالاهای فروشگاه.");
+    }
 
     public IActionResult Badges()
     {
@@ -30,8 +38,10 @@ public sealed class CatalogController : Controller
         return View();
     }
 
-    public IActionResult Attributes() =>
-        CatalogPage("attributes", "ویژگی‌های کالا", "تعریف ویژگی‌های فیلتر و مشخصات کالا.");
+    public IActionResult Attributes()
+    {
+        return CatalogPage("attributes", "ویژگی‌های کالا", "تعریف ویژگی‌های فیلتر و مشخصات کالا.");
+    }
 
     public IActionResult PaymentInstitutions()
     {

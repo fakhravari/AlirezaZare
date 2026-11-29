@@ -15,7 +15,10 @@ public sealed class PaymentController(PaymentService payments, IAntiforgery anti
 {
     [HttpGet("token")]
     [Authorize(AuthenticationSchemes = "ShopCookie")]
-    public IActionResult Token() => Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    public IActionResult Token()
+    {
+        return Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    }
 
     [HttpPost("orders/{orderId:long}/start")]
     [Authorize(AuthenticationSchemes = "ShopCookie")]

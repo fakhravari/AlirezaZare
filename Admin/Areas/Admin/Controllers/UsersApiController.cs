@@ -10,28 +10,38 @@ namespace Shop.Admin.Areas.Admin.Controllers;
 public sealed class UsersApiController(IAdminUsersData data) : AdminOperationController
 {
     [HttpGet]
-    public async Task<IActionResult> GetUsers(CancellationToken cancellationToken) =>
-        Respond(await data.GetUsers(Request.Query["section"].ToString(), cancellationToken));
+    public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
+    {
+        return Respond(await data.GetUsers(Request.Query["section"].ToString(), cancellationToken));
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveUser([FromBody] SaveSystemUserInput input, CancellationToken cancellationToken) =>
-        Respond(await data.SaveUser(input, cancellationToken));
+    public async Task<IActionResult> SaveUser([FromBody] SaveSystemUserInput input, CancellationToken cancellationToken)
+    {
+        return Respond(await data.SaveUser(input, cancellationToken));
+    }
 
     [HttpPut("roles/{id:long}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveRole(long id, [FromBody] SaveRoleInput input,
-        CancellationToken cancellationToken) =>
-        Respond(await data.SaveRole(Request.Query["section"].ToString(), id, input, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        return Respond(await data.SaveRole(Request.Query["section"].ToString(), id, input, cancellationToken));
+    }
 
     [HttpPost("roles")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateRole([FromBody] CreateRoleInput input, CancellationToken cancellationToken) =>
-        Respond(await data.CreateRole(input, cancellationToken));
+    public async Task<IActionResult> CreateRole([FromBody] CreateRoleInput input, CancellationToken cancellationToken)
+    {
+        return Respond(await data.CreateRole(input, cancellationToken));
+    }
 
     [HttpPost("{id:long}/reset-password")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(long id, [FromBody] ResetPasswordInput input,
-        CancellationToken cancellationToken) =>
-        Respond(await data.ResetPassword(id, input, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        return Respond(await data.ResetPassword(id, input, cancellationToken));
+    }
 }

@@ -11,19 +11,25 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 public sealed class StoreFaqAdminApiController(IStoreContentAdminData data) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
-        Ok((await data.ReadFaqItemsAsync(cancellationToken)).Select(item => new FaqRow(item.Id, item.Question,
+    public async Task<IActionResult> List(CancellationToken cancellationToken)
+    {
+        return Ok((await data.ReadFaqItemsAsync(cancellationToken)).Select(item => new FaqRow(item.Id, item.Question,
             item.Answer, item.LinkText, item.LinkUrl, item.SortOrder, item.Published)));
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Create([FromBody] FaqInput input, CancellationToken cancellationToken) =>
-        Save(null, input, cancellationToken);
+    public Task<IActionResult> Create([FromBody] FaqInput input, CancellationToken cancellationToken)
+    {
+        return Save(null, input, cancellationToken);
+    }
 
     [HttpPut("{id:long}")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Update(long id, [FromBody] FaqInput input, CancellationToken cancellationToken) =>
-        Save(id, input, cancellationToken);
+    public Task<IActionResult> Update(long id, [FromBody] FaqInput input, CancellationToken cancellationToken)
+    {
+        return Save(id, input, cancellationToken);
+    }
 
     private async Task<IActionResult> Save(long? id, FaqInput input, CancellationToken cancellationToken)
     {

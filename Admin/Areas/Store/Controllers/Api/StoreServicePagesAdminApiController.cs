@@ -13,8 +13,10 @@ public sealed class StoreServicePagesAdminApiController(IStoreContentAdminData d
         ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
 
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct) =>
-        Ok(await data.ReadManagedPagesAsync(ct));
+    public async Task<IActionResult> List(CancellationToken ct)
+    {
+        return Ok(await data.ReadManagedPagesAsync(ct));
+    }
 
     [HttpGet("{pageKey}")]
     public async Task<IActionResult> Get(string pageKey, CancellationToken ct)

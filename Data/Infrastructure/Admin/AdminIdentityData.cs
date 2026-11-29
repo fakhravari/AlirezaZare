@@ -40,7 +40,10 @@ public sealed class AdminIdentityData(ShopDbContext db, PasswordHasher<AdminSyst
             user.Warehouses.Select(x => x.IdWarehouse).ToArray(), roles, permissions);
     }
 
-    private static AdminPermissionData Project(AdminPermission x) => new(x.Id, x.PermissionKey, x.ParentPermissionKey, x.Area, x.Controller, x.Action, x.FeatureKey, x.Name, x.SortOrder, x.IsActive);
+    private static AdminPermissionData Project(AdminPermission x)
+    {
+        return new(x.Id, x.PermissionKey, x.ParentPermissionKey, x.Area, x.Controller, x.Action, x.FeatureKey, x.Name, x.SortOrder, x.IsActive);
+    }
 
     public async Task<AdminBootstrapResult> BootstrapAsync(string userName, string password, string? displayName, CancellationToken cancellationToken)
     {

@@ -17,7 +17,9 @@ public static class StoreOrderStatusNames
     public const string Delivered = "Delivered";
     public const string Cancelled = "Cancelled";
 
-    public static string CodeFromNameEn(string nameEn) => nameEn switch
+    public static string CodeFromNameEn(string nameEn)
+    {
+        return nameEn switch
     {
         PendingPayment => "pending-payment",
         PaymentConfirmed => "payment-confirmed",
@@ -28,8 +30,11 @@ public static class StoreOrderStatusNames
         Cancelled => "cancelled",
         _ => "unknown"
     };
+    }
 
-    public static string? NameEnFromCode(string code) => code switch
+    public static string? NameEnFromCode(string code)
+    {
+        return code switch
     {
         "pending-payment" => PendingPayment,
         "payment-confirmed" => PaymentConfirmed,
@@ -40,6 +45,7 @@ public static class StoreOrderStatusNames
         "cancelled" => Cancelled,
         _ => null
     };
+    }
 }
 
 public sealed class PaymentAttemptStatusReference

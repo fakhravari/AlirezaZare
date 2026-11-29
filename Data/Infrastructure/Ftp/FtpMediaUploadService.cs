@@ -64,10 +64,12 @@ public sealed class FtpMediaUploadService(ShopDbContext db, IDataProtectionProvi
         return settings;
     }
 
-    private Task<FtpSettingsRow?> ReadSettings(CancellationToken cancellationToken) =>
-        db.StoreSiteIdentities.AsNoTracking().Where(x => x.Id == 1).Select(x => new FtpSettingsRow
+    private Task<FtpSettingsRow?> ReadSettings(CancellationToken cancellationToken)
+    {
+        return db.StoreSiteIdentities.AsNoTracking().Where(x => x.Id == 1).Select(x => new FtpSettingsRow
                 (x.FtpHost, x.FtpPort, x.FtpUsername, x.FtpPassword, x.FtpPasswordProtected))
             .SingleOrDefaultAsync(cancellationToken);
+    }
 
     private sealed record FtpSettingsRow(
         string? Host,

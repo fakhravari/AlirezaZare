@@ -7,14 +7,17 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreMagazineAdminData(ShopDbContext db) : IStoreMagazineAdminData
 {
-    public async Task<IReadOnlyList<MagazineArticleListData>> ReadArticlesAsync(CancellationToken cancellationToken) =>
-        await db.MagazineArticles.AsNoTracking().OrderByDescending(article => article.UpdatedAtUtc ?? article.CreatedAtUtc)
+    public async Task<IReadOnlyList<MagazineArticleListData>> ReadArticlesAsync(CancellationToken cancellationToken)
+    {
+        return await db.MagazineArticles.AsNoTracking().OrderByDescending(article => article.UpdatedAtUtc ?? article.CreatedAtUtc)
             .Select(article => new MagazineArticleListData(article.Id, article.ArticleKey, article.Title,
                 article.Category.CategoryKey, article.IsPublished, article.Sections.Count))
             .ToListAsync(cancellationToken);
+    }
 
-    public async Task<MagazineArticleEditData?> ReadArticleAsync(long id, CancellationToken cancellationToken) =>
-        await db.MagazineArticles.AsNoTracking().Where(article => article.Id == id)
+    public async Task<MagazineArticleEditData?> ReadArticleAsync(long id, CancellationToken cancellationToken)
+    {
+        return await db.MagazineArticles.AsNoTracking().Where(article => article.Id == id)
             .Select(article => new MagazineArticleEditData(article.ArticleKey, article.Category.CategoryKey,
                 article.Title, article.Summary, article.Author, article.Kicker, article.Branch.BranchKey,
                 article.Topic.TopicKey, article.Area.AreaKey, article.HeroImagePath, article.ContentImagePath,
@@ -22,6 +25,7 @@ public sealed class StoreMagazineAdminData(ShopDbContext db) : IStoreMagazineAdm
                 article.Sections.OrderBy(section => section.SortOrder)
                     .Select(section => new MagazineArticleSectionData(section.Heading, section.Body)).ToArray()))
             .SingleOrDefaultAsync(cancellationToken);
+    }
 
     public async Task<MagazineArticleSaveResult> SaveArticleAsync(long? id, MagazineArticleUpdate update,
         CancellationToken cancellationToken)
@@ -86,5 +90,8 @@ public sealed class StoreMagazineAdminData(ShopDbContext db) : IStoreMagazineAdm
         return MagazineArticleDeleteResult.Deleted;
     }
 
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? Clean(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 }

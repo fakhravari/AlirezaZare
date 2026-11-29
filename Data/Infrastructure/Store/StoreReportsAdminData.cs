@@ -492,13 +492,21 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
     }
 
 
-    private static object[] DetailColumns(params (string Key, string Label)[] columns) => columns.Select(column => (object)new { key = column.Key, label = column.Label }).ToArray();
+    private static object[] DetailColumns(params (string Key, string Label)[] columns)
+    {
+        return columns.Select(column => (object)new { key = column.Key, label = column.Label }).ToArray();
+    }
 
-    private IQueryable<StoreCustomerOrderReference> PaidOrders() => db.StoreCustomerOrders.AsNoTracking().Where(order =>
+    private IQueryable<StoreCustomerOrderReference> PaidOrders()
+    {
+        return db.StoreCustomerOrders.AsNoTracking().Where(order =>
         SalesStatuses.Contains(order.StatusReference.NameEn) && db.StorePaymentAttempts.Any(payment =>
             payment.IdOrder == order.Id && payment.StatusReference.Code == "verified" &&
             payment.Amount == order.TotalAmount));
+    }
 
-    private static decimal ChangePercent(decimal current, decimal previous) =>
-        previous == 0 ? current == 0 ? 0 : 100 : (current - previous) / previous * 100;
+    private static decimal ChangePercent(decimal current, decimal previous)
+    {
+        return previous == 0 ? current == 0 ? 0 : 100 : (current - previous) / previous * 100;
+    }
 }

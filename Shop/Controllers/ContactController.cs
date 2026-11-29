@@ -8,7 +8,10 @@ public sealed class ContactController : PageController
 {
     private readonly SiteIdentityOptions _identity;
 
-    public ContactController(IOptions<SiteIdentityOptions> identity) => _identity = identity.Value;
+    public ContactController(IOptions<SiteIdentityOptions> identity)
+    {
+        _identity = identity.Value;
+    }
 
     public async Task<IActionResult> Index()
     {

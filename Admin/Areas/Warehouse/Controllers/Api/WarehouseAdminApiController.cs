@@ -124,8 +124,11 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "warehouse-stock.xlsx");
     }
 
-    private HashSet<long> GetAllowedWarehouseIds() => User.FindAll("admin_warehouse")
+    private HashSet<long> GetAllowedWarehouseIds()
+    {
+        return User.FindAll("admin_warehouse")
         .Select(claim => long.TryParse(claim.Value, out long id) ? id : 0).Where(id => id > 0).ToHashSet();
+    }
 
     public sealed record MinimumStockInput(long WarehouseId, long InventoryItemId, decimal MinimumQuantity);
 }

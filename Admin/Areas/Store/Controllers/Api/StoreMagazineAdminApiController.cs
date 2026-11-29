@@ -11,12 +11,14 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct) =>
-        Ok((await data.ReadArticlesAsync(ct)).Select(article => new
+    public async Task<IActionResult> List(CancellationToken ct)
+    {
+        return Ok((await data.ReadArticlesAsync(ct)).Select(article => new
         {
             article.Id, article.ArticleKey, article.Title, article.Category, article.IsPublished,
             Count = article.SectionCount
         }));
+    }
 
     [HttpGet("{id:long}")]
     public async Task<IActionResult> Get(long id, CancellationToken ct)
@@ -34,11 +36,16 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public Task<IActionResult> Create([FromBody] ArticleInput input, CancellationToken ct) => Save(null, input, ct);
+    public Task<IActionResult> Create([FromBody] ArticleInput input, CancellationToken ct)
+    {
+        return Save(null, input, ct);
+    }
 
     [HttpPut("{id:long}"), ValidateAntiForgeryToken]
-    public Task<IActionResult> Update(long id, [FromBody] ArticleInput input, CancellationToken ct) =>
-        Save(id, input, ct);
+    public Task<IActionResult> Update(long id, [FromBody] ArticleInput input, CancellationToken ct)
+    {
+        return Save(id, input, ct);
+    }
 
     private async Task<IActionResult> Save(long? id, ArticleInput input, CancellationToken ct)
     {
@@ -83,7 +90,10 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
         return Ok(new { message = "مقاله حذف شد." });
     }
 
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? Clean(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 
     public sealed record SectionInput(string Heading, string Body);
 

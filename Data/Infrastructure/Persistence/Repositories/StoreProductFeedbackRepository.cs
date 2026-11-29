@@ -118,14 +118,19 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
         return imported.Count;
     }
 
-    public Task<bool> StatusExistsAsync(int statusId, CancellationToken cancellationToken) =>
-        dbContext.ProductFeedbackStatuses.AsNoTracking().AnyAsync(status => status.Id == statusId,
+    public Task<bool> StatusExistsAsync(int statusId, CancellationToken cancellationToken)
+    {
+        return dbContext.ProductFeedbackStatuses.AsNoTracking().AnyAsync(status => status.Id == statusId,
             cancellationToken);
+    }
 
     public async Task<IReadOnlyList<ProductFeedbackStatusData>> ReadStatusesAsync(
-        CancellationToken cancellationToken) => await dbContext.ProductFeedbackStatuses.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.ProductFeedbackStatuses.AsNoTracking()
         .OrderBy(status => status.Id).Select(status => new ProductFeedbackStatusData(status.Id, status.Name,
             status.NameEn)).ToListAsync(cancellationToken);
+    }
 
     public async Task<(int Total, IReadOnlyList<ProductFeedbackAdminItem> Items)> ReadAdminAsync(string type,
         int? statusId, string search, DateTime? fromUtc, DateTime? untilUtc, int offset, int pageSize,
@@ -164,10 +169,14 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
         return true;
     }
 
-    private Task<long?> ActiveProductIdAsync(int productId, CancellationToken cancellationToken) =>
-        dbContext.Products.AsNoTracking().Where(x => x.Id == productId && x.IsStoreEnabled).Select(x => (long?)x.Id)
+    private Task<long?> ActiveProductIdAsync(int productId, CancellationToken cancellationToken)
+    {
+        return dbContext.Products.AsNoTracking().Where(x => x.Id == productId && x.IsStoreEnabled).Select(x => (long?)x.Id)
             .SingleOrDefaultAsync(cancellationToken);
+    }
 
-    private static DateTime TruncateToMilliseconds(DateTime value) =>
-        new(value.Ticks - value.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
+    private static DateTime TruncateToMilliseconds(DateTime value)
+    {
+        return new(value.Ticks - value.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
+    }
 }

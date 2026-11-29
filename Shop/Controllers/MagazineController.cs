@@ -69,6 +69,8 @@ public sealed class MagazineController : PageController
     }
 
     [HttpGet("Details/{slug}")]
-    public IActionResult LegacyDetails(string slug) =>
-        RedirectToActionPermanent(nameof(Details), new { slug });
+    public IActionResult LegacyDetails(string slug)
+    {
+        return RedirectToActionPermanent(nameof(Details), new { slug });
+    }
 }

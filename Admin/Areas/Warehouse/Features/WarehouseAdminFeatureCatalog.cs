@@ -85,6 +85,8 @@ public static class WarehouseAdminFeatureCatalog
                 "اتصال چند مالک یا طرح به هر انبار در تعاریف انبار مدیریت می‌شود."),
         };
 
-    public static bool TryGet(string featureId, out FeaturePageViewModel page) =>
-        Pages.TryGetValue(featureId, out page!);
+    public static bool TryGet(string featureId, out FeaturePageViewModel page)
+    {
+        return Pages.TryGetValue(featureId, out page!);
+    }
 }

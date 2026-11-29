@@ -5,8 +5,10 @@ namespace Shop.Data.Application.Warehouse.Services;
 
 public sealed class WarehouseReadService(IWarehouseReadRepository repository) : IWarehouseReadService
 {
-    public Task<IReadOnlyList<WarehouseInfo>> GetWarehousesAsync(CancellationToken cancellationToken) =>
-        repository.GetWarehousesAsync(cancellationToken);
+    public Task<IReadOnlyList<WarehouseInfo>> GetWarehousesAsync(CancellationToken cancellationToken)
+    {
+        return repository.GetWarehousesAsync(cancellationToken);
+    }
 
     public Task<IReadOnlyList<WarehouseStockItem>> GetStockAsync(
         long? warehouseId,

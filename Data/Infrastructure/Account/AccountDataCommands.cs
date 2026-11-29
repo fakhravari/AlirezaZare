@@ -8,12 +8,16 @@ namespace Shop.Data.Infrastructure.Account;
 
 public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
 {
-    public Task<bool> ProductVariantExistsAsync(decimal productId, long variantId, CancellationToken cancellationToken) =>
-        db.ProductVariants.AsNoTracking().AnyAsync(variant => variant.Id == variantId &&
+    public Task<bool> ProductVariantExistsAsync(decimal productId, long variantId, CancellationToken cancellationToken)
+    {
+        return db.ProductVariants.AsNoTracking().AnyAsync(variant => variant.Id == variantId &&
             variant.IdProduct == productId && variant.IsActive && variant.Product.IsStoreEnabled, cancellationToken);
+    }
 
-    public Task<bool> GenderExistsAsync(int genderId, CancellationToken cancellationToken) =>
-        db.AccountGenders.AsNoTracking().AnyAsync(gender => gender.Id == genderId, cancellationToken);
+    public Task<bool> GenderExistsAsync(int genderId, CancellationToken cancellationToken)
+    {
+        return db.AccountGenders.AsNoTracking().AnyAsync(gender => gender.Id == genderId, cancellationToken);
+    }
 
     public async Task<bool> UpdateProfileAsync(decimal profileId, AccountProfileUpdate update,
         CancellationToken cancellationToken)
@@ -30,9 +34,11 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         return true;
     }
 
-    public Task<string?> ReadPasswordAsync(decimal profileId, CancellationToken cancellationToken) =>
-        db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password)
+    public Task<string?> ReadPasswordAsync(decimal profileId, CancellationToken cancellationToken)
+    {
+        return db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password)
             .SingleOrDefaultAsync(cancellationToken);
+    }
 
     public async Task<bool> SetPasswordAsync(decimal profileId, string password, CancellationToken cancellationToken)
     {
@@ -45,10 +51,13 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     }
 
     public Task<bool> IsAddressLocationValidAsync(long countryId, long provinceId, long cityId,
-        CancellationToken cancellationToken) => db.GeoCities.AsNoTracking().AnyAsync(city =>
+        CancellationToken cancellationToken)
+    {
+        return db.GeoCities.AsNoTracking().AnyAsync(city =>
         city.Id == cityId && city.IdProvince == provinceId && city.IdCountry == countryId &&
         db.GeoProvinces.AsNoTracking().Any(province => province.Id == city.IdProvince &&
             province.IdCountry == city.IdCountry), cancellationToken);
+    }
 
     public async Task<decimal> AddAddressAsync(decimal profileId, AccountAddressUpdate update,
         CancellationToken cancellationToken)
@@ -99,11 +108,14 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     }
 
     public async Task<IReadOnlyList<AccountMessageData>> ReadMessagesAsync(decimal profileId,
-        CancellationToken cancellationToken) => await db.AccountMessages.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await db.AccountMessages.AsNoTracking()
         .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.CreatedAtUtc)
         .ThenByDescending(item => item.Id)
         .Select(item => new AccountMessageData(item.Id, item.Title, item.Category, item.Body, !item.IsRead,
             item.CreatedAtUtc)).ToListAsync(cancellationToken);
+    }
 
     public async Task<bool> MarkMessageReadAsync(decimal profileId, long messageId,
         CancellationToken cancellationToken)
@@ -121,9 +133,12 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     }
 
     public async Task<IReadOnlyList<string>> ReadRecentSearchesAsync(decimal profileId,
-        CancellationToken cancellationToken) => await db.AccountRecentSearches.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await db.AccountRecentSearches.AsNoTracking()
         .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.SearchedAtUtc)
         .ThenByDescending(item => item.Id).Select(item => item.SearchText).Take(6).ToListAsync(cancellationToken);
+    }
 
     public async Task SaveRecentSearchAsync(decimal profileId, string searchText, string searchKey,
         CancellationToken cancellationToken)
@@ -151,8 +166,10 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public Task ClearRecentSearchesAsync(decimal profileId, CancellationToken cancellationToken) =>
-        db.AccountRecentSearches.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
+    public Task ClearRecentSearchesAsync(decimal profileId, CancellationToken cancellationToken)
+    {
+        return db.AccountRecentSearches.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
+    }
 
     public async Task<bool?> ToggleListItemAsync(decimal profileId, string kind, long productId,
         CancellationToken cancellationToken)
@@ -270,12 +287,15 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     }
 
     public async Task<IReadOnlyList<AccountCartAccessoryData>> ReadCartAccessoriesAsync(decimal productId,
-        CancellationToken cancellationToken) => await db.StoreProductAccessories.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await db.StoreProductAccessories.AsNoTracking()
         .Join(db.StoreAccessories.AsNoTracking(), link => link.IdAccessory, accessory => accessory.Id,
             (link, accessory) => new { link, accessory })
         .Where(row => row.link.IdProduct == productId && row.accessory.IsActive)
         .Select(row => new AccountCartAccessoryData(row.link.Id, row.accessory.Id, row.link.IsRequired))
         .ToListAsync(cancellationToken);
+    }
 
     public async Task<bool> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
         CancellationToken cancellationToken)

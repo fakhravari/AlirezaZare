@@ -8,6 +8,8 @@ namespace Shop.Controllers.Api;
 public sealed class GeographyApiController(IStoreRuntimeDatasetRepository datasets) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetPlaces(CancellationToken cancellationToken) =>
-        Content(await datasets.ReadGeographyJsonAsync(cancellationToken), "application/json; charset=utf-8");
+    public async Task<IActionResult> GetPlaces(CancellationToken cancellationToken)
+    {
+        return Content(await datasets.ReadGeographyJsonAsync(cancellationToken), "application/json; charset=utf-8");
+    }
 }

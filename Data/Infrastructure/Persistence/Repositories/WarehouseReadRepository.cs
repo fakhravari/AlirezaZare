@@ -7,10 +7,12 @@ namespace Shop.Data.Infrastructure.Persistence.Repositories;
 
 public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehouseReadRepository
 {
-    public async Task<IReadOnlyList<WarehouseInfo>> GetWarehousesAsync(CancellationToken cancellationToken) =>
-        await dbContext.Warehouses.AsNoTracking().OrderBy(x => x.Name)
+    public async Task<IReadOnlyList<WarehouseInfo>> GetWarehousesAsync(CancellationToken cancellationToken)
+    {
+        return await dbContext.Warehouses.AsNoTracking().OrderBy(x => x.Name)
             .Select(x => new WarehouseInfo(x.Id, x.Code, x.Name, x.Company.Name, x.IsSalesWarehouse, x.IsActive))
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<WarehouseStockItem>> GetStockAsync(
         long? warehouseId,
@@ -21,9 +23,12 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         int pageSize,
         CancellationToken cancellationToken,
         IReadOnlyCollection<long>? productIds = null)
-        => await GetStockCoreAsync(warehouseId, null, salesPlanKey, search, lowStockOnly, page, pageSize,
+
+    {
+        return await GetStockCoreAsync(warehouseId, null, salesPlanKey, search, lowStockOnly, page, pageSize,
             productIds,
             cancellationToken);
+    }
 
     public async Task<IReadOnlyList<WarehouseStockItem>> GetStockForWarehousesAsync(
         IReadOnlyCollection<long> warehouseIds,
@@ -33,10 +38,12 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         int page,
         int pageSize,
         CancellationToken cancellationToken,
-        IReadOnlyCollection<long>? productIds = null) =>
-        await GetStockCoreAsync(null, warehouseIds, salesPlanKey, search, lowStockOnly, page, pageSize,
+        IReadOnlyCollection<long>? productIds = null)
+    {
+        return await GetStockCoreAsync(null, warehouseIds, salesPlanKey, search, lowStockOnly, page, pageSize,
             productIds,
             cancellationToken);
+    }
 
     private async Task<IReadOnlyList<WarehouseStockItem>> GetStockCoreAsync(
         long? warehouseId,

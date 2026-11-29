@@ -15,8 +15,9 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     IMediaCdnBaseUrlProvider mediaCdn,
     IStorePriceVersionService priceVersions, System.Security.Claims.ClaimsPrincipal User) : IStoreCatalogAdminData
 {
-    private IQueryable<StorePriceVersion> RegularProductPrices() =>
-        db.StorePriceVersions
+    private IQueryable<StorePriceVersion> RegularProductPrices()
+    {
+        return db.StorePriceVersions
             .AsNoTracking()
             .Join(
                 db.SalesPlanReferences.AsNoTracking(),
@@ -29,8 +30,12 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             .OrderBy(pricePlan => pricePlan.plan.Id)
             .ThenByDescending(pricePlan => pricePlan.version.Id)
             .Select(pricePlan => pricePlan.version);
+    }
 
-    private static decimal FinalPrice(StorePriceVersion? price) => price?.FinalPriceAmount ?? 0m;
+    private static decimal FinalPrice(StorePriceVersion? price)
+    {
+        return price?.FinalPriceAmount ?? 0m;
+    }
 
     public async Task<AdminOperationResult> ProductAccessories(long id, CancellationToken cancellationToken)
     {
@@ -182,7 +187,9 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         return Success(new { message = "متعلقهٔ کالا ذخیره شد." });
     }
 
-    private static bool ValidAccessory(ProductAccessoryInput input) => input is not null &&
+    private static bool ValidAccessory(ProductAccessoryInput input)
+    {
+        return input is not null &&
                                                                        !string.IsNullOrWhiteSpace(input.Name) &&
                                                                        input.Name.Trim().Length <= 300 &&
                                                                        (input.Description?.Trim().Length ?? 0) <=
@@ -197,6 +204,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                                                                          decimal.Round(
                                                                              input.DisplayDiscountPercent.Value, 2) ==
                                                                          input.DisplayDiscountPercent.Value));
+    }
 
     public async Task<AdminOperationResult> ProductEditor(long id, CancellationToken cancellationToken)
     {
@@ -254,8 +262,9 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         });
     }
 
-    private Task<bool> HasVouchers(long productId, CancellationToken cancellationToken) =>
-        db.VoucherLines
+    private Task<bool> HasVouchers(long productId, CancellationToken cancellationToken)
+    {
+        return db.VoucherLines
             .AsNoTracking()
             .Join(
                 db.InventoryItems.AsNoTracking(),
@@ -263,6 +272,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 item => item.Id,
                 (line, item) => new { line, item })
             .AnyAsync(lineItem => lineItem.item.IdProduct == productId, cancellationToken);
+    }
 
     public async Task<AdminOperationResult> ProductDetails(long id, CancellationToken cancellationToken)
     {
@@ -778,16 +788,20 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     }
 
     private static bool ValidUnitConversions(IReadOnlyCollection<ProductUnitConversionInput>? conversions,
-        long baseUnitId) =>
-        conversions is null || (conversions.Count <= 100 &&
+        long baseUnitId)
+    {
+        return conversions is null || (conversions.Count <= 100 &&
                                 conversions.All(x =>
                                     x is not null && x.UnitId > 0 && x.UnitId != baseUnitId && x.ConversionFactor > 0 &&
                                     x.ConversionFactor <= 999999999.999999999m &&
                                     NormalizeConversionFactor(x.ConversionFactor) > 0) &&
                                 conversions.Select(x => x.UnitId).Distinct().Count() == conversions.Count);
+    }
 
-    private static decimal NormalizeConversionFactor(decimal factor) =>
-        decimal.Truncate(factor * 1_000_000_000m) / 1_000_000_000m;
+    private static decimal NormalizeConversionFactor(decimal factor)
+    {
+        return decimal.Truncate(factor * 1_000_000_000m) / 1_000_000_000m;
+    }
 
     private async Task<bool> ActiveUnitsExistAsync(IEnumerable<long> unitIds, CancellationToken cancellationToken)
     {
@@ -1185,11 +1199,15 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             .ToListAsync(cancellationToken));
     }
 
-    public Task<AdminOperationResult> CreateBrand(BrandInput input, CancellationToken cancellationToken) =>
-        SaveBrand(null, input, cancellationToken);
+    public Task<AdminOperationResult> CreateBrand(BrandInput input, CancellationToken cancellationToken)
+    {
+        return SaveBrand(null, input, cancellationToken);
+    }
 
-    public Task<AdminOperationResult> UpdateBrand(string key, BrandInput input, CancellationToken cancellationToken) =>
-        SaveBrand(key, input, cancellationToken);
+    public Task<AdminOperationResult> UpdateBrand(string key, BrandInput input, CancellationToken cancellationToken)
+    {
+        return SaveBrand(key, input, cancellationToken);
+    }
 
     private async Task<AdminOperationResult> SaveBrand(string? key, BrandInput input, CancellationToken cancellationToken)
     {
@@ -1257,11 +1275,16 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 x.TreePathNames)).ToListAsync(cancellationToken));
     }
 
-    public Task<AdminOperationResult> CreateCategory(CategoryInput input, CancellationToken cancellationToken) =>
-        SaveCategory(null, input, cancellationToken);
+    public Task<AdminOperationResult> CreateCategory(CategoryInput input, CancellationToken cancellationToken)
+    {
+        return SaveCategory(null, input, cancellationToken);
+    }
 
     public Task<AdminOperationResult> UpdateCategory(string key, CategoryInput input,
-        CancellationToken cancellationToken) => SaveCategory(key, input, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        return SaveCategory(key, input, cancellationToken);
+    }
 
     private async Task<AdminOperationResult> SaveCategory(string? key, CategoryInput input,
         CancellationToken cancellationToken)
@@ -1496,7 +1519,10 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         return true;
     }
 
-    private static string? EmptyToNull(string? value) => string.IsNullOrEmpty(value) ? null : value;
+    private static string? EmptyToNull(string? value)
+    {
+        return string.IsNullOrEmpty(value) ? null : value;
+    }
 
     private sealed record NormalizedAttribute(
         string Key,
@@ -1747,10 +1773,12 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         return Success(AdminListQuery.CreateResult(productItems.ToArray(), productTotal, paging));
     }
 
-    private static string Text(JsonElement item, string property, string fallback) =>
-        item.TryGetProperty(property, out JsonElement value) && value.ValueKind == JsonValueKind.String
+    private static string Text(JsonElement item, string property, string fallback)
+    {
+        return item.TryGetProperty(property, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() ?? fallback
             : fallback;
+    }
 
     private sealed record ProductRow(
         int Id,

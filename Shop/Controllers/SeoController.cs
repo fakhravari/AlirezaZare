@@ -67,5 +67,8 @@ public sealed class SeoController : Controller
             Encoding.UTF8);
     }
 
-    private string SiteRoot() => SeoUrlBuilder.SiteRoot(_options.SiteUrl, Request);
+    private string SiteRoot()
+    {
+        return SeoUrlBuilder.SiteRoot(_options.SiteUrl, Request);
+    }
 }

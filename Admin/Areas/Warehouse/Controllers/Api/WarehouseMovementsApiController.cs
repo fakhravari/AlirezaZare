@@ -17,6 +17,8 @@ public sealed class WarehouseMovementsApiController(IWarehouseMovementsAdminData
         [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
         [FromQuery] bool audit = false, [FromQuery] bool summary = false, [FromQuery] string? salesPlan = null,
         [FromQuery] string? direction = null, [FromQuery] long[]? productId = null,
-        CancellationToken cancellationToken = default) =>
-        Respond(await data.Get(Request.Path.Value?.EndsWith("/products", StringComparison.OrdinalIgnoreCase) == true, warehouseId, search, from, to, page, pageSize, audit, summary, salesPlan, direction, productId, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        return Respond(await data.Get(Request.Path.Value?.EndsWith("/products", StringComparison.OrdinalIgnoreCase) == true, warehouseId, search, from, to, page, pageSize, audit, summary, salesPlan, direction, productId, cancellationToken));
+    }
 }

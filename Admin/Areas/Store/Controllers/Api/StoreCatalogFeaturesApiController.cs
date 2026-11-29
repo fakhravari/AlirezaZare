@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Store.Entities;
 
@@ -148,8 +148,11 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
         };
     }
 
-    private bool CanManageFeatures() => User.IsInRole("system.full-access") ||
+    private bool CanManageFeatures()
+    {
+        return User.IsInRole("system.full-access") ||
                                         User.HasClaim("admin_permission", "Store:Catalog:Attributes");
+    }
 
 }
 

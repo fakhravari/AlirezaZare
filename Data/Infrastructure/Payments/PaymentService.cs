@@ -202,15 +202,19 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
 
 public static class PaymentVerificationRules
 {
-    public static bool IsDefinitiveFailure(string? reference, PaymentGatewayVerification verification) =>
-        !verification.Verified && verification.DefinitivelyFailed && !string.IsNullOrWhiteSpace(reference) &&
+    public static bool IsDefinitiveFailure(string? reference, PaymentGatewayVerification verification)
+    {
+        return !verification.Verified && verification.DefinitivelyFailed && !string.IsNullOrWhiteSpace(reference) &&
         string.Equals(reference, verification.GatewayReference, StringComparison.Ordinal);
+    }
 
-    public static bool Matches(decimal amount, string? reference, PaymentGatewayVerification verification) =>
-        verification.Verified && !verification.DefinitivelyFailed && amount > 0 && verification.AmountToman == amount &&
+    public static bool Matches(decimal amount, string? reference, PaymentGatewayVerification verification)
+    {
+        return verification.Verified && !verification.DefinitivelyFailed && amount > 0 && verification.AmountToman == amount &&
         !string.IsNullOrWhiteSpace(reference) &&
         string.Equals(reference, verification.GatewayReference, StringComparison.Ordinal) &&
         !string.IsNullOrWhiteSpace(verification.ReceiptReference) && verification.ReceiptReference.Length <= 200 &&
         verification.PaidAtUtc is { } paidAt && paidAt <= DateTimeOffset.UtcNow.AddMinutes(5) &&
         paidAt > DateTimeOffset.UnixEpoch;
+    }
 }

@@ -68,10 +68,12 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
         return new ClaimsPrincipal(identity);
     }
 
-    public static string RoutePermission(string area, string controller, string action, string? featureKey = null) =>
-        string.IsNullOrWhiteSpace(featureKey)
+    public static string RoutePermission(string area, string controller, string action, string? featureKey = null)
+    {
+        return string.IsNullOrWhiteSpace(featureKey)
             ? $"{area}:{controller}:{action}"
             : $"{area}:{controller}:{action}:{featureKey}";
+    }
 }
 
 public sealed class AdminBootstrapper(IServiceScopeFactory scopeFactory, IConfiguration configuration, ILogger<AdminBootstrapper> logger) : IHostedService
@@ -101,7 +103,10 @@ public sealed class AdminBootstrapper(IServiceScopeFactory scopeFactory, IConfig
             logger.LogInformation("Created the initial system user from AdminBootstrap configuration.");
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthenticationEvents

@@ -117,7 +117,10 @@ public sealed class AccountProfileController : AccountApiControllerBase
         return Ok(new { saved = true, id });
     }
 
-    private static AccountAddressUpdate MapAddress(AddressRequest request) => new(request.Title!.Trim(),
+    private static AccountAddressUpdate MapAddress(AddressRequest request)
+    {
+        return new(request.Title!.Trim(),
         request.Recipient!.Trim(), request.Phone!.Trim(), request.CountryId!.Value, request.ProvinceId!.Value,
         request.CityId!.Value, request.Street!.Trim(), request.Postal!.Trim());
+    }
 }

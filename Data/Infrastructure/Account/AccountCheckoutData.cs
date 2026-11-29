@@ -24,12 +24,20 @@ public sealed class AccountCheckoutData(
         NumberHandling = JsonNumberHandling.AllowReadingFromString
     };
 
-    private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
+    private static DateTime AsUtc(DateTime value)
+    {
+        return DateTime.SpecifyKind(value, DateTimeKind.Utc);
+    }
 
-    private static string NormalizeCouponCode(string? code) => (code ?? string.Empty).Trim().ToUpperInvariant();
+    private static string NormalizeCouponCode(string? code)
+    {
+        return (code ?? string.Empty).Trim().ToUpperInvariant();
+    }
 
-    private Task<bool> ProductVariantExistsAsync(decimal productId, long variantId, CancellationToken cancellationToken) =>
-        accountData.ProductVariantExistsAsync(productId, variantId, cancellationToken);
+    private Task<bool> ProductVariantExistsAsync(decimal productId, long variantId, CancellationToken cancellationToken)
+    {
+        return accountData.ProductVariantExistsAsync(productId, variantId, cancellationToken);
+    }
     public async Task<CheckoutResult> QuoteCouponAsync(long profileId, string? couponCode, CancellationToken ct)
     {
         string code = NormalizeCouponCode(couponCode);

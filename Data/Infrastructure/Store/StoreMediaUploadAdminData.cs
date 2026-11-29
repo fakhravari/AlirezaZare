@@ -7,14 +7,22 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUploadAdminData
 {
-    public Task<bool> CountryExistsAsync(string code, CancellationToken ct) =>
-        db.GeoCountries.AnyAsync(x => x.CountryCode == code, ct);
-    public Task<bool> ArticleExistsAsync(string key, CancellationToken ct) =>
-        db.MagazineArticles.AnyAsync(x => x.ArticleKey == key, ct);
-    public Task<bool> BrandExistsAsync(string key, CancellationToken ct) =>
-        db.StoreBrands.AnyAsync(x => x.BrandKey == key, ct);
-    public Task<bool> BankExistsAsync(string code, CancellationToken ct) =>
-        db.StoreBanks.AnyAsync(x => x.Code == code, ct);
+    public Task<bool> CountryExistsAsync(string code, CancellationToken ct)
+    {
+        return db.GeoCountries.AnyAsync(x => x.CountryCode == code, ct);
+    }
+    public Task<bool> ArticleExistsAsync(string key, CancellationToken ct)
+    {
+        return db.MagazineArticles.AnyAsync(x => x.ArticleKey == key, ct);
+    }
+    public Task<bool> BrandExistsAsync(string key, CancellationToken ct)
+    {
+        return db.StoreBrands.AnyAsync(x => x.BrandKey == key, ct);
+    }
+    public Task<bool> BankExistsAsync(string code, CancellationToken ct)
+    {
+        return db.StoreBanks.AnyAsync(x => x.Code == code, ct);
+    }
 
     public async Task<bool> SaveUploadAsync(MediaUploadRegistration registration, CancellationToken ct)
     {
@@ -76,10 +84,12 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
         return true;
     }
 
-    public async Task<IReadOnlyList<StoreSliderData>> ReadSlidersAsync(CancellationToken ct) =>
-        await db.StoreSliders.AsNoTracking().OrderBy(x => x.Id)
+    public async Task<IReadOnlyList<StoreSliderData>> ReadSlidersAsync(CancellationToken ct)
+    {
+        return await db.StoreSliders.AsNoTracking().OrderBy(x => x.Id)
             .Select(x => new StoreSliderData(x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive))
             .ToListAsync(ct);
+    }
 
     public async Task<bool> UpdateSliderAsync(long id, string title, string url, bool showOnMobile,
         bool showOnDesktop, bool isActive, CancellationToken ct)

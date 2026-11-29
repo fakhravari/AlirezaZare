@@ -268,13 +268,17 @@
             !button.closest(".dropdown, form.visually-hidden, form[hidden], [data-media-upload-form]"));
         if (!buttons.length) return;
         cell.classList.add("admin-row-actions");
+        const standaloneButtons = buttons.filter(button => !button.closest("form"));
         let actionGroup = cell.querySelector(":scope > .admin-row-actions__inner");
-        if (!actionGroup) {
+        if (!actionGroup && standaloneButtons.length) {
             actionGroup = document.createElement("div");
             actionGroup.className = "admin-row-actions__inner";
-            cell.insertBefore(actionGroup, buttons[0]);
+            let anchor = standaloneButtons[0];
+            while (anchor.parentElement !== cell && anchor.parentElement) anchor = anchor.parentElement;
+            if (anchor.parentElement === cell) cell.insertBefore(actionGroup, anchor);
+            else cell.append(actionGroup);
         }
-        for (const button of buttons) {
+        for (const button of standaloneButtons) {
             if (button.parentElement !== actionGroup) actionGroup.append(button);
         }
 

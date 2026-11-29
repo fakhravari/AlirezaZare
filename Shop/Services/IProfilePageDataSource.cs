@@ -14,8 +14,10 @@ public sealed class DatabaseProfilePageDataSource(
 {
     private Task<AccountData>? _requestSnapshot;
 
-    public Task<AccountData> ReadAsync(CancellationToken cancellationToken = default) =>
-        _requestSnapshot ??= LoadAsync(cancellationToken);
+    public Task<AccountData> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        return _requestSnapshot ??= LoadAsync(cancellationToken);
+    }
 
     private async Task<AccountData> LoadAsync(CancellationToken cancellationToken)
     {

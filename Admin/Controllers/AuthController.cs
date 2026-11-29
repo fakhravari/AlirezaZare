@@ -12,7 +12,10 @@ public sealed class AuthController(IServiceProvider services) : Controller
 {
     [AllowAnonymous]
     [HttpGet("login")]
-    public IActionResult Login(string? returnUrl = null) => View(new LoginInput { ReturnUrl = returnUrl });
+    public IActionResult Login(string? returnUrl = null)
+    {
+        return View(new LoginInput { ReturnUrl = returnUrl });
+    }
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -70,7 +73,10 @@ public sealed class AuthController(IServiceProvider services) : Controller
 
     [HttpGet("denied")]
     [AllowAnonymous]
-    public IActionResult Denied() => View();
+    public IActionResult Denied()
+    {
+        return View();
+    }
 }
 
 public sealed class LoginInput

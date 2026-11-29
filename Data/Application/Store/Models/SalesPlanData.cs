@@ -236,15 +236,22 @@ public sealed record SalesPlanCatalog(
             checked(unitPrice * quantity), Currency, nowUtc);
     }
 
-    private static bool IsUtc(DateTimeOffset value) => value.Offset == TimeSpan.Zero;
+    private static bool IsUtc(DateTimeOffset value)
+    {
+        return value.Offset == TimeSpan.Zero;
+    }
 
-    private static bool IsIdentifier(string? value) =>
-        !string.IsNullOrWhiteSpace(value) && value.Length <= 64 &&
+    private static bool IsIdentifier(string? value)
+    {
+        return !string.IsNullOrWhiteSpace(value) && value.Length <= 64 &&
         Regex.IsMatch(value, "^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
+    }
 
-    private static bool IsCode(string? value) =>
-        !string.IsNullOrWhiteSpace(value) && value.Length <= 64 &&
+    private static bool IsCode(string? value)
+    {
+        return !string.IsNullOrWhiteSpace(value) && value.Length <= 64 &&
         Regex.IsMatch(value, "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$", RegexOptions.CultureInvariant);
+    }
 }
 
 public sealed record ProductInventoryVariant(
@@ -320,8 +327,10 @@ public sealed record SalesPlanCartLine(
     int Quantity,
     SalesPlanQuote PriceSnapshot)
 {
-    public static SalesPlanCartLine FromQuote(SalesPlanQuote quote, string? variantId = null) =>
-        new(quote.ProductId, quote.SalesPlanId, variantId, quote.Quantity, quote);
+    public static SalesPlanCartLine FromQuote(SalesPlanQuote quote, string? variantId = null)
+    {
+        return new(quote.ProductId, quote.SalesPlanId, variantId, quote.Quantity, quote);
+    }
 
     public string LineKey => SalesPlanLineIdentity.Create(ProductId, SalesPlanId, VariantId);
 }

@@ -26,11 +26,14 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
     }
 
     public async Task<IReadOnlyList<StoreSalesWarehouseData>> ReadSalesWarehousesAsync(
-        CancellationToken cancellationToken) => await db.Warehouses.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        return await db.Warehouses.AsNoTracking()
         .Where(w => w.IsActive && w.IsSalesWarehouse && w.Company.IsActive)
         .OrderBy(w => w.Company.Name).ThenBy(w => w.Name)
         .Select(w => new StoreSalesWarehouseData(w.Id, w.Company.Name + " / " + w.Name + " (" + w.Code + ")"))
         .ToListAsync(cancellationToken);
+    }
 
     public async Task<StoreSettingsSaveResult> SaveAsync(StoreSiteSettingsData model, string updatedByUserKey,
         CancellationToken cancellationToken)

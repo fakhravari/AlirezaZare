@@ -19,7 +19,10 @@ namespace Shop.Controllers.Account;
 public sealed class AccountListsController : AccountApiControllerBase
 {
     private readonly IAccountDataCommands data;
-    public AccountListsController(IAccountDataCommands accountData) : base(accountData) => data = accountData;
+    public AccountListsController(IAccountDataCommands accountData) : base(accountData)
+    {
+        data = accountData;
+    }
 
     [HttpPost("lists/{kind}/{productId:long}")]
     public async Task<IActionResult> ToggleList(string kind, long productId, CancellationToken ct)

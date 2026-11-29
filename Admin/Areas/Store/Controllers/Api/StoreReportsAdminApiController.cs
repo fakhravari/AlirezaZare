@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using System.Data;
@@ -126,8 +126,11 @@ public sealed class StoreReportsAdminApiController(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"store-{type}-report.xlsx");
     }
 
-    private HashSet<long> AllowedWarehouseIds() => User.FindAll("admin_warehouse")
+    private HashSet<long> AllowedWarehouseIds()
+    {
+        return User.FindAll("admin_warehouse")
         .Select(claim => long.TryParse(claim.Value, out long id) ? id : 0).Where(id => id > 0).ToHashSet();
+    }
 
     private static bool TryGetRange(DateOnly? from, DateOnly? to, out DateTime start, out DateTime end,
         out string? error)
@@ -155,13 +158,19 @@ public sealed class StoreReportsAdminApiController(
         return true;
     }
 
-    private static decimal ChangePercent(decimal current, decimal previous) =>
-        previous == 0 ? current == 0 ? 0 : 100 : decimal.Round((current - previous) * 100 / previous, 1);
+    private static decimal ChangePercent(decimal current, decimal previous)
+    {
+        return previous == 0 ? current == 0 ? 0 : 100 : decimal.Round((current - previous) * 100 / previous, 1);
+    }
 
-    private static object[] DetailColumns(params (string Key, string Label)[] columns) =>
-        columns.Select(x => (object)new { key = x.Key, label = x.Label }).ToArray();
+    private static object[] DetailColumns(params (string Key, string Label)[] columns)
+    {
+        return columns.Select(x => (object)new { key = x.Key, label = x.Label }).ToArray();
+    }
 
-    private static string ExportLabel(string key) => key switch
+    private static string ExportLabel(string key)
+    {
+        return key switch
     {
         "date" => "تاریخ",
         "orderCount" => "تعداد سفارش",
@@ -181,6 +190,7 @@ public sealed class StoreReportsAdminApiController(
         "lastMovement" => "آخرین گردش",
         _ => key
     };
+    }
 
     private static object? ExportValue(JsonElement item, string key)
     {

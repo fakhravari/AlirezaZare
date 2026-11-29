@@ -31,8 +31,14 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
             result.Query, result.Status, result.Page, result.Total, result.Uses, result.Discount, result.Today);
     }
 
-    private bool IsAjaxRequest() => string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
-    private bool IsAdminShellNavigation() => string.Equals(Request.Headers["X-Admin-Navigation"], "true", StringComparison.OrdinalIgnoreCase);
+    private bool IsAjaxRequest()
+    {
+        return string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+    }
+    private bool IsAdminShellNavigation()
+    {
+        return string.Equals(Request.Headers["X-Admin-Navigation"], "true", StringComparison.OrdinalIgnoreCase);
+    }
 
     [HttpGet]
     public async Task<IActionResult> Report(decimal id, int page = 1, CancellationToken cancellationToken = default)

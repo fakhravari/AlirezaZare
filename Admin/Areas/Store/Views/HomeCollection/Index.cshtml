@@ -1,7 +1,7 @@
 @model Shop.Admin.Areas.Store.Controllers.HomeCollectionModel
 
 <div class="admin-page" data-home-collection>
-    @await Html.PartialAsync("_AdminPageIntro", ("محصولات منتخب صفحهٔ اصلی", "دسته‌های فیلتر و کالاهای این بخش را مدیریت کنید."))
+    @await Html.PartialAsync("_AdminPageIntro", ("محصولات صفحهٔ اصلی", "دسته‌های فیلتر و کالاهای این بخش را مدیریت کنید."))
     @if (TempData["HomeCollectionMessage"] is string message)
     {
         <div class="alert alert-success" role="status">@message</div>
@@ -24,7 +24,7 @@
                         <select id="categoryIds" name="categoryIds" class="form-select" multiple data-checkbox-filter aria-label="انتخاب چند دسته برای فیلتر">
                             @foreach (var category in Model.Categories.Where(category => !Model.Tabs.Any(tab => tab.CategoryId == category.Id)))
                             {
-                                <option value="@category.Id">@category.Name</option>
+                            <option value="@category.Id">@category.Name (@category.ProductCount کالا در کل شاخه)</option>
                             }
                         </select>
                     </div>
@@ -43,6 +43,7 @@
                             <tr>
                                 <td>
                                     @tab.Name
+                                    <span class="text-muted">(@tab.ProductCount کالا در کل شاخه)</span>
                                     @if (!tab.CategoryActive)
                                     {
                                         <span class="text-danger">(دسته غیرفعال است)</span>

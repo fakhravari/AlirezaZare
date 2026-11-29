@@ -6,13 +6,17 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreContactMessageAdminData(ShopDbContext db) : IStoreContactMessageAdminData
 {
-    public async Task<IReadOnlyList<ContactMessageStatusData>> ReadStatusesAsync(CancellationToken cancellationToken) =>
-        await db.ContactMessageStatuses.AsNoTracking().OrderBy(status => status.Code)
+    public async Task<IReadOnlyList<ContactMessageStatusData>> ReadStatusesAsync(CancellationToken cancellationToken)
+    {
+        return await db.ContactMessageStatuses.AsNoTracking().OrderBy(status => status.Code)
             .Select(status => new ContactMessageStatusData(status.Code, status.NameFa, status.NameEn))
             .ToListAsync(cancellationToken);
+    }
 
-    public Task<bool> StatusExistsAsync(string code, CancellationToken cancellationToken) =>
-        db.ContactMessageStatuses.AsNoTracking().AnyAsync(status => status.Code == code, cancellationToken);
+    public Task<bool> StatusExistsAsync(string code, CancellationToken cancellationToken)
+    {
+        return db.ContactMessageStatuses.AsNoTracking().AnyAsync(status => status.Code == code, cancellationToken);
+    }
 
     public async Task<(int Total, IReadOnlyList<ContactMessageAdminData> Items)> ReadMessagesAsync(string? status,
         string search, int offset, int pageSize, CancellationToken cancellationToken)
