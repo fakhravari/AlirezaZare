@@ -41,6 +41,6 @@ public sealed class WarehouseInventoryAdminService(ShopDbContext db) : IWarehous
     public async Task<IReadOnlyList<WarehouseSalesPlanOption>> ReadActiveSalesPlansAsync(
         CancellationToken cancellationToken) => await db.SalesPlanReferences.AsNoTracking()
         .Where(plan => plan.IsActive).OrderBy(plan => plan.DisplayName)
-        .Select(plan => new WarehouseSalesPlanOption(plan.StoreSalesPlanKey, plan.DisplayName))
+        .Select(plan => new WarehouseSalesPlanOption(plan.StoreSalesPlanKey, plan.DisplayName, plan.IsRegular))
         .ToListAsync(cancellationToken);
 }

@@ -19,8 +19,10 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         bool lowStockOnly,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? productIds = null)
         => await GetStockCoreAsync(warehouseId, null, salesPlanKey, search, lowStockOnly, page, pageSize,
+            productIds,
             cancellationToken);
 
     public async Task<IReadOnlyList<WarehouseStockItem>> GetStockForWarehousesAsync(
@@ -30,8 +32,10 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         bool lowStockOnly,
         int page,
         int pageSize,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? productIds = null) =>
         await GetStockCoreAsync(null, warehouseIds, salesPlanKey, search, lowStockOnly, page, pageSize,
+            productIds,
             cancellationToken);
 
     private async Task<IReadOnlyList<WarehouseStockItem>> GetStockCoreAsync(
@@ -42,6 +46,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         bool lowStockOnly,
         int page,
         int pageSize,
+        IReadOnlyCollection<long>? productIds,
         CancellationToken cancellationToken)
     {
         var query = dbContext.Warehouses
@@ -109,6 +114,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
 
         if (warehouseId.HasValue) query = query.Where(x => x.warehouse.Id == warehouseId.Value);
         if (warehouseIds is not null) query = query.Where(x => warehouseIds.Contains(x.warehouse.Id));
+        if (productIds is { Count: > 0 }) query = query.Where(x => productIds.Contains((long)x.inventoryItem.Product.Id));
         if (!string.IsNullOrWhiteSpace(salesPlanKey))
             query = query.Where(x => x.plan.StoreSalesPlanKey == salesPlanKey);
         if (!string.IsNullOrWhiteSpace(search))
@@ -144,6 +150,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
                     x.balance == null ? 0m : x.balance.Quantity,
                     x.plan.IsRegular && x.balance != null ? x.balance.MinimumQuantity : 0m,
                     x.plan.IsRegular && x.balance != null && x.balance.MinimumQuantity > 0 &&
-                    x.balance.Quantity <= x.balance.MinimumQuantity)).ToListAsync(cancellationToken);
+                    x.balance.Quantity <= x.balance.MinimumQuantity,
+                    x.inventoryItem.Product.MaxPurchaseQuantity)).ToListAsync(cancellationToken);
     }
 }

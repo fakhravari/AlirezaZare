@@ -8,4 +8,5 @@ public sealed class StoreSlider
     public string ImagePath { get; set; } = string.Empty;
     public bool ShowOnMobile { get; set; }
     public bool ShowOnDesktop { get; set; }
+    public bool IsActive { get; set; } = true;
 }

@@ -15,13 +15,14 @@ public sealed class WarehouseReadService(IWarehouseReadRepository repository) : 
         bool lowStockOnly,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? productIds = null)
     {
         if (page < 1) throw new ArgumentOutOfRangeException(nameof(page));
         if (pageSize is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(pageSize));
 
         return repository.GetStockAsync(warehouseId, salesPlanKey, search?.Trim(), lowStockOnly, page, pageSize,
-            cancellationToken);
+            cancellationToken, productIds);
     }
 
     public Task<IReadOnlyList<WarehouseStockItem>> GetStockForWarehousesAsync(
@@ -31,13 +32,14 @@ public sealed class WarehouseReadService(IWarehouseReadRepository repository) : 
         bool lowStockOnly,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? productIds = null)
     {
         if (page < 1) throw new ArgumentOutOfRangeException(nameof(page));
         if (pageSize is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(pageSize));
         if (warehouseIds.Count == 0) return Task.FromResult<IReadOnlyList<WarehouseStockItem>>([]);
 
         return repository.GetStockForWarehousesAsync(warehouseIds, salesPlanKey, search?.Trim(), lowStockOnly, page,
-            pageSize, cancellationToken);
+            pageSize, cancellationToken, productIds);
     }
 }

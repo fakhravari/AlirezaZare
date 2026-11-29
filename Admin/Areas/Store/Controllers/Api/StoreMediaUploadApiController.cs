@@ -367,7 +367,7 @@ public sealed class StoreMediaUploadApiController(
 
         return Ok(slides.Select(x => new
         {
-            x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop,
+            x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive,
             imageUrl = ContentCdn.ToUrl(x.ImagePath, cdn)
         }));
     }
@@ -375,12 +375,13 @@ public sealed class StoreMediaUploadApiController(
     [HttpPost("sliders/{id:long}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateSlider(long id, [FromForm] string? title, [FromForm] string? url,
-        [FromForm] bool showOnMobile, [FromForm] bool showOnDesktop, CancellationToken ct)
+        [FromForm] bool showOnMobile, [FromForm] bool showOnDesktop, [FromForm] bool isActive = true,
+        CancellationToken ct = default)
     {
         url = url?.Trim();
         if (!ValidSlider(title, url)) return BadRequest(new { title = "عنوان و نشانی معتبر برای اسلاید وارد کنید." });
 
-        if (!await mediaData.UpdateSliderAsync(id, title!.Trim(), url!, showOnMobile, showOnDesktop, ct))
+        if (!await mediaData.UpdateSliderAsync(id, title!.Trim(), url!, showOnMobile, showOnDesktop, isActive, ct))
             return NotFound();
 
         return Ok(new { message = "اسلاید ذخیره شد." });
@@ -392,7 +393,7 @@ public sealed class StoreMediaUploadApiController(
     {
         if (!await mediaData.DeleteSliderAsync(id, ct)) return NotFound();
 
-        return Ok(new { message = "اسلاید از فروشگاه حذف شد." });
+        return Ok(new { message = "اسلاید غیرفعال شد و در فهرست باقی ماند." });
     }
 
     private async Task CleanupUploadedAsync(AsyncFtpClient ftp, IEnumerable<string> paths)

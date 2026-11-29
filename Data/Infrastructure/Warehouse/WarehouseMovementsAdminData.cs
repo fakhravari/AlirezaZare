@@ -13,7 +13,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         DateOnly? from, DateOnly? to, int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
         bool audit = false, bool summary = false, string? salesPlan = null,
-        string? direction = null, long? productId = null,
+        string? direction = null, long[]? productId = null,
         CancellationToken cancellationToken = default)
     {
         if (products)
@@ -24,14 +24,15 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
 
         search = paging.Search;
         salesPlan = salesPlan?.Trim();
+        decimal[] productIds = productId?.Select(id => (decimal)id).ToArray() ?? [];
 
-        if (warehouseId is <= 0 || productId is <= 0 || (audit && productId.HasValue) ||
+        if (warehouseId is <= 0 || productId?.Any(id => id <= 0) == true ||
             (from.HasValue && to.HasValue && from > to)
             || to == DateOnly.MaxValue || salesPlan?.Length > AdminListQuery.MaximumSearchLength
             || direction is not (null or "" or "R" or "I") || (audit && summary))
             return Validation("فیلترها، بازهٔ تاریخ یا شمارهٔ صفحه معتبر نیست.");
 
-        if (audit) return await GetAuditAsync(warehouseId, search, from, to, paging, cancellationToken);
+        if (audit) return await GetAuditAsync(warehouseId, productId, search, salesPlan, from, to, paging, cancellationToken);
 
         if (summary)
             return await GetSummaryAsync(warehouseId, productId, search, salesPlan, from, to, paging,
@@ -170,7 +171,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
 
         if (from.HasValue) query = query.Where(x => x.VoucherDate >= from.Value);
         if (to.HasValue) query = query.Where(x => x.VoucherDate <= to.Value);
-        if (productId.HasValue) query = query.Where(x => x.ProductId == productId.Value);
+        if (productIds.Length > 0) query = query.Where(x => productIds.Contains(x.ProductId));
         if (!string.IsNullOrEmpty(salesPlan))
             query = query.Where(x => x.SalesPlan.Contains(salesPlan) || x.SalesPlanKey.Contains(salesPlan));
         if (!string.IsNullOrEmpty(direction)) query = query.Where(x => x.Direction == direction);
@@ -193,7 +194,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         return Success(AdminListQuery.CreateResult(items, total, paging));
     }
 
-    private async Task<AdminOperationResult> GetSummaryAsync(long? warehouseId, long? productId, string? search,
+    private async Task<AdminOperationResult> GetSummaryAsync(long? warehouseId, long[]? productId, string? search,
         string? salesPlan,
         DateOnly? from, DateOnly? to, AdminPageRequest paging, CancellationToken cancellationToken)
     {
@@ -251,7 +252,8 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         }
 
         if (warehouseId.HasValue) query = query.Where(x => x.movement.IdWarehouse == warehouseId.Value);
-        if (productId.HasValue) query = query.Where(x => x.item.IdProduct == productId.Value);
+        decimal[] productIds = productId?.Select(id => (decimal)id).ToArray() ?? [];
+        if (productIds.Length > 0) query = query.Where(x => productIds.Contains(x.item.IdProduct));
         if (!string.IsNullOrEmpty(search))
             query = query.Where(x => x.item.Product.NameFa.Contains(search)
                                      || x.item.Product.ProductKey.Contains(search) || (x.item.ProductVariant != null &&
@@ -345,7 +347,8 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         return Success(new { items = products.Take(size), more = products.Count > size });
     }
 
-    private async Task<AdminOperationResult> GetAuditAsync(long? warehouseId, string? search, DateOnly? from, DateOnly? to,
+    private async Task<AdminOperationResult> GetAuditAsync(long? warehouseId, long[]? productId, string? search,
+        string? salesPlan, DateOnly? from, DateOnly? to,
         AdminPageRequest paging, CancellationToken cancellationToken)
     {
         var query = db.VoucherAudits
@@ -387,6 +390,26 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
             }
 
             query = query.Where(x => x.audit.WarehouseId == warehouseId.Value);
+        }
+
+        if (productId is { Length: > 0 } || !string.IsNullOrWhiteSpace(salesPlan))
+        {
+            decimal[] productIds = productId?.Select(id => (decimal)id).ToArray() ?? [];
+            var voucherLines = db.VoucherLines.AsNoTracking();
+            if (productId is { Length: > 0 })
+                voucherLines = voucherLines.Where(line => db.InventoryItems.Any(item =>
+                    item.Id == line.IdInventoryItem && productIds.Contains(item.IdProduct)));
+            if (!string.IsNullOrWhiteSpace(salesPlan))
+            {
+                string planFilter = salesPlan.Trim();
+                if (!long.TryParse(planFilter, out long planId))
+                    return Validation("طرح انتخاب‌شده معتبر نیست.");
+                voucherLines = voucherLines.Where(line => line.IdSalesPlanReference == planId ||
+                    (line.IdSalesPlanReference == null && db.Vouchers.Any(voucher =>
+                        voucher.Id == line.IdVoucher && voucher.IdSalesPlanReference == planId)));
+            }
+            var voucherIds = voucherLines.Select(line => line.IdVoucher);
+            query = query.Where(x => voucherIds.Contains(x.audit.VoucherId));
         }
 
         if (from.HasValue)

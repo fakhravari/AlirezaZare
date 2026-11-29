@@ -22,7 +22,7 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
             db.StoreSliders.Add(new StoreSlider
             {
                 Title = registration.Title!, Url = registration.SliderUrl!, ImagePath = registration.Path,
-                ShowOnMobile = registration.ShowOnMobile, ShowOnDesktop = registration.ShowOnDesktop
+                ShowOnMobile = registration.ShowOnMobile, ShowOnDesktop = registration.ShowOnDesktop, IsActive = true
             });
         else if (registration.IsDocument)
             db.StoreProductAssets.Add(new StoreProductAsset
@@ -78,11 +78,11 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
 
     public async Task<IReadOnlyList<StoreSliderData>> ReadSlidersAsync(CancellationToken ct) =>
         await db.StoreSliders.AsNoTracking().OrderBy(x => x.Id)
-            .Select(x => new StoreSliderData(x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop))
+            .Select(x => new StoreSliderData(x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive))
             .ToListAsync(ct);
 
     public async Task<bool> UpdateSliderAsync(long id, string title, string url, bool showOnMobile,
-        bool showOnDesktop, CancellationToken ct)
+        bool showOnDesktop, bool isActive, CancellationToken ct)
     {
         var slide = await db.StoreSliders.FindAsync([id], ct);
         if (slide is null) return false;
@@ -90,6 +90,7 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
         slide.Url = url;
         slide.ShowOnMobile = showOnMobile;
         slide.ShowOnDesktop = showOnDesktop;
+        slide.IsActive = isActive;
         await db.SaveChangesAsync(ct);
         return true;
     }
@@ -98,7 +99,7 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
     {
         var slide = await db.StoreSliders.FindAsync([id], ct);
         if (slide is null) return false;
-        db.StoreSliders.Remove(slide);
+        slide.IsActive = false;
         await db.SaveChangesAsync(ct);
         return true;
     }

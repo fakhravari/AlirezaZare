@@ -14,7 +14,7 @@
         warehouses: { fields: [["companyId", "شرکت", "companies", true], ["code", "کد انبار", "text", true], ["name", "نام انبار", "text", true], ["isSalesWarehouse", "انبار فروش است", "checkbox"], ["ownerSalesPlanId", "مالک پیش‌فرض انبار", "plans"], ["isSiteWarehouse", "منبع موجودی سایت", "checkbox"]], columns: [["warehouseLabel", "شرکت / انبار"], ["isSalesWarehouse", "انبار فروش", "affects"], ["isSiteWarehouse", "منبع موجودی سایت", "siteWarehouse"], ["ownerSalesPlan", "مالک پیش‌فرض"], ["isActive", "وضعیت", "active"]] },
         references: { fields: [["name", "نام مرجع", "text", true], ["partyType", "نوع مرجع", "select", true, [["Person", "شخص"], ["Organization", "سازمان"], ["Warehouse", "انبار"], ["Other", "سایر"]]], ["warehouseId", "انبار مرتبط", "warehouses"], ["externalPartyKey", "شناسهٔ بیرونی", "text"]], columns: [["name", "نام"], ["partyType", "نوع"], ["idWarehouse", "شناسهٔ انبار"], ["isActive", "وضعیت", "active"]] },
         units: { fields: [["parentId", "گروه والد", "unit-groups", true], ["nameFa", "نام فارسی", "text", true], ["nameEn", "نام انگلیسی", "text"], ["isActive", "واحد فعال است", "checkbox"]], columns: [["parentName", "گروه والد"], ["nameFa", "نام فارسی"], ["nameEn", "نام انگلیسی"], ["isActive", "وضعیت", "active"]] },
-        "voucher-types": { fields: [["name", "نام سند", "text", true], ["direction", "جهت سند", "select", true, [["R", "رسید"], ["I", "حواله"]]], ["affectsStock", "بر موجودی اثر دارد", "checkbox"], ["isReturn", "سند مرجوعی است", "checkbox"]], columns: [["name", "نوع سند"], ["direction", "جهت", "direction"], ["affectsStock", "اثر موجودی", "affects"], ["isReturn", "مرجوعی", "yesno"], ["isActive", "وضعیت", "active"]] }
+        "voucher-types": { fields: [["name", "نام سند", "text", true], ["direction", "جهت سند", "select", true, [["R", "رسید"], ["I", "حواله"]]], ["affectsStock", "بر موجودی اثر دارد", "checkbox"]], columns: [["name", "نوع سند"], ["direction", "جهت", "direction"], ["affectsStock", "اثر موجودی", "affects"], ["isActive", "وضعیت", "active"]] }
         ,"product-units": { fields: [["productId", "کالا", "products", true], ["unitId", "واحد", "units", true], ["conversionFactor", "ضریب تبدیل به واحد اصلی", "number", true], ["isBaseUnit", "واحد اصلی کالا", "checkbox"]], columns: [["productName", "کالا"], ["unitName", "واحد"], ["conversionFactor", "ضریب تبدیل"], ["isBaseUnit", "اصلی", "base"], ["isActive", "وضعیت", "active"]] },
         variants: { fields: [["productId", "کالا", "products", true], ["variantNameId", "نام تنوع", "variant-names", true], ["attributes", "ویژگی‌های تنوع", "attributes"], ["isDefault", "تنوع پیش‌فرض", "checkbox"]], columns: [["productName", "کالا"], ["name", "تنوع"], ["attributes", "ویژگی‌ها", "attributes"], ["createdAtUtc", "تاریخ ثبت", "date"], ["isDefault", "پیش‌فرض", "default"], ["isActive", "وضعیت", "active"]] }
     };
@@ -62,11 +62,15 @@
         const productFilter = page.querySelector("[data-variant-product-filter]")?.value || "";
         const statusFilter = page.querySelector("[data-variant-status-filter]")?.value || "";
         const ownerTypeFilter = page.querySelector("[data-stock-owner-type-filter]")?.value || "";
+        const voucherDirections = new Set([...page.querySelectorAll("[data-voucher-direction-filter]:checked")].map(input => input.dataset.voucherDirectionFilter));
+        const voucherStockEffects = new Set([...page.querySelectorAll("[data-voucher-affects-filter]:checked")].map(input => input.dataset.voucherAffectsFilter === "true"));
         const visibleRows = rows.filter(item =>
             (page.dataset.definitionSection !== "references" || !referenceType || item.partyType === referenceType) &&
             (page.dataset.definitionSection !== "stock-owners" || !ownerTypeFilter || String(item.idStockOwnerType) === ownerTypeFilter) &&
             (page.dataset.definitionSection !== "variants" || ((!productFilter || String(item.idProduct) === productFilter) &&
-                (!statusFilter || item.isActive === (statusFilter === "active")))));
+                (!statusFilter || item.isActive === (statusFilter === "active")))) &&
+            (page.dataset.definitionSection !== "voucher-types" ||
+                (voucherDirections.has(item.direction) && voucherStockEffects.has(Boolean(item.affectsStock)))));
         ui.destroyDataTable(page.querySelector("[data-admin-datatable]"));
         head.replaceChildren(); body.replaceChildren();
         const tr = document.createElement("tr");
@@ -86,6 +90,31 @@
                 if (key === "warehouseLabel") value = page.dataset.definitionSection === "stock-owners"
                     ? (item.warehouseLabel || "بدون تخصیص به انبار")
                     : `${item.companyName} / ${item.name} (${item.code})`;
+                if (format === "active" && page.dataset.definitionSection === "voucher-types") {
+                    const cell = element("td", null, "text-center");
+                    const switchLabel = element("label", null, "form-check form-switch d-inline-flex align-items-center gap-2 mb-0");
+                    const toggle = element("input", null, "form-check-input");
+                    toggle.type = "checkbox"; toggle.checked = Boolean(item.isActive); toggle.setAttribute("role", "switch");
+                    toggle.setAttribute("aria-label", `${toggle.checked ? "غیرفعال‌کردن" : "فعال‌کردن"} ${item.name}`);
+                    toggle.disabled = page.dataset.canEdit !== "true" || page.dataset.canDeactivate !== "true";
+                    toggle.addEventListener("change", async () => {
+                        const nextActive = toggle.checked;
+                        toggle.disabled = true;
+                        const approved = await ui.confirm(`نوع سند «${item.name}» ${nextActive ? "فعال" : "غیرفعال"} شود؟`);
+                        if (!approved) { toggle.checked = !nextActive; toggle.disabled = false; return; }
+                        try {
+                            const result = nextActive
+                                ? await request(page, `${page.dataset.api}/voucher-types/${item.id}`, "PUT", { name: item.name, direction: item.direction, affectsStock: item.affectsStock, isActive: true })
+                                : await request(page, `${page.dataset.api}/voucher-types/${item.id}/deactivate`, "POST", {});
+                            ui.notify(result.message, "success"); await load(page);
+                        } catch (error) {
+                            toggle.checked = !nextActive;
+                            ui.notify(error.message, "danger");
+                        } finally { if (toggle.isConnected) toggle.disabled = false; }
+                    });
+                    switchLabel.append(toggle, element("span", active(item.isActive), "small"));
+                    cell.append(switchLabel); row.append(cell); continue;
+                }
                 if (format === "active") value = active(value);
                 if (format === "date") value = value ? ui.formatDateTime(value) : "—";
                 if (format === "default") value = value ? "پیش‌فرض" : "خیر";
@@ -126,7 +155,7 @@
                 });
                 actions.append(activate);
             }
-            if (item.isActive !== false) {
+            if (item.isActive !== false || page.dataset.definitionSection === "voucher-types") {
                 if (page.dataset.canEdit === "true") {
                     const edit = actionButton("ویرایش", "fa-pen-to-square", "btn btn-sm btn-default me-1", page.dataset.definitionSection === "variants");
                     if (page.dataset.definitionSection === "variants") edit.title = `ویرایش مشخصات تنوع «${item.name}» برای کالای «${item.productName}».`;
@@ -367,11 +396,12 @@
                     ? page.dataset.canDeactivate === "true" && members.filter(unit => unit.isActive).length === 0
                     : page.dataset.canEdit === "true",
                 page.dataset.canEdit === "true" ? () => {
-                    const form = page.querySelector("[data-unit-group-form]");
+                    const form = document.querySelector("[data-unit-group-form]");
                     form.elements.id.value = group.id; form.elements.name.value = group.name; form.elements.nameEn.value = group.nameEn || "";
                     form.elements.sortOrder.value = group.sortOrder;
-                    form.querySelector('[type="submit"]').textContent = "ذخیرهٔ گروه"; form.querySelector("[data-unit-group-cancel]").hidden = false;
-                    form.elements.name.focus();
+                    document.getElementById("unit-group-modal-title").textContent = "ویرایش گروه واحد";
+                    window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("unit-group-modal")).show();
+                    document.getElementById("unit-group-modal").addEventListener("shown.bs.modal", () => form.elements.name.focus(), { once: true });
                 } : null, blockedMessage, groupLabel,
                 isActive => { group.isActive = isActive; updateGroupAvailability(group); }, "data-unit-group-status",
                 { canDelete: group.canDelete, url: `${page.dataset.api}/unit-groups/${group.id}`, confirmMessage: `گروه «${group.name}» برای همیشه حذف شود؟`, onDelete: () => { const index = groups.indexOf(group); if (index >= 0) groups.splice(index, 1); } });
@@ -416,7 +446,7 @@
         tree.append(roots);
         setStatus(page, groups.length || units.length ? "" : "گروهی تعریف نشده است.");
     }
-    function addField(host, field, data, lookups, variantTree = []) {
+    function addField(host, field, data, lookups, variantTree = [], page = null) {
         const [key, label, type = "text", required = false, choices = []] = field;
         const wrap = element("div", null, "mb-3");
         if (type === "attributes") {
@@ -440,7 +470,18 @@
             for (const item of lookups.variantNames || []) if (item.isActive || String(item.id) === String(data[key] ?? ""))
                 control.add(new Option(variantNamePath(lookups.variantNames, item.id), String(item.id)));
             control.value = data[key] == null ? "" : String(data[key]);
-            const caption = element("label", label, "form-label"); caption.htmlFor = control.id; wrap.append(caption, control);
+            const caption = element("label", label, "form-label"); caption.htmlFor = control.id;
+            if (key === "ownerSalesPlanId" && page?.dataset.stockOwnersUrl) {
+                const captionRow = element("div", null, "d-flex align-items-center justify-content-between gap-2");
+                const link = element("a", "تعریف مالک‌ها", "small");
+                link.href = page.dataset.stockOwnersUrl;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                captionRow.append(caption, link);
+                wrap.append(captionRow, control);
+            } else {
+                wrap.append(caption, control);
+            }
             host.append(wrap); return;
         }
         if (type === "checkbox") {
@@ -557,7 +598,7 @@
             const field = page.dataset.definitionSection === "variants" && data?.id && originalField[0] === "productId"
                 ? [originalField[0], originalField[1], "product-fixed", false] : originalField;
             if (field[0] === "isSiteWarehouse" && page.dataset.fullAccess !== "true") continue;
-            addField(host, field, data || (page.dataset.definitionSection === "units" ? { isActive: true } : {}), lookups, variantTree);
+            addField(host, field, data || (page.dataset.definitionSection === "units" ? { isActive: true } : {}), lookups, variantTree, page);
         }
         if (page.dataset.definitionSection === "references") {
             const partyType = form.elements.namedItem("partyType");
@@ -598,7 +639,9 @@
             sales.addEventListener("change", updatePlan); updatePlan();
         }
         document.getElementById("admin-definition-title").textContent = data ? "ویرایش تعریف" : "افزودن تعریف";
-        window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("admin-definition-modal")).show();
+        const modalElement = document.getElementById("admin-definition-modal");
+        modalElement.addEventListener("shown.bs.modal", () => window.AdminSelects?.initialize(form), { once: true });
+        window.bootstrap?.Modal?.getOrCreateInstance(modalElement).show();
     }
     async function loadMapping(page) {
         const data = await request(page, `${page.dataset.api}/sales-plan-mapping`), form = page.querySelector("[data-mapping-form]");
@@ -818,14 +861,19 @@
                 mapping.addEventListener("submit", async event => { event.preventDefault(); if (mapping.dataset.saving === "true") return; const submit = mapping.querySelector('[type="submit"]'); mapping.dataset.saving = "true"; submit.disabled = true; try { const result = await request(page, `${page.dataset.api}/sales-plan-mapping`, "PUT", { companyId: Number(mapping.elements.companyId.value), warehouseId: Number(mapping.elements.warehouseId.value), salesPlanId: Number(mapping.elements.salesPlanId.value), isDefault: mapping.elements.isDefault.checked }); ui.notify(result.message, "success"); await loadMapping(page); } catch (error) { ui.notify(error.message, "danger"); } finally { mapping.dataset.saving = "false"; submit.disabled = false; } });
             } else {
                 if (section === "units") {
-                    const groupForm = page.querySelector("[data-unit-group-form]");
+                    const groupForm = document.querySelector("[data-unit-group-form]");
+                    const groupModalElement = document.getElementById("unit-group-modal");
+                    const groupModal = window.bootstrap?.Modal?.getOrCreateInstance(groupModalElement);
                     const resetGroupForm = () => {
                         groupForm.reset(); groupForm.elements.id.value = ""; groupForm.elements.sortOrder.value = "0";
-                        groupForm.querySelector('[type="submit"]').textContent = "افزودن گروه";
-                        groupForm.querySelector("[data-unit-group-cancel]").hidden = true;
+                        groupModalElement.querySelector(".modal-title").textContent = "افزودن گروه واحد";
                     };
-                    groupForm.hidden = page.dataset.canCreate !== "true" && page.dataset.canEdit !== "true";
-                    groupForm.querySelector("[data-unit-group-cancel]").addEventListener("click", resetGroupForm);
+                    page.querySelector("[data-unit-group-create]").hidden = page.dataset.canCreate !== "true";
+                    groupModalElement.addEventListener("hidden.bs.modal", resetGroupForm);
+                    page.querySelector("[data-unit-group-create]").addEventListener("click", () => {
+                        resetGroupForm(); groupModal?.show();
+                        groupModalElement.addEventListener("shown.bs.modal", () => groupForm.elements.name.focus(), { once: true });
+                    });
                     groupForm.addEventListener("submit", async event => {
                         event.preventDefault(); if (groupForm.dataset.saving === "true") return;
                         const id = groupForm.elements.id.value, name = groupForm.elements.name.value.trim();
@@ -834,7 +882,7 @@
                         const button = groupForm.querySelector('[type="submit"]'); groupForm.dataset.saving = "true"; button.disabled = true;
                         try {
                             const result = await request(page, `${page.dataset.api}/unit-groups${id ? `/${id}` : ""}`, id ? "PUT" : "POST", { name, nameEn: groupForm.elements.nameEn.value.trim() || null, sortOrder: Number(groupForm.elements.sortOrder.value) || 0, isActive: true });
-                            ui.notify(result.message, "success"); resetGroupForm(); await load(page);
+                            ui.notify(result.message, "success"); groupModal?.hide(); resetGroupForm(); await load(page);
                         } catch (error) { ui.notify(error.message, "danger"); }
                         finally { groupForm.dataset.saving = "false"; button.disabled = false; }
                     });
@@ -872,6 +920,8 @@
                     const config = configs[section];
                     page.querySelector("[data-reference-type-filter]")?.addEventListener("change", () => void load(page));
                     page.querySelector("[data-stock-owner-type-filter]")?.addEventListener("change", () => renderTable(page, page.__definitionRows || [], config));
+                    page.querySelectorAll("[data-voucher-direction-filter], [data-voucher-affects-filter]").forEach(filter =>
+                        filter.addEventListener("change", () => renderTable(page, page.__definitionRows || [], config)));
                     for (const filter of page.querySelectorAll("[data-variant-product-filter], [data-variant-status-filter]"))
                         filter.addEventListener("change", () => renderTable(page, variantRows.get(page) || [], config));
                     const createButton = page.querySelector("[data-definition-create]");

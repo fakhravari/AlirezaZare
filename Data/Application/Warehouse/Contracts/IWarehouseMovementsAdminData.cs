@@ -9,6 +9,6 @@ public interface IWarehouseMovementsAdminData
         DateOnly? from, DateOnly? to, int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
         bool audit = false, bool summary = false, string? salesPlan = null,
-        string? direction = null, long? productId = null,
+        string? direction = null, long[]? productId = null,
         CancellationToken cancellationToken = default);
 }

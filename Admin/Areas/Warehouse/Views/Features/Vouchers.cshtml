@@ -2,14 +2,6 @@
 <div class="admin-page" data-admin-vouchers data-api="@ViewData["ApiUrl"]" data-voucher-feature="@Model.FeatureId" data-can-create="@(User.HasClaim("admin_permission", "Warehouse:VouchersApi:Create") ? "true" : "false")" data-can-edit="@(User.HasClaim("admin_permission", "Warehouse:VouchersApi:Update") ? "true" : "false")" data-can-delete="@(User.HasClaim("admin_permission", "Warehouse:VouchersApi:Delete") ? "true" : "false")">
     @await Html.PartialAsync("_AdminPageIntro", (Model.Title, Model.Description))
     <p class="alert alert-info" role="note">این فهرست همهٔ سندهای انبار را نشان می‌دهد. برای محدودکردن نتایج از فیلترهای انبار و وضعیت استفاده کنید.</p>
-    @if (Model.FeatureId == "transfers")
-    {
-        <p class="alert alert-warning" role="note">هر سند فقط یک انبار را تغییر می‌دهد. انتقال خودکار میان دو انبار در این فرم انجام نمی‌شود؛ برای انتقال باید سند خروج و سند ورود جداگانه ثبت شوند.</p>
-    }
-    @if (Model.FeatureId == "stocktake")
-    {
-        <p class="alert alert-info" role="note">این فرم سند دستی ثبت می‌کند و اختلاف شمارش با موجودی را به‌صورت خودکار محاسبه نمی‌کند.</p>
-    }
     <section class="panel panel-inverse">
         <div class="panel-heading">
             <h2 class="panel-title">سندهای انبار</h2>
@@ -63,10 +55,6 @@
                         <label class="form-label" for="voucher-type">نوع سند</label><select id="voucher-type" name="voucherTypeId" class="form-select" required data-voucher-types></select>
                         <small class="form-text" data-voucher-types-help hidden>
                             ابتدا نوع سند مناسب را در <a href="/Warehouse/Features?feature=voucher-types">تعریف انواع اسناد</a> اضافه یا فعال کنید.
-                            @if (Model.FeatureId == "returns")
-                            {
-                                <text> گزینهٔ «سند مرجوعی است» را برای آن فعال کنید.</text>
-                            }
                         </small>
                     </div>
                     <div class="col-md-6 col-xl-4">

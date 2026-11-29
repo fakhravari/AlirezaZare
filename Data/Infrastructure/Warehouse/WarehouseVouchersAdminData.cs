@@ -106,7 +106,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             }).ToListAsync(cancellationToken);
         var types = await db.VoucherTypes.AsNoTracking().Where(x => x.IsActive && !x.IsSystemSalesDispatch)
             .OrderBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.Direction, x.AffectsStock, x.IsReturn, x.IsSystemSalesDispatch })
+            .Select(x => new { x.Id, x.Name, x.Direction, x.AffectsStock, x.IsSystemSalesDispatch })
             .ToListAsync(cancellationToken);
         var partyQuery = db.WarehouseParties.AsNoTracking().Where(x => x.IsActive);
         if (!User.IsInRole("system.full-access"))
@@ -451,15 +451,9 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             return Denied();
 
         var selectedType = await db.VoucherTypes.AsNoTracking().Where(x => x.Id == input.VoucherTypeId)
-            .Select(x => new { x.IsSystemSalesDispatch, x.IsReturn }).SingleAsync(cancellationToken);
+            .Select(x => new { x.IsSystemSalesDispatch }).SingleAsync(cancellationToken);
         if (selectedType.IsSystemSalesDispatch)
-            return Validation("حوالهٔ فروش فقط از صفحهٔ صدور حوالهٔ سفارش‌های پرداخت‌شده صادر می‌شود.");
-
-        if (selectedType.IsReturn
-            && (string.IsNullOrWhiteSpace(input.ExternalReference)
-                || !await db.WarehouseParties.AnyAsync(x => x.Id == input.PartyId && x.IsActive
-                    && (x.PartyType == "Person" || x.PartyType == "Organization"), cancellationToken)))
-            return Validation("برای سند مرجوعی، مشتری و شمارهٔ سفارش را ثبت کنید.");
+            return Validation("حوالهٔ فروش فقط از صفحهٔ صدور حوالهٔ سفارش‌ها صادر می‌شود.");
 
         return null;
     }

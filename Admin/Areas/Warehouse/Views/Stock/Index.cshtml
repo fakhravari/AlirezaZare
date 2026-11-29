@@ -12,8 +12,8 @@
         <div class="panel-body">
             <form class="admin-filter-bar admin-filter-bar--warehouse d-flex flex-wrap align-items-center gap-2 mb-3" data-admin-filter>
                 <div class="admin-filter-grid admin-filter-grid--three">
-                    <label class="visually-hidden" for="stock-search">جست‌وجوی کالا</label>
-                    <input id="stock-search" class="form-control" type="search" name="search" placeholder="نام کالا یا کد کالا" autocomplete="off"/>
+                    <label class="visually-hidden" for="stock-search">انتخاب کالا</label>
+                    <select id="stock-search" class="form-select" name="productId" multiple data-checkbox-filter data-remote-product-url="/api/admin/warehouse/movements/products"></select>
                     <label class="visually-hidden" for="warehouse-filter">انتخاب انبار</label>
                     <select id="warehouse-filter" class="form-select" name="warehouseId" data-admin-warehouse-options>
                         <option value="">همهٔ انبارها</option>
@@ -35,7 +35,7 @@
                 <table class="table table-striped table-hover align-middle mb-0" data-admin-datatable data-admin-table-mode="server">
                     <thead>
                     <tr>
-                        <th scope="col">انبار</th><th scope="col">کد کالا</th><th scope="col">نام کالا</th><th scope="col">طرح فروش</th><th scope="col">واحد اصلی</th><th scope="col">موجودی</th><th scope="col">حداقل</th><th scope="col">وضعیت</th><th scope="col">عملیات</th>
+                        <th scope="col">انبار</th><th scope="col">کد کالا</th><th scope="col">نام کالا</th><th scope="col">طرح فروش</th><th scope="col">واحد اصلی</th><th scope="col">موجودی</th><th scope="col">حداقل</th><th scope="col">حداکثر تعداد در سبد</th><th scope="col">وضعیت</th><th scope="col">عملیات</th>
                     </tr>
                     </thead>
                     <tbody data-admin-results></tbody>

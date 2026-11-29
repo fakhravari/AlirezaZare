@@ -77,7 +77,6 @@
         let types = lookups.types.filter(type => !type.isSystemSalesDispatch);
         if (feature === "receipts") types = types.filter(type => type.direction === "R");
         if (feature === "dispatches") types = types.filter(type => type.direction === "I");
-        if (feature === "returns") types = types.filter(type => type.isReturn);
         return types;
     }
 
@@ -302,12 +301,6 @@
                 if (!await loadLookups(page)) return;
                 createButton.disabled = false;
                 createButton.addEventListener("click", () => void openEditor(page).catch(error => { status(page, error.message || "بازکردن فرم سند ناموفق بود.", true); ui.notify(error.message || "بازکردن فرم سند ناموفق بود.", "danger"); }));
-                const referenceLabel = document.querySelector("[data-reference-label]");
-                const referenceInput = document.querySelector("[data-voucher-reference]");
-                if (page.dataset.voucherFeature === "returns") {
-                    referenceLabel.textContent = "شمارهٔ سفارش مشتری";
-                    referenceInput.required = true;
-                }
                 document.querySelector("[data-voucher-line-add]").addEventListener("click", () => appendLine(document.querySelector("[data-voucher-form]")));
                 page.querySelector("[data-voucher-filter]").addEventListener("submit", event => { event.preventDefault(); pageNumber = 1; void loadVouchers(page); });
                 page.querySelector("[data-voucher-reset]").addEventListener("click", () => { page.querySelector("[data-voucher-filter]").reset(); pageNumber = 1; void loadVouchers(page); });

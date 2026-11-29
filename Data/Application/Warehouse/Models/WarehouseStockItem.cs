@@ -18,4 +18,5 @@ public sealed record WarehouseStockItem(
     bool IsRegularSalesPlan,
     decimal Quantity,
     decimal MinimumQuantity,
-    bool IsLowStock);
+    bool IsLowStock,
+    int MaxPurchaseQuantity);

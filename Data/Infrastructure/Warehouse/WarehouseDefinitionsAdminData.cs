@@ -20,7 +20,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         "warehouses" => await GetWarehousesAsync(cancellationToken),
         "voucher-types" => Success(await db.VoucherTypes.AsNoTracking().OrderBy(x => x.Name)
             .Select(x => new
-                { x.Id, x.Name, x.Direction, x.AffectsStock, x.IsReturn, x.IsSystemSalesDispatch, x.IsActive })
+                { x.Id, x.Name, x.Direction, x.AffectsStock, x.IsSystemSalesDispatch, x.IsActive })
             .ToListAsync(cancellationToken)),
         "references" => await GetReferencesAsync(cancellationToken),
         "unit-groups" => Success(await db.WarehouseUnits.AsNoTracking().Where(x => x.IdParent == null)
@@ -953,22 +953,20 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (id.HasValue && entity is null) return Missing();
 
                 if (id.HasValue && await db.Vouchers.AnyAsync(x => x.IdVoucherType == id)
-                                && (entity.Direction != input.Direction || entity.AffectsStock != input.AffectsStock ||
-                                    entity.IsReturn != input.IsReturn))
+                                && (entity.Direction != input.Direction || entity.AffectsStock != input.AffectsStock))
                     return Conflict(new
                     {
                         detail =
-                            "جهت، اثر موجودی و نوع مرجوعی سندی که سابقه دارد قابل تغییر نیست؛ آن را غیرفعال و نوع تازه تعریف کنید."
+                            "جهت و اثر موجودی سندی که سابقه دارد قابل تغییر نیست؛ آن را غیرفعال و نوع تازه تعریف کنید."
                     });
 
-                if (entity.IsSystemSalesDispatch && (input.Direction != "I" || !input.AffectsStock || input.IsReturn))
+                if (entity.IsSystemSalesDispatch && (input.Direction != "I" || !input.AffectsStock))
                     return Conflict(new
-                        { detail = "حوالهٔ سیستمی فروش باید خروجی و مؤثر بر موجودی باشد و نمی‌تواند مرجوعی باشد." });
+                        { detail = "حوالهٔ سیستمی فروش باید خروجی و مؤثر بر موجودی باشد." });
 
                 entity.Name = input.Name.Trim();
                 entity.Direction = input.Direction;
                 entity.AffectsStock = input.AffectsStock;
-                entity.IsReturn = input.IsReturn;
                 entity.IsActive = input.IsActive;
                 entity.UpdatedAtUtc = DateTime.UtcNow;
 
@@ -1780,7 +1778,6 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         string Name,
         string Direction,
         bool AffectsStock,
-        bool IsReturn,
         bool IsActive);
 
     private sealed record PartyInput(

@@ -56,29 +56,41 @@
         if (mode === "audit") query.set("audit", "true");
         if (mode === "summary") query.set("summary", "true");
         page.querySelector("[data-movement-rows]").replaceChildren();
+        const info = page.querySelector("[data-movement-info]"); if (info) info.textContent = "";
         status(page, "در حال دریافت اطلاعات…");
         try {
             const result = await get(`${page.dataset.api}?${query}`);
             if (requests.get(page) !== serial) return;
             const rows = result.items || [];
             if (mode === "audit") renderAudit(page, rows); else if (mode === "summary") renderSummary(page, rows); else render(page, rows);
-            status(page, rows.length ? (mode === "summary" ? `${number.format(result.total)} ردیف در گزارش` : "") : mode === "audit" ? "تغییری برای این فیلتر ثبت نشده است." : "گردشی برای این فیلتر پیدا نشد.");
+            status(page, rows.length ? "" : mode === "audit" ? "تغییری برای این فیلتر ثبت نشده است." : "گردشی برای این فیلتر پیدا نشد.");
+            if (info) {
+                const total = Number(result.total) || 0, pageSize = Number(result.pageSize) || 50;
+                const first = total ? (current - 1) * pageSize + 1 : 0, last = Math.min(current * pageSize, total);
+                info.textContent = `نمایش ${number.format(first)} تا ${number.format(last)} از ${number.format(total)} ردیف`;
+            }
             const hasNext = result.hasNext === true;
             const totalPages = Number.isFinite(result.total) ? Math.ceil(result.total / (result.pageSize || 50)) : current + (hasNext ? 1 : 0);
             ui.renderNumberedPagination(page.querySelector("[data-movement-pagination]"), current, totalPages,
                 target => { page.dataset.page = String(target); void load(page); }, "صفحه‌بندی گردش انبار");
-        } catch (error) { if (requests.get(page) === serial) status(page, error.message || "دریافت گردش‌ها ناموفق بود.", true); }
+        } catch (error) { if (requests.get(page) === serial) { if (info) info.textContent = ""; status(page, error.message || "دریافت گردش‌ها ناموفق بود.", true); } }
     }
     async function initialize(root) {
         const page = root.querySelector?.("[data-admin-movements]"); if (!page || initialized.has(page)) return; initialized.add(page);
         try {
-            const warehouses = await get("/api/admin/warehouse/warehouses"), select = page.querySelector("[name=warehouseId]");
+            const [warehouses, plans] = await Promise.all([
+                get("/api/admin/warehouse/warehouses"),
+                get("/api/admin/warehouse/stock/plans")
+            ]);
+            const select = page.querySelector("[name=warehouseId]");
             for (const warehouse of warehouses) { const option = el("option", `${warehouse.companyName} / ${warehouse.name} (${warehouse.code})`); option.value = warehouse.id; select.append(option); }
+            const salesPlan = page.querySelector("[name=salesPlan]");
+            for (const plan of plans) { const option = el("option", `${plan.name} (${plan.id})`); option.value = plan.id; salesPlan.append(option); }
+            salesPlan.dispatchEvent(new Event("change", { bubbles: true }));
             if (!["stock", "summary", "audit"].includes(page.dataset.mode)) page.dataset.mode = "stock";
             page.dataset.page = "1";
-            page.querySelector("[name=productId]").disabled = page.dataset.mode === "audit";
-            const salesPlan = page.querySelector("[name=salesPlan]");
-            if (salesPlan) salesPlan.disabled = page.dataset.mode === "audit";
+            page.querySelector("[name=productId]").disabled = false;
+            if (salesPlan) salesPlan.disabled = false;
             page.querySelector("[data-movement-head]").innerHTML = page.dataset.mode === "audit"
                 ? "<tr><th>زمان</th><th>شمارهٔ سند</th><th>عملیات</th><th>انبار</th><th>کاربر سیستم</th><th>دلیل</th><th>جزئیات</th></tr>"
                 : page.dataset.mode === "summary"

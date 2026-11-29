@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
-for (const [feature, expected] of [['dispatches', 'حواله دستی'], ['returns', 'بازگشت کالا']]) test(`${feature} selects manual types using their classification`, {skip: !existsSync(chromium.executablePath())}, async t => {
+for (const [feature, expected] of [['dispatches', 'حواله دستی']]) test(`${feature} selects manual types by direction`, {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -20,7 +20,7 @@ for (const [feature, expected] of [['dispatches', 'حواله دستی'], ['retu
     const item = {id: 12, voucherNumber: 101, voucherDate: detail.voucherDate, voucherType: 'رسید', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true};
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, renderNumberedPagination() {}, notify(message) { if (message.includes('ناموفق')) throw Error(message); }, formatDateTime(value) {return value;}, async getJson(url, options) {
       if (options.method === 'PUT') { window.saved.push(JSON.parse(options.body)); return {message: 'ok'}; }
-      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'حواله دستی', direction: 'I', isSystemSalesDispatch: false}, {id: 9, name: 'حواله فروش', direction: 'I', isSystemSalesDispatch: true}, {id: 10, name: 'بازگشت کالا', direction: 'R', isReturn: true}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idStockOwner: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
+      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'حواله دستی', direction: 'I', isSystemSalesDispatch: false}, {id: 9, name: 'حواله فروش', direction: 'I', isSystemSalesDispatch: true}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idStockOwner: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
       if (url.endsWith('/12')) return detail;
       return {items: [item], total: 1, pageSize: 50};
     }};
@@ -28,6 +28,19 @@ for (const [feature, expected] of [['dispatches', 'حواله دستی'], ['retu
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-vouchers.js'});
   await page.evaluate(() => window.AdminVouchers.initialize(document));
   assert.deepEqual(await page.locator('[data-voucher-types] option').allTextContents(), ['انتخاب نوع سند', expected]);
+});
+
+test('warehouse action pages and return classification are removed', () => {
+  const catalog = readFileSync('Admin/Areas/Warehouse/Features/WarehouseAdminFeatureCatalog.cs', 'utf8');
+  const sidebar = readFileSync('Admin/Views/Shared/_AdminSidebar.cshtml', 'utf8');
+  const definitions = readFileSync('Admin/wwwroot/js/admin-definitions.js', 'utf8');
+  const vouchers = readFileSync('Data/Infrastructure/Warehouse/WarehouseVouchersAdminData.cs', 'utf8');
+  for (const feature of ['transfers', 'returns', 'stocktake', 'adjustments']) {
+    assert.doesNotMatch(catalog, new RegExp(`\\["${feature}"\\]`));
+    assert.doesNotMatch(sidebar, new RegExp(`asp-route-feature="${feature}"`));
+  }
+  assert.doesNotMatch(definitions, /isReturn|سند مرجوعی است/);
+  assert.doesNotMatch(vouchers, /IsReturn|سند مرجوعی/);
 });
 
 test('manual documents reject the sales dispatch type without changing the order dispatch path', () => {

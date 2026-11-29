@@ -7,4 +7,4 @@ public interface IWarehouseInventoryAdminService
     Task<IReadOnlyList<WarehouseSalesPlanOption>> ReadActiveSalesPlansAsync(CancellationToken cancellationToken);
 }
 
-public sealed record WarehouseSalesPlanOption(string? Id, string Name);
+public sealed record WarehouseSalesPlanOption(string? Id, string Name, bool IsRegular);

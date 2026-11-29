@@ -6,7 +6,6 @@ public sealed class VoucherType
     public string Name { get; set; } = string.Empty;
     public string Direction { get; set; } = "R";
     public bool AffectsStock { get; set; }
-    public bool IsReturn { get; set; }
     public bool IsSystemSalesDispatch { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedAtUtc { get; set; }

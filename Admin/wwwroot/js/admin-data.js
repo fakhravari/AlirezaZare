@@ -1033,38 +1033,89 @@
             const slides = await ui.getJson("/api/admin/store/media/sliders");
             const mobile = root.querySelector('[data-slider-items="mobile"]'), desktop = root.querySelector('[data-slider-items="desktop"]');
             mobile.replaceChildren(); desktop.replaceChildren();
-            const makeCard = slide => {
-                const form = document.createElement("form"); form.className = "admin-slider-card"; form.dataset.sliderEdit = slide.id;
-                const image = document.createElement("img"); image.className = "admin-slider-card__preview"; image.src = slide.imageUrl || ""; image.alt = slide.title || "پیش‌نمایش بنر"; image.loading = "lazy";
-                const details = document.createElement("div"); details.className = "admin-slider-card__details";
-                const titleLabel = document.createElement("label"); titleLabel.className = "form-label"; titleLabel.textContent = "عنوان بنر";
-                const title = document.createElement("input"); title.className = "form-control"; title.name = "title"; title.value = slide.title || ""; title.maxLength = 200; title.required = true; titleLabel.append(title);
-                const urlLabel = document.createElement("label"); urlLabel.className = "form-label"; urlLabel.textContent = "نشانی مقصد";
-                const url = document.createElement("input"); url.className = "form-control"; url.name = "url"; url.value = slide.url || ""; url.maxLength = 1000; url.dir = "ltr"; url.required = true; urlLabel.append(url);
-                const placements = document.createElement("div"); placements.className = "admin-slider-card__placements";
-                for (const [name, labelText] of [["showOnMobile", "نمایش در موبایل"], ["showOnDesktop", "نمایش در دسکتاپ"]]) {
-                    const label = document.createElement("label"); label.className = "form-check form-switch";
-                    const checkbox = document.createElement("input"); checkbox.className = "form-check-input"; checkbox.type = "checkbox"; checkbox.name = name; checkbox.value = "true"; checkbox.checked = Boolean(slide[name]); checkbox.setAttribute("role", "switch");
-                    const text = document.createElement("span"); text.className = "form-check-label"; text.textContent = labelText; label.append(checkbox, text); placements.append(label);
-                }
-                const path = document.createElement("code"); path.className = "admin-media-path"; path.dir = "ltr"; path.textContent = slide.imagePath || "";
-                const actions = document.createElement("div"); actions.className = "admin-media-actions";
-                const save = document.createElement("button"); save.type = "submit"; save.className = "btn btn-primary btn-sm"; save.textContent = "ذخیره تغییرات";
-                const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn btn-danger btn-sm"; remove.dataset.sliderDelete = ""; remove.dataset.adminConfirm = `بنر «${slide.title || "بدون عنوان"}» حذف شود؟`; remove.textContent = "حذف بنر";
-                actions.append(save, remove); details.append(titleLabel, urlLabel, placements, path, actions); form.append(image, details); return form;
+            const makeRow = (slide, device) => {
+                const row = document.createElement("tr");
+                const imageCell = document.createElement("td"), image = document.createElement("img"); image.width = 120; image.height = 60; image.style.objectFit = "contain"; image.src = slide.imageUrl || ""; image.alt = slide.title || "پیش‌نمایش بنر"; image.loading = "lazy"; imageCell.append(image);
+                const title = document.createElement("td"); title.textContent = slide.title || "—";
+                const url = document.createElement("td"); url.dir = "ltr"; url.textContent = slide.url || "—";
+                const state = document.createElement("td"), toggle = document.createElement("button"); toggle.type = "button"; toggle.className = `btn btn-sm ${slide.isActive ? "btn-success" : "btn-default"}`; toggle.dataset.sliderStatus = String(slide.id); toggle.dataset.adminConfirm = `بنر «${slide.title}» ${slide.isActive ? "غیرفعال" : "فعال"} شود؟`; toggle.textContent = slide.isActive ? "فعال" : "غیرفعال"; state.append(toggle);
+                const actions = document.createElement("td"), edit = document.createElement("button"); edit.type = "button"; edit.className = "btn btn-default btn-sm"; edit.dataset.sliderEdit = String(slide.id); edit.dataset.sliderDevice = device; edit.textContent = "ویرایش";
+                actions.append(edit); row.append(imageCell, title, url, state, actions); return row;
             };
             for (const slide of slides) {
-                if (slide.showOnMobile) mobile.append(makeCard(slide));
-                if (slide.showOnDesktop) desktop.append(makeCard(slide));
+                if (slide.showOnMobile) mobile.append(makeRow(slide, "mobile"));
+                if (slide.showOnDesktop) desktop.append(makeRow(slide, "desktop"));
             }
             for (const key of ["mobile", "desktop"]) {
-                const count = root.querySelector(`[data-slider-items="${key}"]`).querySelectorAll("[data-slider-edit]").length;
+                const count = root.querySelector(`[data-slider-items="${key}"]`).querySelectorAll("tr").length;
                 const countLabel = root.querySelector(`[data-slider-count="${key}"]`); countLabel.textContent = `${ui.formatNumber(count)} بنر`;
-                if (!count) { const empty = document.createElement("p"); empty.className = "admin-slider-empty"; empty.textContent = `هنوز بنری برای ${key === "mobile" ? "موبایل" : "دسکتاپ"} ثبت نشده است.`; root.querySelector(`[data-slider-items="${key}"]`).append(empty); }
+                root.querySelector(`[data-slider-empty="${key}"]`).hidden = count > 0;
             }
-            status.textContent = `${ui.formatNumber(slides.length)} اسلاید ثبت‌شده · شمارش هر دستگاه جداگانه نمایش داده می‌شود.`;
+            status.textContent = `${ui.formatNumber(slides.length)} بنر، شامل فعال و غیرفعال`;
         } catch (error) { status.textContent = error.message || "دریافت اسلایدها ناموفق بود."; }
     }
+
+    function openSliderEditor(root, device, slide = null) {
+        const form = document.querySelector("[data-slider-form]");
+        form.reset(); form.elements.id.value = slide?.id || ""; form.elements.device.value = device;
+        form.elements.title.value = slide?.title || ""; form.elements.url.value = slide?.url || "";
+        form.elements.isActive.value = String(slide?.isActive ?? true);
+        form.querySelector("[data-slider-active]").checked = slide?.isActive ?? true;
+        form.querySelector("[data-slider-active-field]").hidden = !slide;
+        form.querySelector("[data-slider-file-field]").hidden = Boolean(slide);
+        form.elements.file.required = !slide;
+        form.querySelector("#slider-editor-title").textContent = slide ? "ویرایش بنر" : `ثبت بنر ${device === "mobile" ? "موبایل" : "دسکتاپ"}`;
+        form.querySelector("[data-media-upload-result]").textContent = "";
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("slider-editor-modal")).show();
+    }
+
+    document.addEventListener("click", async event => {
+        const add = event.target.closest("[data-slider-add]");
+        if (add) { openSliderEditor(add.closest("[data-media-library]"), add.dataset.sliderAdd); return; }
+        const edit = event.target.closest("[data-slider-edit]");
+        const active = event.target.closest("[data-slider-status]");
+        if (active) {
+            const root = active.closest("[data-media-library]");
+            try {
+                const slides = await ui.getJson("/api/admin/store/media/sliders"), slide = slides.find(item => String(item.id) === active.dataset.sliderStatus);
+                if (!slide) throw new Error("بنر پیدا نشد.");
+                const body = new FormData(root.querySelector("[data-media-library-token]"));
+                body.set("title", slide.title); body.set("url", slide.url); body.set("showOnMobile", String(slide.showOnMobile));
+                body.set("showOnDesktop", String(slide.showOnDesktop)); body.set("isActive", String(!slide.isActive));
+                await ui.getJson(`/api/admin/store/media/sliders/${encodeURIComponent(slide.id)}`, { method: "POST", body });
+                await loadSliders(root);
+            } catch (error) { ui.notify(error.message || "تغییر وضعیت ناموفق بود.", "danger"); await loadSliders(root); }
+            return;
+        }
+        if (!edit) return;
+        try {
+            const slides = await ui.getJson("/api/admin/store/media/sliders");
+            const slide = slides.find(item => String(item.id) === edit.dataset.sliderEdit);
+            if (slide) openSliderEditor(edit.closest("[data-media-library]"), edit.dataset.sliderDevice, slide);
+        } catch (error) { ui.notify(error.message || "دریافت اطلاعات بنر ناموفق بود.", "danger"); }
+    });
+
+    document.addEventListener("submit", async event => {
+        const form = event.target.closest("[data-slider-form]");
+        if (!form) return;
+        event.preventDefault();
+        if (!form.reportValidity() || form.dataset.saving === "true") return;
+        const root = document.querySelector('[data-media-library-kind="slider"]'), token = root.querySelector('[data-media-library-token] [name="__RequestVerificationToken"]').value;
+        const save = form.querySelector('[type="submit"]'), result = form.querySelector("[data-media-upload-result]"), id = form.elements.id.value;
+        const device = form.elements.device.value;
+        form.elements.showOnMobile.value = String(device === "mobile"); form.elements.showOnDesktop.value = String(device === "desktop");
+        form.elements.isActive.value = String(form.querySelector("[data-slider-active]").checked);
+        const body = new FormData(form); body.set("__RequestVerificationToken", token);
+        save.disabled = true; form.dataset.saving = "true"; result.textContent = "در حال ذخیره…";
+        try {
+            const endpoint = id ? `/api/admin/store/media/sliders/${encodeURIComponent(id)}` : "/api/admin/store/media";
+            const response = await ui.getJson(endpoint, { method: "POST", body });
+            ui.notify(response.message || "بنر ذخیره شد.", "success");
+            bootstrap.Modal.getInstance(document.getElementById("slider-editor-modal"))?.hide();
+            await loadSliders(root);
+        } catch (error) { result.textContent = error.message || "ذخیرهٔ بنر ناموفق بود."; ui.notify(result.textContent, "danger"); }
+        finally { form.dataset.saving = "false"; save.disabled = false; }
+    });
 
     document.addEventListener("submit", async event => {
         const form = event.target.closest("[data-slider-edit]");
@@ -1551,10 +1602,11 @@
         const api = new URL(page.dataset.adminApi, window.location.origin);
         api.searchParams.set("page", String(pageNumber));
         api.searchParams.set("pageSize", String(pageSize));
-        for (const key of ["warehouseId", "salesPlanKey", "search", "lowStockOnly"]) {
+        for (const key of ["warehouseId", "salesPlanKey", "lowStockOnly"]) {
             const value = queryValue(form, key);
             if (value) api.searchParams.set(key, String(value));
         }
+        for (const productId of new FormData(form).getAll("productId")) if (productId) api.searchParams.append("productId", String(productId));
         const controller = beginRequest(page);
         status(page, "در حال خواندن موجودی از دیتابیس…");
         try {
@@ -1581,13 +1633,18 @@
                 plans.forEach(plan => options.push(new Option(plan.name, plan.id)));
                 planSelect.replaceChildren(...options);
                 if (plans.some(plan => String(plan.id) === selected)) planSelect.value = selected;
+                else planSelect.value = plans.find(plan => plan.isRegular)?.id || "";
                 planSelect.dataset.loaded = "true";
+                if (!selected && planSelect.value) {
+                    page.dataset.adminPageNumber = "1";
+                    return loadStock(page, 1, announce);
+                }
             }
             const rows = Array.isArray(result?.items) ? result.items : [];
             renderRows(page, rows, item => [
                 `${item.companyName} / ${item.warehouseName} (${item.warehouseCode})`, item.storeProductKey,
                 item.variantName ? `${item.productName} ـ ${item.variantName}` : item.productName,
-                item.salesPlanName, item.unitName, ui.formatNumber(item.quantity), ui.formatNumber(item.minimumQuantity),
+                item.salesPlanName, item.unitName, ui.formatNumber(item.quantity), ui.formatNumber(item.minimumQuantity), ui.formatNumber(item.maxPurchaseQuantity),
                 item.isLowStock ? "کمتر از حداقل" : "مناسب"
             ]);
             updateCount(page, 0, rows.length, false);

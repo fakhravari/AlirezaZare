@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
-test('document type editor saves return classification without a code', {skip: !existsSync(chromium.executablePath())}, async t => {
+test('document type editor omits return classification and code', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -20,12 +20,12 @@ test('document type editor saves return classification without a code', {skip: !
   await page.evaluate(() => window.AdminDefinitions.initialize(document));
   await page.locator('[data-definition-create]').click();
   assert.equal(await page.locator('[data-definition-form] [name=code]').count(), 0);
+  assert.equal(await page.locator('[data-definition-form] [name=isReturn]').count(), 0);
   await page.locator('[data-definition-form] [name=name]').fill('بازگشت کالا');
   await page.locator('[data-definition-form] [name=direction]').selectOption('R');
-  await page.locator('[data-definition-form] [name=isReturn]').check();
   await page.locator('[data-definition-form]').evaluate(form => form.requestSubmit());
   await page.waitForFunction(() => window.saved.length === 1);
   const saved = await page.evaluate(() => window.saved[0]);
-  assert.equal(saved.isReturn, true);
+  assert.equal('isReturn' in saved, false);
   assert.equal('code' in saved, false);
 });

@@ -18,7 +18,7 @@
     bool canStoreReports = Can("Store:Features:Index:reports");
     bool canOverview = Can("Admin:Home:Index") || Can("Store:Dashboard:Index") || Can("Warehouse:Dashboard:Index");
     bool canStore = User.IsInRole("system.full-access") || Can("Store:Dashboard:Index") || canCatalog || canStoreSales || canStorePeople || canStoreReports;
-    bool canWarehouseOperations = new[] { "order-confirmation", "receipts", "dispatches", "transfers", "returns", "stocktake", "adjustments" }.Any(id => Can($"Warehouse:Features:Index:{id}"));
+    bool canWarehouseOperations = new[] { "order-confirmation", "receipts", "dispatches" }.Any(id => Can($"Warehouse:Features:Index:{id}"));
     bool canWarehouseSettings = new[] { "references", "units", "product-units", "variant-names", "variants", "voucher-types", "sales-plan-mapping", "stock-owners" }.Any(id => Can($"Warehouse:Features:Index:{id}"));
     bool canWarehouseStructure = Can("Warehouse:Warehouses:Index") || Can("Warehouse:Features:Index:companies");
     bool canWarehouseReports = Can("Warehouse:Features:Index:movements") || Can("Warehouse:Stock:Index");
@@ -27,7 +27,7 @@
     bool salesOpen = inStore && (string.Equals(controller, "Orders", StringComparison.OrdinalIgnoreCase) || IsFeature("orders") || IsFeature("paid-orders-dispatch"));
     bool promotionsOpen = inStore && (IsFeature("promotions") || IsFeature("coupons"));
     bool storeReportsOpen = inStore && IsFeature("reports");
-    bool operationsOpen = inWarehouse && new[] { "order-confirmation", "receipts", "dispatches", "transfers", "returns", "stocktake", "adjustments" }.Contains(feature ?? "", StringComparer.OrdinalIgnoreCase);
+    bool operationsOpen = inWarehouse && new[] { "order-confirmation", "receipts", "dispatches" }.Contains(feature ?? "", StringComparer.OrdinalIgnoreCase);
     bool warehouseStructureOpen = inWarehouse && (string.Equals(controller, "Warehouses", StringComparison.OrdinalIgnoreCase) || IsFeature("companies"));
     bool systemDefinitionsOpen = inWarehouse && (warehouseStructureOpen || new[] { "references", "units", "product-units", "variant-names", "variants", "voucher-types", "sales-plan-mapping", "stock-owners" }.Contains(feature ?? "", StringComparer.OrdinalIgnoreCase));
     bool reportsOpen = inWarehouse && (IsFeature("movements") || string.Equals(controller, "Stock", StringComparison.OrdinalIgnoreCase));
@@ -297,7 +297,7 @@
                 <a class="menu-link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="paid-orders-dispatch" data-admin-nav>
                     <span class="menu-icon">
                         <i class="fa fa-truck-fast" aria-hidden="true"></i>
-                    </span><span class="menu-text">صدور حوالهٔ سفارش‌های پرداخت‌شده</span>
+                    </span><span class="menu-text">صدور حوالهٔ سفارش‌ها</span>
                 </a>
             </div>
         }
@@ -507,7 +507,7 @@
                 <a class="menu-link" asp-area="Warehouse" asp-controller="Features" asp-action="Index" asp-route-feature="order-confirmation" data-admin-nav>
                     <span class="menu-icon">
                         <i class="fa fa-clipboard-check" aria-hidden="true"></i>
-                    </span><span class="menu-text">صدور حوالهٔ سفارش‌های پرداخت‌شده</span>
+                    </span><span class="menu-text">صدور حوالهٔ سفارش‌ها</span>
                 </a>
             </div>
             <div class="menu-item @(IsFeature("receipts") ? "active" : "")" hidden="@(!Can("Warehouse:Features:Index:receipts"))">
@@ -522,34 +522,6 @@
                     <span class="menu-icon">
                         <i class="fa fa-file-export" aria-hidden="true"></i>
                     </span><span class="menu-text">حوالهٔ خروج کالا</span>
-                </a>
-            </div>
-            <div class="menu-item @(IsFeature("transfers") ? "active" : "")" hidden="@(!Can("Warehouse:Features:Index:transfers"))">
-                <a class="menu-link" asp-area="Warehouse" asp-controller="Features" asp-action="Index" asp-route-feature="transfers" data-admin-nav>
-                    <span class="menu-icon">
-                        <i class="fa fa-right-left" aria-hidden="true"></i>
-                    </span><span class="menu-text">انتقال بین انبارها</span>
-                </a>
-            </div>
-            <div class="menu-item @(IsFeature("returns") ? "active" : "")" hidden="@(!Can("Warehouse:Features:Index:returns"))">
-                <a class="menu-link" asp-area="Warehouse" asp-controller="Features" asp-action="Index" asp-route-feature="returns" data-admin-nav>
-                    <span class="menu-icon">
-                        <i class="fa fa-rotate-left" aria-hidden="true"></i>
-                    </span><span class="menu-text">مرجوعی کالا</span>
-                </a>
-            </div>
-            <div class="menu-item @(IsFeature("stocktake") ? "active" : "")" hidden="@(!Can("Warehouse:Features:Index:stocktake"))">
-                <a class="menu-link" asp-area="Warehouse" asp-controller="Features" asp-action="Index" asp-route-feature="stocktake" data-admin-nav>
-                    <span class="menu-icon">
-                        <i class="fa fa-clipboard-check" aria-hidden="true"></i>
-                    </span><span class="menu-text">انبارگردانی دستی</span>
-                </a>
-            </div>
-            <div class="menu-item @(IsFeature("adjustments") ? "active" : "")" hidden="@(!Can("Warehouse:Features:Index:adjustments"))">
-                <a class="menu-link" asp-area="Warehouse" asp-controller="Features" asp-action="Index" asp-route-feature="adjustments" data-admin-nav>
-                    <span class="menu-icon">
-                        <i class="fa fa-sliders" aria-hidden="true"></i>
-                    </span><span class="menu-text">اصلاح موجودی</span>
                 </a>
             </div>
 

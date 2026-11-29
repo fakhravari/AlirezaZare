@@ -59,6 +59,22 @@
                 ...(remoteProductUrl ? {
                     placeholder: "انتخاب کالا با نام یا کد",
                     allowClear: true,
+                    ...(checkboxFilter ? {
+                        closeOnSelect: false,
+                        templateResult: item => {
+                            if (!item.id) return item.text;
+                            const label = document.createElement("span");
+                            label.className = "admin-product-filter-option";
+                            const box = document.createElement("input");
+                            box.type = "checkbox";
+                            box.value = String(item.id);
+                            box.tabIndex = -1;
+                            box.setAttribute("aria-hidden", "true");
+                            box.checked = [...select.selectedOptions].some(option => option.value === String(item.id));
+                            label.append(box, document.createTextNode(item.text));
+                            return $(label);
+                        }
+                    } : {}),
                     ajax: {
                         url: remoteProductUrl,
                         delay: 250,
@@ -116,6 +132,29 @@
                 },
                 dropdownParent: modal ? $(modal) : $(document.body)
             });
+            if (modal) {
+                $(select).on("select2:open", () => requestAnimationFrame(() => {
+                    const instance = $(select).data("select2");
+                    const dropdown = instance?.dropdown?.$dropdown?.[0];
+                    const selection = instance?.$container?.find(".select2-selection")?.[0];
+                    const modalBody = modal.querySelector(".modal-body");
+                    if (!dropdown || !selection || !modalBody) return;
+                    const roomBelow = Math.floor(modalBody.getBoundingClientRect().bottom - selection.getBoundingClientRect().bottom - 8);
+                    if (roomBelow <= 0) return;
+                    dropdown.style.maxHeight = `${roomBelow}px`;
+                    const results = dropdown.querySelector(".select2-results__options");
+                    if (results) {
+                        const searchHeight = dropdown.querySelector(".select2-search--dropdown")?.getBoundingClientRect().height || 0;
+                        results.style.maxHeight = `${Math.max(32, roomBelow - searchHeight - 4)}px`;
+                    }
+                })).on("select2:close", () => {
+                    const dropdown = $(select).data("select2")?.dropdown?.$dropdown?.[0];
+                    if (!dropdown) return;
+                    dropdown.style.maxHeight = "";
+                    const results = dropdown.querySelector(".select2-results__options");
+                    if (results) results.style.maxHeight = "";
+                });
+            }
             if (checkboxFilter) $(select).on("select2:select select2:unselect", () => {
                 const selected = new Set([...select.selectedOptions].map(option => option.value));
                 document.querySelectorAll(".select2-container--open .admin-product-filter-option input").forEach(box => {
@@ -156,4 +195,5 @@
         event.preventDefault();
         $(select).select2("open");
     }, true);
+    window.AdminSelects = Object.freeze({ initialize });
 })();

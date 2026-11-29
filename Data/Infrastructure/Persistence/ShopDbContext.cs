@@ -3372,6 +3372,9 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bit");
             entity.Property(e => e.ShowOnMobile)
                 .HasColumnType("bit");
+            entity.Property(e => e.IsActive)
+                .HasColumnType("bit")
+                .HasDefaultValue(true);
             entity.Property(e => e.Title)
                 .HasColumnType("nvarchar(200)")
                 .HasMaxLength(200);
@@ -4222,10 +4225,6 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bit")
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("((1))");
-            entity.Property(e => e.IsReturn)
-                .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((0))");
             entity.Property(e => e.IsSystemSalesDispatch)
                 .HasColumnType("bit")
                 .ValueGeneratedOnAdd()

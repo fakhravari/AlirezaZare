@@ -13,7 +13,8 @@ public interface IWarehouseReadService
         bool lowStockOnly,
         int page,
         int pageSize,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? productIds = null);
 
     Task<IReadOnlyList<WarehouseStockItem>> GetStockForWarehousesAsync(
         IReadOnlyCollection<long> warehouseIds,
@@ -22,5 +23,6 @@ public interface IWarehouseReadService
         bool lowStockOnly,
         int page,
         int pageSize,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? productIds = null);
 }

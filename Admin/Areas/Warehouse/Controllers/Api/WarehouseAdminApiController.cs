@@ -56,11 +56,12 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         [FromQuery] bool lowStockOnly = false,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
+        [FromQuery] long[]? productId = null,
         CancellationToken cancellationToken = default)
     {
         if (Request.Path.Value?.EndsWith("/stock/plans", StringComparison.OrdinalIgnoreCase) == true)
             return Ok((await inventoryAdmin.ReadActiveSalesPlansAsync(cancellationToken))
-                .Select(plan => new { id = plan.Id, name = plan.Name }));
+                .Select(plan => new { id = plan.Id, name = plan.Name, isRegular = plan.IsRegular }));
 
         if (!AdminListQuery.TryCreate(page, pageSize, search, out AdminPageRequest paging))
             return ValidationProblem(detail: "عبارت جست‌وجو یا صفحه‌بندی معتبر نیست.", statusCode: 400);
@@ -76,10 +77,10 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         {
             if (fullAccess || warehouseId.HasValue)
                 return await warehouseReadService.GetStockAsync(warehouseId, salesPlanKey, search, lowStockOnly,
-                    requestedPage, requestedSize, cancellationToken);
+                    requestedPage, requestedSize, cancellationToken, productId);
 
             return await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, search,
-                lowStockOnly, requestedPage, requestedSize, cancellationToken);
+                lowStockOnly, requestedPage, requestedSize, cancellationToken, productId);
         }
 
         IReadOnlyList<WarehouseStockItem> items = await ReadPage(paging.Page, paging.PageSize);

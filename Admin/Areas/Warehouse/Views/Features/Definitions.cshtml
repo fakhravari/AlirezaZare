@@ -1,5 +1,5 @@
 @model Shop.Admin.Models.FeaturePageViewModel
-<div class="admin-page" data-admin-definitions data-api="@ViewData["ApiUrl"]" data-definition-section="@Model.FeatureId" data-full-access="@(User.IsInRole("system.full-access") ? "true" : "false")" data-can-create="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Create") ? "true" : "false")" data-can-edit="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Save") ? "true" : "false")" data-can-deactivate="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Deactivate") ? "true" : "false")" data-can-delete="@(User.IsInRole("system.full-access") ? "true" : "false")">
+<div class="admin-page" data-admin-definitions data-api="@ViewData["ApiUrl"]" data-stock-owners-url="@Url.Action("Index", "Features", new { area = "Warehouse", feature = "stock-owners" })" data-definition-section="@Model.FeatureId" data-full-access="@(User.IsInRole("system.full-access") ? "true" : "false")" data-can-create="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Create") ? "true" : "false")" data-can-edit="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Save") ? "true" : "false")" data-can-deactivate="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Deactivate") ? "true" : "false")" data-can-delete="@(User.IsInRole("system.full-access") ? "true" : "false")">
     @await Html.PartialAsync("_AdminPageIntro", (Model.Title, Model.Description))
     @if (Model.FeatureId == "sales-plan-mapping")
     {
@@ -134,26 +134,29 @@
                             </select>
                         </div>
                     }
+                    @if (Model.FeatureId == "voucher-types")
+                    {
+                        <div class="admin-filter-bar d-flex flex-wrap align-items-center gap-3 mb-3" data-voucher-type-filters>
+                            <fieldset class="d-flex align-items-center flex-wrap gap-2 border-0 p-0 m-0">
+                                <legend class="small fw-semibold mb-0">جهت</legend>
+                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-direction-filter="R" checked/>رسید</label>
+                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-direction-filter="I" checked/>حواله</label>
+                            </fieldset>
+                            <fieldset class="d-flex align-items-center flex-wrap gap-2 border-0 p-0 m-0">
+                                <legend class="small fw-semibold mb-0">اثر بر موجودی</legend>
+                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-affects-filter="true" checked/>مؤثر</label>
+                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-affects-filter="false" checked/>بدون اثر</label>
+                            </fieldset>
+                        </div>
+                    }
                     <div class="admin-data-status small text-muted" data-definition-status role="status" aria-live="polite">در حال بارگذاری…</div>
                     @if (Model.FeatureId == "units")
                     {
                         <div class="border rounded p-3 mb-3">
-                            <h3 class="h6">مدیریت گروه واحدها</h3>
-                            <form class="row g-2 align-items-end" data-unit-group-form>
-                                <input type="hidden" name="id" value=""/>
-                                <div class="col-12 col-md-5">
-                                    <label class="form-label" for="unit-group-name">نام گروه</label><input id="unit-group-name" class="form-control" name="name" maxlength="100" required/>
-                                </div>
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label" for="unit-group-name-en">نام انگلیسی</label><input id="unit-group-name-en" class="form-control" name="nameEn" maxlength="100"/>
-                                </div>
-                                <div class="col-6 col-md-1">
-                                    <label class="form-label" for="unit-group-sort">ترتیب</label><input id="unit-group-sort" class="form-control" name="sortOrder" type="number" min="0" step="1" value="0" required/>
-                                </div>
-                                <div class="col-6 col-md-2 d-flex gap-2">
-                                    <button class="btn btn-outline-primary" type="submit">افزودن گروه</button><button class="btn btn-default" type="button" data-unit-group-cancel hidden>انصراف</button>
-                                </div>
-                            </form>
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <h3 class="h6 mb-0">مدیریت گروه واحدها</h3>
+                                <button class="btn btn-outline-primary btn-sm" type="button" data-unit-group-create>افزودن گروه</button>
+                            </div>
                             <p class="small text-muted mt-2 mb-0">واحدهای قبلی در گروه «سایر واحدها» قرار می‌گیرند؛ از فرم ویرایش واحد می‌توانید آن‌ها را به گروه مناسب منتقل کنید.</p>
                         </div>
                         <div class="admin-permission-tree overflow-auto border rounded" data-unit-tree aria-label="درخت گروه‌های واحد و واحدها"></div>
@@ -175,6 +178,29 @@
         }
     }
 </div>
+@if (Model.FeatureId == "units")
+{
+    <div class="modal fade" id="unit-group-modal" tabindex="-1" aria-labelledby="unit-group-modal-title" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" data-unit-group-form>
+                @Html.AntiForgeryToken()<input type="hidden" name="id" value=""/>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="unit-group-modal-title">افزودن گروه واحد</h2>
+                    <button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="unit-group-name">نام گروه</label><input id="unit-group-name" class="form-control mb-3" name="name" maxlength="100" required/>
+                    <label class="form-label" for="unit-group-name-en">نام انگلیسی</label><input id="unit-group-name-en" class="form-control mb-3" name="nameEn" maxlength="100"/>
+                    <label class="form-label" for="unit-group-sort">ترتیب</label><input id="unit-group-sort" class="form-control" name="sortOrder" type="number" min="0" step="1" value="0" required/>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button>
+                    <button class="btn btn-primary" type="submit">ذخیرهٔ گروه</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
 @if (Model.FeatureId == "variant-names")
 {
     <div class="modal fade" id="variant-name-modal" tabindex="-1" aria-labelledby="variant-name-modal-title" aria-hidden="true">

@@ -64,7 +64,7 @@ public sealed class StorePublicPageData(ShopDbContext dbContext) : IStorePublicP
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<HomeSliderData>> ReadHomeSlidersAsync(CancellationToken cancellationToken) =>
-        await dbContext.StoreSliders.AsNoTracking()
+        await dbContext.StoreSliders.AsNoTracking().Where(slider => slider.IsActive)
             .Where(slider => slider.ShowOnMobile || slider.ShowOnDesktop).OrderBy(slider => slider.Id)
             .Select(slider => new HomeSliderData(slider.ShowOnMobile, slider.ShowOnDesktop, slider.Url,
                 slider.ImagePath, slider.Title)).ToListAsync(cancellationToken);

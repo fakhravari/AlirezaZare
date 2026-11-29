@@ -14,7 +14,7 @@ public sealed class FeaturesController : Controller
         ViewData["AreaTitle"] = page.AreaTitle;
         ViewData["FeatureId"] = page.FeatureId;
 
-        if (new[] { "receipts", "dispatches", "transfers", "returns", "stocktake", "adjustments" }.Contains(
+        if (new[] { "receipts", "dispatches" }.Contains(
                 page.FeatureId, StringComparer.OrdinalIgnoreCase))
         {
             ViewData["ApiUrl"] = "/api/admin/warehouse/vouchers";
