@@ -293,9 +293,7 @@
             ];
             const dataLabel = shortLabels.find(([key]) => button.hasAttribute(`data-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`))?.[1];
             const caption = (alreadyStyled ? button.textContent : dataLabel || visibleText || accessibleLabel).replace(/\s+/gu, " ").trim() || "عملیات";
-            const iconOnly = button.dataset.adminIconOnly === "true"
-                || /ویرایش|حذف/u.test(caption)
-                || Boolean(icon && /\bfa-(?:pen|edit|trash|delete)/u.test(icon.className));
+            const iconOnly = button.dataset.adminIconOnly === "true";
             if (iconOnly) button.dataset.adminIconOnly = "true";
             if (alreadyStyled && icon && button.querySelector(":scope > span")?.textContent.trim() === caption) continue;
             const variant = button.classList.contains("btn-primary") ? "btn-primary"
@@ -327,10 +325,41 @@
         root.querySelectorAll?.("td").forEach(normalizeActionCell);
     }
 
+    const iconTooltips = [
+        [/\bfa-(?:pen|edit)\b/u, "ویرایش"], [/\bfa-(?:trash|delete)\b/u, "حذف"],
+        [/\bfa-key\b/u, "گذرواژه"], [/\bfa-eye-slash\b/u, "پنهان‌کردن"], [/\bfa-eye\b/u, "نمایش"],
+        [/\bfa-(?:rotate|refresh|arrows-rotate)\b/u, "بارگذاری دوباره"], [/\bfa-expand\b/u, "تمام‌صفحه"],
+        [/\bfa-compress\b/u, "خروج از تمام‌صفحه"], [/\bfa-plus\b/u, "افزودن"], [/\bfa-minus\b/u, "کم‌کردن"],
+        [/\bfa-search\b/u, "جستجو"], [/\bfa-copy\b/u, "کپی"], [/\bfa-download\b/u, "دریافت"],
+        [/\bfa-upload\b/u, "بارگذاری فایل"], [/\bfa-print\b/u, "چاپ"], [/\bfa-xmark\b/u, "بستن"]
+    ];
+
+    function normalizeIconTooltips(root) {
+        const controls = [];
+        if (root instanceof Element && root.matches("button, a")) controls.push(root);
+        root.querySelectorAll?.("button, a").forEach(control => controls.push(control));
+        for (const control of controls) {
+            const icon = control.matches(".btn-close") ? control : control.querySelector("i.fa, i.fas, i.far, svg, .btn-close");
+            if (!icon) continue;
+            const text = [...control.childNodes]
+                .filter(node => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.matches("i, svg, .btn-close, .visually-hidden")))
+                .map(node => node.textContent.trim()).filter(Boolean).join(" ").replace(/\s+/gu, " ").trim();
+            const label = control.getAttribute("aria-label") || control.title || text
+                || iconTooltips.find(([pattern]) => pattern.test(icon.className?.baseVal || icon.className || ""))?.[1];
+            if (!label) continue;
+            if (!control.title) control.title = label;
+            if (!control.hasAttribute("aria-label") && !text) control.setAttribute("aria-label", label);
+        }
+    }
+
     normalizeActionRows(document);
+    normalizeIconTooltips(document);
     new MutationObserver(records => {
-        for (const record of records) for (const node of record.addedNodes)
-            if (node instanceof Element) normalizeActionRows(node);
+        for (const record of records) for (const node of record.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            normalizeActionRows(node);
+            normalizeIconTooltips(node);
+        }
     }).observe(document.body, { childList: true, subtree: true });
 
     function ensureConfirmModal() {
