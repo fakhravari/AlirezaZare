@@ -52,7 +52,10 @@
     async function load(page) {
         const serial = (requests.get(page) || 0) + 1; requests.set(page, serial);
         const mode = page.dataset.mode;
-        const query = new URLSearchParams(new FormData(page.querySelector("[data-movement-filter]"))), current = Number(page.dataset.page || 1); query.set("page", current); query.set("pageSize", "50");
+        const query = new URLSearchParams();
+        for (const [key, value] of new FormData(page.querySelector("[data-movement-filter]")))
+            if (String(value).trim()) query.append(key, String(value));
+        const current = Number(page.dataset.page || 1); query.set("page", current); query.set("pageSize", "50");
         if (mode === "audit") query.set("audit", "true");
         if (mode === "summary") query.set("summary", "true");
         page.querySelector("[data-movement-rows]").replaceChildren();
