@@ -11,36 +11,42 @@
         const flagStatus = page.querySelector("[data-geo-upload-status]");
         const existingFlag = page.querySelector("[data-geo-existing-flag]");
         const modalInstance = window.bootstrap?.Modal?.getOrCreateInstance(modal);
-        let data = { countries: [], provinces: [], cities: [] }, kind = "countries", provinceCountryFilter = "", cityProvinceFilter = "", busy = true, available = false;
+        let data = { countries: [], provinces: [], cities: [] }, kind = "countries", provinceCountryFilter = "", cityProvinceFilter = "", busy = true, available = false, countryLengthHome = null;
         const tabs = [...page.querySelectorAll("[data-geo-tab]")], submit = form.querySelector('[type="submit"]'), retry = page.querySelector("[data-geo-retry]");
         submit.disabled = true;
         const request = (url, method = "GET", body) => ui.getJson(url, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { RequestVerificationToken: form.querySelector('[name="__RequestVerificationToken"]').value } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
-        const countrySearch = page.querySelector("[data-geo-country-search]"), provinceSearch = page.querySelector("[data-geo-province-search]");
-        const countryFilter = page.querySelector("[data-geo-filter-country]"), provinceFilter = page.querySelector("[data-geo-filter-province]");
+        const countryFilter = page.querySelector("[data-geo-filter-country]"), provinceFilter = page.querySelector("[data-geo-filter-province]"), centerFilter = page.querySelector("[data-geo-filter-center]");
         const normalize = value => value.toLocaleLowerCase().replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]+/g, " ").trim();
-        function filterOptions(select, input) {
-            const query = normalize(input.value);
-            for (const option of select.options) option.hidden = !!option.value && option.value !== select.value && !normalize(option.textContent).includes(query);
+        function validateProvinceCenter() {
+            const checkbox = form.elements.isProvinceCenter;
+            const provinceId = form.elements.provinceId.value;
+            const currentId = form.elements.id.value;
+            const duplicate = kind === "cities" && checkbox.checked && provinceId && data.cities.some(city =>
+                String(city.provinceId) === provinceId && String(city.id) !== currentId && city.isProvinceCenter === true);
+            checkbox.setCustomValidity(duplicate ? "برای این استان، شهر دیگری به‌عنوان مرکز ثبت شده است. ابتدا مرکز فعلی را بردارید." : "");
+            return !duplicate;
         }
         function provinces(selected = "") {
             const country = form.elements.countryId.value;
             form.elements.provinceId.replaceChildren(new Option("استان را انتخاب کنید", ""), ...data.provinces.filter(p => String(p.countryId) === country).map(p => new Option(p.nameFa, p.id)));
             form.elements.provinceId.value = String(selected || "");
             form.elements.provinceId.setCustomValidity("");
-            filterOptions(form.elements.provinceId, provinceSearch);
+            validateProvinceCenter();
         }
         function updateFilters() {
             page.querySelector("[data-geo-filter-country-container]").hidden = kind === "countries";
             page.querySelector("[data-geo-filter-province-container]").hidden = kind !== "cities";
+            page.querySelector("[data-geo-filter-center-container]").hidden = kind !== "cities";
             countryFilter.replaceChildren(new Option("همهٔ کشورها", ""), ...data.countries.map(country => new Option(country.nameFa, country.id)));
             countryFilter.value = provinceCountryFilter;
             if (countryFilter.value !== provinceCountryFilter) provinceCountryFilter = "";
             provinceFilter.replaceChildren(new Option("همهٔ استان‌ها", ""), ...data.provinces.filter(province => !provinceCountryFilter || String(province.countryId) === provinceCountryFilter).map(province => new Option(province.nameFa, province.id)));
             provinceFilter.value = cityProvinceFilter;
             if (provinceFilter.value !== cityProvinceFilter) cityProvinceFilter = "";
+            if (kind !== "cities") centerFilter.value = "";
         }
         function reset() {
-            form.reset(); form.elements.id.value = ""; countrySearch.value = ""; provinceSearch.value = "";
+            form.reset(); form.elements.id.value = "";
             [...form.elements].forEach(element => { if (typeof element.setCustomValidity === "function") element.setCustomValidity(""); });
             form.elements.countryId.replaceChildren(new Option("کشور را انتخاب کنید", ""), ...data.countries.map(c => new Option(c.nameFa, c.id)));
             if (kind !== "countries") {
@@ -55,7 +61,6 @@
             form.elements.countryId.disabled = !country; form.elements.countryId.required = country;
             form.elements.provinceId.disabled = !province; form.elements.provinceId.required = province;
             form.elements.code.disabled = country; form.elements.code.required = !country;
-            countrySearch.disabled = !country; provinceSearch.disabled = !province;
             page.querySelector("[data-geo-flag]").hidden = country;
             page.querySelectorAll("[data-geo-coordinates]").forEach(element => { element.hidden = !country; });
             page.querySelector("[data-geo-center]").hidden = !province;
@@ -65,17 +70,29 @@
             flagStatus.textContent = "";
             form.elements.latitude.disabled = form.elements.longitude.disabled = !country;
             form.elements.isProvinceCenter.disabled = !province;
-            filterOptions(form.elements.countryId, countrySearch);
         }
         function render() {
-            ui.destroyDataTable(page.querySelector("[data-admin-datatable]"));
-            page.querySelector("[data-admin-datatable]").dataset.adminPageLength = kind === "provinces" || kind === "cities"
+            const table = page.querySelector("[data-admin-datatable]");
+            const toolbar = page.querySelector("[data-geo-table-toolbar]");
+            const pageLengthSlot = page.querySelector("[data-geo-page-length]");
+            const movedLength = pageLengthSlot.querySelector(".dt-length");
+            if (movedLength && countryLengthHome?.isConnected) {
+                const homeRow = countryLengthHome.closest(".dt-layout-row");
+                if (homeRow) homeRow.hidden = false;
+                countryLengthHome.hidden = false;
+                countryLengthHome.append(movedLength);
+            }
+            countryLengthHome = null;
+            toolbar.classList.toggle("geo-table-toolbar--countries", kind === "countries");
+            ui.destroyDataTable(table);
+            table.classList.toggle("admin-geography-countries", kind === "countries");
+            table.dataset.adminPageLength = kind === "provinces" || kind === "cities"
                 ? String(Math.max(data[kind].length, 1))
                 : kind === "countries" ? "20" : "25";
             const columns = {
                 countries: [["شناسه", "id"], ["پرچم", "flagUrl"], ["نام فارسی", "nameFa"], ["نام انگلیسی", "nameEn"], ["کد کشور", "code"]],
                 provinces: [["شناسه", "id"], ["نام فارسی", "nameFa"], ["نام انگلیسی", "nameEn"], ["کشور", "parentName"], ["شناسه کشور", "countryId"], ["عرض جغرافیایی", "latitude"], ["طول جغرافیایی", "longitude"]],
-                cities: [["شناسه", "id"], ["نام فارسی", "nameFa"], ["نام انگلیسی", "nameEn"], ["کشور / استان", "parentName"], ["شناسه کشور", "countryId"], ["شناسه استان", "provinceId"], ["CountryName خام منبع", "sourceCountryName"], ["عرض جغرافیایی", "latitude"], ["طول جغرافیایی", "longitude"], ["مرکز استان", "isProvinceCenter"]]
+                cities: [["شناسه", "id"], ["نام فارسی", "nameFa"], ["نام انگلیسی", "nameEn"], ["کشور / استان", "parentName"], ["شناسه کشور", "countryId"], ["شناسه استان", "provinceId"], ["عرض جغرافیایی", "latitude"], ["طول جغرافیایی", "longitude"], ["مرکز استان", "isProvinceCenter"]]
             }[kind];
             const headings = page.querySelector("thead tr");
             headings.replaceChildren(...[...columns.map(column => column[0]), "عملیات"].map(title => {
@@ -83,7 +100,7 @@
             }));
             rows.replaceChildren(); const query = normalize(search.value);
             const display = (item, key) => key === "isProvinceCenter" ? (item[key] == null ? "—" : item[key] ? "بله" : "خیر") : (item[key] == null || item[key] === "" ? "—" : String(item[key]));
-            const items = data[kind].filter(x => (kind === "countries" || !provinceCountryFilter || String(x.countryId) === provinceCountryFilter) && (kind !== "cities" || !cityProvinceFilter || String(x.provinceId) === cityProvinceFilter) && columns.some(([, key]) => normalize(display(x, key)).includes(query)));
+            const items = data[kind].filter(x => (kind === "countries" || !provinceCountryFilter || String(x.countryId) === provinceCountryFilter) && (kind !== "cities" || !cityProvinceFilter || String(x.provinceId) === cityProvinceFilter) && (kind !== "cities" || !centerFilter.value || String(!!x.isProvinceCenter) === centerFilter.value) && columns.some(([, key]) => normalize(display(x, key)).includes(query)));
             for (const item of items) {
                 const tr = document.createElement("tr");
                 for (const [, key] of columns) {
@@ -127,23 +144,19 @@
                     window.setTimeout(() => form.elements.nameFa.focus(), 150);
                 });
                 del.addEventListener("click", async () => { if (busy || !available) return; busy = true; try { const result = await request(`${api}/${kind}/${item.id}`, "DELETE"); ui.notify(result.message, "success"); reset(); await refresh(); } catch (error) { await handleMutationError(error); } finally { busy = false; } });
-                if (kind === "countries") {
-                    const upload = document.createElement("button"); upload.type = "button"; upload.className = "btn btn-sm btn-default me-1"; upload.textContent = "بارگذاری پرچم"; upload.setAttribute("aria-label", `بارگذاری پرچم ${item.nameFa}`);
-                    const mediaForm = document.createElement("form"); mediaForm.className = "visually-hidden"; mediaForm.dataset.mediaUploadForm = ""; mediaForm.dataset.adminConfirm = `پرچم ${item.nameFa} بارگذاری شود؟`; mediaForm.enctype = "multipart/form-data";
-                    const token = document.createElement("input"); token.type = "hidden"; token.name = "__RequestVerificationToken"; token.value = form.querySelector('[name="__RequestVerificationToken"]').value;
-                    const mediaKind = document.createElement("input"); mediaKind.type = "hidden"; mediaKind.name = "kind"; mediaKind.value = "country";
-                    const countryCode = document.createElement("input"); countryCode.type = "hidden"; countryCode.name = "countryCode"; countryCode.value = item.code;
-                    const file = document.createElement("input"); file.type = "file"; file.name = "file"; file.accept = "image/jpeg,image/png,image/webp"; file.required = true;
-                    const submit = document.createElement("button"); submit.type = "submit";
-                    const result = document.createElement("span"); result.dataset.mediaUploadResult = ""; result.setAttribute("role", "status"); result.setAttribute("aria-live", "polite");
-                    mediaForm.append(token, mediaKind, countryCode, file, submit, result);
-                    upload.addEventListener("click", () => file.click());
-                    file.addEventListener("change", () => { if (file.files.length) mediaForm.requestSubmit(); });
-                    td.append(upload, mediaForm);
-                }
                 td.append(edit, del); tr.append(td); rows.append(tr);
             }
             ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
+            if (kind === "countries") {
+                const lengthControl = table.closest(".dt-container")?.querySelector(".dt-length");
+                if (lengthControl) {
+                    countryLengthHome = lengthControl.parentElement;
+                    pageLengthSlot.append(lengthControl);
+                    const homeRow = countryLengthHome.closest(".dt-layout-row");
+                    if (homeRow && [...homeRow.children].every(cell => cell === countryLengthHome || !cell.textContent.trim())) homeRow.hidden = true;
+                    if (countryLengthHome && !countryLengthHome.textContent.trim() && countryLengthHome.children.length === 0) countryLengthHome.hidden = true;
+                }
+            }
             status.textContent = `${new Intl.NumberFormat("fa-IR").format(items.length)} مورد`;
         }
         async function handleMutationError(error) {
@@ -160,24 +173,16 @@
             try { data = await request(api); available = true; updateFilters(); reset(); render(); submit.disabled = false; }
             catch (error) { rows.replaceChildren(); status.textContent = `دریافت فهرست ناموفق بود: ${error.message}`; retry.hidden = false; }
         }
-        document.addEventListener("admin:media-uploaded", event => {
-            if (event.detail?.kind !== "country") return;
-            const country = data.countries.find(item => item.code === event.detail.countryCode);
-            if (country) {
-                country.flagPath = event.detail.path;
-                void refresh();
-            }
-        });
         tabs.forEach((tab, index) => {
             tab.addEventListener("click", () => { if (busy || !available) return; kind = tab.dataset.geoTab; provinceCountryFilter = ""; cityProvinceFilter = ""; tabs.forEach(t => { const active = t === tab; t.classList.toggle("active", active); t.setAttribute("aria-selected", String(active)); t.tabIndex = active ? 0 : -1; }); page.querySelector("[data-geo-panel]").setAttribute("aria-labelledby", tab.id); search.value = ""; updateFilters(); reset(); render(); });
             tab.addEventListener("keydown", event => { let next; if (event.key === "ArrowRight") next = (index + tabs.length - 1) % tabs.length; else if (event.key === "ArrowLeft") next = (index + 1) % tabs.length; else if (event.key === "Home") next = 0; else if (event.key === "End") next = tabs.length - 1; else return; if (busy || !available) return; event.preventDefault(); tabs[next].focus(); tabs[next].click(); });
         });
-        countrySearch.addEventListener("input", () => filterOptions(form.elements.countryId, countrySearch));
-        provinceSearch.addEventListener("input", () => filterOptions(form.elements.provinceId, provinceSearch));
         countryFilter.addEventListener("change", () => { provinceCountryFilter = countryFilter.value; cityProvinceFilter = ""; updateFilters(); if (!busy && available) render(); });
         provinceFilter.addEventListener("change", () => { cityProvinceFilter = provinceFilter.value; if (!busy && available) render(); });
-        form.elements.countryId.addEventListener("change", () => { provinceSearch.value = ""; provinces(); filterOptions(form.elements.countryId, countrySearch); });
-        form.elements.provinceId.addEventListener("change", () => filterOptions(form.elements.provinceId, provinceSearch));
+        centerFilter.addEventListener("change", () => { if (!busy && available) render(); });
+        form.elements.countryId.addEventListener("change", () => provinces());
+        form.elements.provinceId.addEventListener("change", validateProvinceCenter);
+        form.elements.isProvinceCenter.addEventListener("change", validateProvinceCenter);
         page.querySelector("[data-geo-create]").addEventListener("click", () => {
             if (busy || !available) return;
             reset();
@@ -186,7 +191,7 @@
             modalInstance?.show();
         });
         search.addEventListener("input", () => { if (!busy && available) render(); });
-        form.addEventListener("submit", async event => { event.preventDefault(); if (busy || !available || !form.reportValidity()) return; busy = true; const button = form.querySelector('[type="submit"]'); button.disabled = true;
+        form.addEventListener("submit", async event => { event.preventDefault(); if (busy || !available) return; validateProvinceCenter(); if (!form.reportValidity()) return; busy = true; const button = form.querySelector('[type="submit"]'); button.disabled = true;
             const id = form.elements.id.value, flagFile = kind === "countries" ? form.elements.flagFile.files[0] : null;
             if (flagFile && (flagFile.size === 0 || flagFile.size > 10_000_000)) {
                 flagStatus.textContent = "حجم تصویر باید بیشتر از صفر و حداکثر ۱۰ مگابایت باشد.";
@@ -220,7 +225,10 @@
                 reset();
                 await refresh();
             } catch (error) {
-                await handleMutationError(error);
+                if (error.message === "برای این استان، شهر دیگری به‌عنوان مرکز ثبت شده است. ابتدا مرکز فعلی را بردارید.") {
+                    form.elements.isProvinceCenter.setCustomValidity(error.message);
+                    form.elements.isProvinceCenter.reportValidity();
+                } else await handleMutationError(error);
             } finally {
                 busy = false;
                 button.disabled = !available;

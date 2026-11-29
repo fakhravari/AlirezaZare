@@ -61,6 +61,7 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
             GeographySaveResult.InvalidCountry => BadRequest(new { title = "کشور معتبر را انتخاب کنید." }),
             GeographySaveResult.InvalidProvince => BadRequest(new { title = "استان و کشور معتبر را انتخاب کنید." }),
             GeographySaveResult.IranCodeFixed => Conflict(new { title = "کد کشور ایران برای ثبت نشانی‌ها باید IR باقی بماند." }),
+            GeographySaveResult.ProvinceCenterExists => Conflict(new { title = "برای این استان، شهر دیگری به‌عنوان مرکز ثبت شده است. ابتدا مرکز فعلی را بردارید." }),
             _ => Conflict(new { title = "اطلاعات تکراری است یا وابستگی معتبر نیست." })
         };
     }

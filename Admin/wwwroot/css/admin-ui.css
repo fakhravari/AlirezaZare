@@ -189,6 +189,54 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     vertical-align: middle;
 }
 
+#content .admin-page[data-geography] table.admin-geography-countries thead th,
+#content .admin-page[data-geography] table.admin-geography-countries tbody td {
+    text-align: center;
+}
+
+#content .admin-page[data-geography] .geo-table-toolbar--countries {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    min-height: 3rem;
+    margin-block-end: .75rem;
+    padding: .5rem .75rem;
+    border: 1px solid #d8e0e7;
+    border-radius: .6rem;
+    background: #f7f9fa;
+}
+
+#content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-status] {
+    margin: 0;
+    color: #536674;
+    font-size: .85rem;
+}
+
+#content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length] .dt-length,
+#content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length] .dt-length label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+    white-space: nowrap;
+}
+
+#content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length] .dt-length select {
+    margin: 0;
+}
+
+#content .admin-page[data-geography] [data-geo-filter-country-container],
+#content .admin-page[data-geography] [data-geo-filter-province-container] {
+    flex: 0 0 13rem;
+    max-width: 100%;
+}
+
+#content .admin-page[data-geography] [data-geo-filter-country] {
+    width: 100%;
+}
+
 .dt-container table.dataTable thead th.admin-datatable-actions,
 .dt-container table.dataTable tbody td.admin-datatable-actions {
     width: 18rem;

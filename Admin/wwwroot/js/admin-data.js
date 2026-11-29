@@ -864,8 +864,8 @@
                 const toggle = document.createElement("button");
                 toggle.type = "button"; toggle.className = "btn btn-xs btn-default dropdown-toggle";
                 toggle.setAttribute("aria-haspopup", "menu"); toggle.setAttribute("aria-expanded", "false");
-                toggle.setAttribute("aria-label", "عملیات کالا"); toggle.title = "عملیات کالا"; toggle.dataset.adminIconOnly = "true";
-                toggle.innerHTML = '<i class="fa fa-ellipsis-vertical" aria-hidden="true"></i><span class="visually-hidden">عملیات کالا</span>';
+                toggle.setAttribute("aria-label", "سایر عملیات کالا"); toggle.title = "سایر عملیات کالا";
+                toggle.innerHTML = '<i class="fa fa-ellipsis-vertical" aria-hidden="true"></i><span>سایر عملیات کالا</span>';
                 productMenu = document.createElement("div"); productMenu.className = "dropdown-menu dropdown-menu-end admin-product-actions-menu";
                 productMenu.setAttribute("role", "menu");
                 productMenu.id = `product-actions-${item.id}`; toggle.setAttribute("aria-controls", productMenu.id);

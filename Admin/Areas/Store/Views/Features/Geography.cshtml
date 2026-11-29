@@ -25,12 +25,23 @@
                     <div data-geo-filter-province-container hidden>
                         <label class="form-label" for="geo-filter-province">استان</label><select class="form-select" id="geo-filter-province" data-geo-filter-province></select>
                     </div>
+                    <div data-geo-filter-center-container hidden>
+                        <label class="form-label" for="geo-filter-center">مرکز استان</label>
+                        <select class="form-select" id="geo-filter-center" data-geo-filter-center>
+                            <option value="">همهٔ شهرها</option>
+                            <option value="true">فقط شهرهای مرکز</option>
+                            <option value="false">به‌جز شهرهای مرکز</option>
+                        </select>
+                    </div>
                     <div class="flex-grow-1">
                         <label class="form-label" for="geo-search">جست‌وجو</label><input class="form-control" type="search" id="geo-search" data-geo-search/>
                     </div>
                     <button class="btn btn-primary" type="button" data-geo-create><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن</button>
                 </div>
-                <p role="status" aria-live="polite" data-geo-status></p>
+                <div class="geo-table-toolbar" data-geo-table-toolbar>
+                    <p role="status" aria-live="polite" data-geo-status></p>
+                    <div data-geo-page-length></div>
+                </div>
                 <button type="button" class="btn btn-default btn-sm mb-3" data-geo-retry hidden>تلاش دوباره برای دریافت فهرست</button>
                 <div class="table-responsive">
                     <table class="table table-striped table-hover" data-admin-datatable data-admin-table-search="false">
@@ -56,14 +67,10 @@
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6" data-geo-country hidden>
-                            <label class="form-label" for="geo-country-search">جست‌وجوی کشور</label>
-                            <input class="form-control mb-2" type="search" id="geo-country-search" data-geo-country-search autocomplete="off" aria-controls="geo-country"/>
                             <label class="form-label" for="geo-country">کشور</label>
                             <select class="form-select" id="geo-country" name="countryId"></select>
                         </div>
                         <div class="col-md-6" data-geo-province hidden>
-                            <label class="form-label" for="geo-province-search">جست‌وجوی استان</label>
-                            <input class="form-control mb-2" type="search" id="geo-province-search" data-geo-province-search autocomplete="off" aria-controls="geo-province"/>
                             <label class="form-label" for="geo-province">استان</label>
                             <select class="form-select" id="geo-province" name="provinceId"></select>
                         </div>

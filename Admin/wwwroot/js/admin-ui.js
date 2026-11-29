@@ -264,7 +264,8 @@
 
     function normalizeActionCell(cell) {
         if (!(cell instanceof HTMLTableCellElement) || !cell.closest("tr") || cell.closest("[data-mds-dtp], .mds-bs-dtp-container")) return;
-        const buttons = [...cell.querySelectorAll("button")].filter(button => !button.closest(".dropdown"));
+        const buttons = [...cell.querySelectorAll("button")].filter(button =>
+            !button.closest(".dropdown, form.visually-hidden, form[hidden], [data-media-upload-form]"));
         if (!buttons.length) return;
         cell.classList.add("admin-row-actions");
         let actionGroup = cell.querySelector(":scope > .admin-row-actions__inner");
@@ -283,7 +284,8 @@
             const visibleText = alreadyStyled ? button.textContent.trim() : [...button.childNodes]
                     .filter(node => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.matches("i, svg, .visually-hidden")))
                     .map(node => node.textContent.trim()).filter(Boolean).join(" ");
-            const accessibleLabel = (button.getAttribute("aria-label") || button.title || visibleText || "عملیات").replace(/\s+/gu, " ").trim();
+            const iconLabel = icon && iconTooltips.find(([pattern]) => pattern.test(icon.className?.baseVal || icon.className || ""))?.[1];
+            const accessibleLabel = (button.getAttribute("aria-label") || button.title || visibleText || iconLabel || "عملیات").replace(/\s+/gu, " ").trim();
             const shortLabels = [
                 ["adminRecord", "جزئیات"], ["productEdit", "ویرایش"], ["productUnpublish", "لغو انتشار"],
                 ["productBenefits", "مزیت‌ها"], ["productAccessories", "متعلقات"],
@@ -292,15 +294,13 @@
                 ["orderTracking", "رهگیری"]
             ];
             const dataLabel = shortLabels.find(([key]) => button.hasAttribute(`data-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`))?.[1];
-            const caption = (alreadyStyled ? button.textContent : dataLabel || visibleText || accessibleLabel).replace(/\s+/gu, " ").trim() || "عملیات";
-            const iconOnly = button.dataset.adminIconOnly === "true";
-            if (iconOnly) button.dataset.adminIconOnly = "true";
+            const caption = (alreadyStyled ? button.textContent : dataLabel || visibleText || iconLabel || accessibleLabel).replace(/\s+/gu, " ").trim() || "عملیات";
             if (alreadyStyled && icon && button.querySelector(":scope > span")?.textContent.trim() === caption) continue;
             const variant = button.classList.contains("btn-primary") ? "btn-primary"
                 : button.classList.contains("btn-success") || button.classList.contains("btn-outline-success") ? "btn-outline-success"
                     : button.classList.contains("btn-danger") || button.classList.contains("btn-outline-danger") ? "btn-outline-danger"
                         : button.classList.contains("btn-warning") ? "btn-warning" : "btn-default";
-            button.className = `btn admin-action-btn ${variant}${iconOnly ? " admin-action-btn-icon-only" : ""}`;
+            button.className = `btn admin-action-btn ${variant}`;
             button.title = accessibleLabel;
             button.setAttribute("aria-label", accessibleLabel);
 
@@ -313,7 +313,6 @@
             actionIcon.setAttribute("aria-hidden", "true");
             const captionNode = document.createElement("span");
             captionNode.textContent = caption;
-            if (iconOnly) captionNode.classList.add("visually-hidden");
             button.replaceChildren(actionIcon, captionNode);
             button.dataset.adminActionStyled = "true";
         }

@@ -16,6 +16,6 @@ public sealed record GeographyAdminData(IReadOnlyList<GeographyCountryData> Coun
     IReadOnlyList<GeographyPlaceData> Provinces, IReadOnlyList<GeographyPlaceData> Cities);
 public sealed record GeographyInputData(long? CountryId, long? ProvinceId, decimal? Latitude, decimal? Longitude,
     bool? IsProvinceCenter, bool UpdateDetails);
-public enum GeographySaveResult { Saved, NotFound, InvalidCountry, InvalidProvince, IranCodeFixed, Conflict }
+public enum GeographySaveResult { Saved, NotFound, InvalidCountry, InvalidProvince, IranCodeFixed, ProvinceCenterExists, Conflict }
 public sealed record GeographySaveDataResult(GeographySaveResult Result, long? Id);
 public enum GeographyDeleteResult { Deleted, NotFound, InvalidKind, InUse }

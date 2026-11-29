@@ -54,6 +54,8 @@ public sealed class StoreGeographyAdminData(ShopDbContext db) : IStoreGeographyA
                                 (province, country) => new { province.Id, province.IdCountry, CountryName = country.NameFa })
                             .SingleOrDefaultAsync(ct);
                         if (parent is null || parent.IdCountry != input.CountryId) return new(GeographySaveResult.InvalidProvince, id);
+                        if (input.IsProvinceCenter == true && await db.GeoCities.AnyAsync(x => x.IdProvince == parent.Id && x.IsProvinceCenter, ct))
+                            return new(GeographySaveResult.ProvinceCenterExists, id);
                         db.GeoCities.Add(new GeoCity { Id = await db.GeoCities.Select(x => (long?)x.Id).MaxAsync(ct) + 1 ?? 1,
                             IdCountry = parent.IdCountry, IdProvince = parent.Id, SourceCountryName = parent.CountryName,
                             NameFa = fa, NameEn = en, Latitude = input.Latitude, Longitude = input.Longitude,
@@ -93,6 +95,9 @@ public sealed class StoreGeographyAdminData(ShopDbContext db) : IStoreGeographyA
                 var parent = await db.GeoProvinces.Where(x => x.Id == input.ProvinceId)
                     .Select(x => new { x.Id, x.IdCountry }).SingleOrDefaultAsync(ct);
                 if (parent is null || parent.IdCountry != input.CountryId) return new(GeographySaveResult.InvalidProvince, id);
+                var willBeProvinceCenter = input.UpdateDetails ? input.IsProvinceCenter == true : city.IsProvinceCenter;
+                if (willBeProvinceCenter && await db.GeoCities.AnyAsync(x => x.IdProvince == parent.Id && x.IsProvinceCenter && x.Id != city.Id, ct))
+                    return new(GeographySaveResult.ProvinceCenterExists, id);
                 if (city.IdCountry != parent.IdCountry || city.IdProvince != parent.Id)
                 {
                     await db.AccountAddresses.Where(x => x.IdCity == city.Id)
