@@ -777,8 +777,19 @@
             return;
         }
         const externallyPaged = table.dataset.adminTableMode === "server";
+        const catalogProductsGrid = table.matches(".admin-catalog-products-table");
         const pageLength = Number(table.dataset.adminPageLength) || 25;
         const pageLengths = [...new Set([10, pageLength, 25, 50, 100])].sort((a, b) => a - b);
+        const supportsButtons = window.DataTable.ext?.feature?.some(feature => feature.cFeature === "B") === true;
+        const topStart = [];
+        if (supportsButtons) topStart.push({ buttons: [{
+            extend: "excelHtml5",
+            text: externallyPaged ? "Excel · صفحهٔ جاری" : "خروجی Excel",
+            className: "btn btn-default btn-sm",
+            title: document.title,
+            exportOptions: { columns: ":not(.admin-datatable-actions)", modifier: { page: "all" } }
+        }] });
+        if (!externallyPaged && rowCount > pageLength) topStart.push("pageLength");
         const hasActions = [...(table.tHead?.rows[0]?.cells || [])].some(cell => /عملیات|اقدام/u.test(cell.textContent || ""));
         const localizePaging = () => {
             const controls = table.closest(".dt-container")?.querySelectorAll(".dt-paging-button .page-link:not(.first):not(.previous):not(.next):not(.last)") || [];
@@ -788,13 +799,7 @@
         const instance = new window.DataTable(table, {
             language: persianTableLanguage,
             layout: {
-                topStart: { buttons: [{
-                    extend: "excelHtml5",
-                    text: externallyPaged ? "Excel · صفحهٔ جاری" : "خروجی Excel",
-                    className: "btn btn-default btn-sm",
-                    title: document.title,
-                    exportOptions: { columns: ":not(.admin-datatable-actions)", modifier: { page: "all" } }
-                }] },
+                topStart: topStart.length ? topStart : null,
                 topEnd: "search",
                 bottomStart: "info",
                 bottomEnd: "paging"
@@ -806,7 +811,9 @@
             searching: !externallyPaged && table.dataset.adminTableSearch !== "false",
             ordering: !externallyPaged,
             order: [],
-            autoWidth: false,
+            autoWidth: catalogProductsGrid,
+            scrollY: catalogProductsGrid ? "600px" : undefined,
+            scrollCollapse: false,
             deferRender: true,
             info: !externallyPaged,
             infoCallback: (settings, start, end, max, total) => `نمایش ${new Intl.NumberFormat("fa-IR").format(start)} تا ${new Intl.NumberFormat("fa-IR").format(end)} از ${new Intl.NumberFormat("fa-IR").format(total)} ردیف`,
@@ -817,6 +824,7 @@
                 className: "admin-datatable-actions"
             }] : []
         });
+        table.closest(".dt-container")?.querySelector(".dt-length select")?.setAttribute("data-native-select", "");
         instance.on("draw", localizePaging);
         dataTableInstances.set(table, instance);
         const controlRow = table.closest(".dt-container")?.querySelector(".dt-search")?.closest(".dt-layout-end")?.parentElement;

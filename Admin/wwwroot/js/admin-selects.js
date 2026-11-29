@@ -4,7 +4,7 @@
     const $ = window.jQuery;
     if (!$?.fn?.select2) return;
 
-    const selector = "select:not([data-native-select])";
+    const selector = "select:not([data-native-select]):not(.dt-input)";
     const longOptionLength = 36;
     const defaultMatcher = $.fn.select2.defaults.defaults.matcher;
 
