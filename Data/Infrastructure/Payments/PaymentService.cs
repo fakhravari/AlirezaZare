@@ -87,8 +87,11 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
                 .SingleAsync(ct);
             await db.StorePaymentAttempts.Where(x => x.Id == attemptId && x.StatusReference.Code == "initiated")
                 .ExecuteUpdateAsync(
-                    update => update.SetProperty(x => x.IdStatus, unavailableId)
-                        .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
+                    delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> update)
+                    {
+                        update.SetProperty(x => x.IdStatus, unavailableId)
+                        .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
+                    }, ct);
 
             return new("unavailable");
         }
@@ -103,9 +106,12 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
         int updated = await db.StorePaymentAttempts
             .Where(x => x.Id == attemptId && x.StatusReference.Code == "initiated")
             .ExecuteUpdateAsync(
-                update => update.SetProperty(x => x.IdStatus, awaitingId)
+                delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> update)
+                {
+                    update.SetProperty(x => x.IdStatus, awaitingId)
                     .SetProperty(x => x.GatewayReference, requested.GatewayReference)
-                    .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
+                    .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
+                }, ct);
 
         return updated == 1 ? new("redirect", redirect) : new("request-unknown");
     }
@@ -147,8 +153,11 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
             int failed = await db.StorePaymentAttempts
                 .Where(x => x.Id == attemptId && x.StatusReference.Code == "awaiting")
                 .ExecuteUpdateAsync(
-                    update => update.SetProperty(x => x.IdStatus, failedId)
-                        .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
+                    delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> update)
+                    {
+                        update.SetProperty(x => x.IdStatus, failedId)
+                        .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
+                    }, ct);
 
             return failed == 1 ? "failed" : "not-ready";
         }

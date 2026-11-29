@@ -20,14 +20,14 @@ public sealed class OrderTrackingApiController(IStorePublicPageData pageData) : 
         string orderNumber = (request.OrderNumber ?? string.Empty).Trim().Fa2En();
         string phone = NormalizePhone(request.Phone);
         if (orderNumber.Length is < 1 or > 29 ||
-            orderNumber.Any(character => !char.IsAsciiDigit(character)) ||
+            orderNumber.Any(delegate (char character) { return !char.IsAsciiDigit(character); }) ||
             !decimal.TryParse(orderNumber, NumberStyles.None, CultureInfo.InvariantCulture, out decimal orderId) ||
             phone.Length != 11 || !phone.StartsWith("09", StringComparison.Ordinal))
             return BadRequest(new
                 { code = "invalid-tracking-request", message = "شمارهٔ سفارش یا شمارهٔ همراه معتبر نیست." });
 
         var candidates = await pageData.FindOrderTrackingCandidatesAsync(orderId, ct);
-        var order = candidates.FirstOrDefault(x => NormalizePhone(x.Phone) == phone);
+        var order = candidates.FirstOrDefault(delegate (global::Shop.Data.Application.Store.Contracts.OrderTrackingData x) { return NormalizePhone(x.Phone) == phone; });
         if (order is null)
             return NotFound(new { code = "order-not-found", message = "سفارشی با این شماره و شمارهٔ همراه پیدا نشد." });
 

@@ -48,10 +48,13 @@ public sealed class StoreCategoryContentApiController(IStoreContentAdminData dat
             using JsonDocument doc = JsonDocument.Parse(json);
 
             return doc.RootElement.ValueKind == JsonValueKind.Array && doc.RootElement.GetArrayLength() <= 100 &&
-                   doc.RootElement.EnumerateArray().All(x => pairs
+                   doc.RootElement.EnumerateArray().All(delegate (global::System.Text.Json.JsonElement x)
+                   {
+                       return pairs
                        ? x.ValueKind == JsonValueKind.Array && x.GetArrayLength() == 2 &&
                          x.EnumerateArray().All(ValidText)
-                       : ValidText(x));
+                       : ValidText(x);
+                   });
         }
         catch (JsonException)
         {

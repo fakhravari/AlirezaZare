@@ -45,7 +45,7 @@ public sealed class StorePaidOrdersDispatchApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromBody] DispatchInput input, CancellationToken cancellationToken)
     {
-        if (input.OrderIds is null || input.OrderIds.Length is < 1 or > 200 || input.OrderIds.Any(id => id <= 0) ||
+        if (input.OrderIds is null || input.OrderIds.Length is < 1 or > 200 || input.OrderIds.Any(delegate (decimal id) { return id <= 0; }) ||
             input.OrderIds.Distinct().Count() != input.OrderIds.Length)
             return BadRequest(new { detail = "سفارش‌های انتخاب‌شده معتبر نیستند." });
         string actor = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "system";

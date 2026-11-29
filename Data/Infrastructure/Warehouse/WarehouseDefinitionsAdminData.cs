@@ -450,7 +450,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             await db.InventoryItems.Where(x => x.IdVariant == id).ToListAsync(cancellationToken);
         if (inventoryItems.Count > 0)
         {
-            var inventoryItemIds = inventoryItems.Select(x => x.Id).ToArray();
+            var inventoryItemIds = inventoryItems.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.Id; }).ToArray();
             var zeroBalances = await db.StockBalances
                 .Where(x => inventoryItemIds.Contains(x.IdInventoryItem) && x.Quantity == 0)
                 .ToListAsync(cancellationToken);
@@ -489,14 +489,14 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var links = await db.WarehouseStockOwners.Where(x => x.IdWarehouse == input.WarehouseId)
             .ToListAsync(cancellationToken);
-        var selected = links.SingleOrDefault(x => x.IdStockOwner == input.SalesPlanId);
+        var selected = links.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IdStockOwner == input.SalesPlanId; });
         if (selected is null)
         {
             selected = new WarehouseStockOwner { IdWarehouse = input.WarehouseId, IdStockOwner = input.SalesPlanId };
             db.WarehouseStockOwners.Add(selected);
         }
 
-        if (input.IsDefault || !links.Any(x => x.IsDefault))
+        if (input.IsDefault || !links.Any(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IsDefault; }))
         {
             foreach (var link in links) link.IsDefault = false;
             selected.IsDefault = true;
@@ -534,7 +534,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         var balances = await db.StockBalances
             .Where(x => x.IdWarehouse == warehouseId && x.IdSalesPlanReference == ownerId)
             .ToListAsync(cancellationToken);
-        if (balances.Any(x => x.Quantity != 0))
+        if (balances.Any(delegate (global::Shop.Data.Domain.Warehouse.Entities.StockBalance x) { return x.Quantity != 0; }))
             return Conflict(new { detail = "مالک دارای ماندهٔ غیرصفر است و اتصال آن قابل حذف نیست." });
 
         db.StockBalances.RemoveRange(balances);
@@ -558,7 +558,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 x => x.IdWarehouse == warehouseId && x.IdStockOwner == ownerId, cancellationToken);
         if (target is null) return Missing();
         await db.WarehouseStockOwners.Where(x => x.IdWarehouse == warehouseId && x.IsDefault)
-            .ExecuteUpdateAsync(update => update.SetProperty(x => x.IsDefault, false), cancellationToken);
+            .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner> update) { update.SetProperty(x => x.IsDefault, false); }, cancellationToken);
         await db.Entry(target).ReloadAsync(cancellationToken);
         target.IsDefault = true;
         await db.SaveChangesAsync(cancellationToken);
@@ -934,7 +934,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 var ownerLinks = await db.WarehouseStockOwners.Where(x => x.IdWarehouse == entity.Id)
                     .ToListAsync(cancellationToken);
                 foreach (var ownerLink in ownerLinks) ownerLink.IsDefault = false;
-                var selectedOwnerLink = ownerLinks.SingleOrDefault(x => x.IdStockOwner == input.OwnerSalesPlanId);
+                var selectedOwnerLink = ownerLinks.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IdStockOwner == input.OwnerSalesPlanId; });
                 if (selectedOwnerLink is null)
                 {
                     selectedOwnerLink = new WarehouseStockOwner
@@ -1154,7 +1154,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 {
                     await db.WarehouseProductUnits.Where(x =>
                             x.IdProduct == input.ProductId && x.IsBaseUnit && (!id.HasValue || x.Id != id))
-                        .ExecuteUpdateAsync(update => update.SetProperty(x => x.IsBaseUnit, false), cancellationToken);
+                        .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit> update) { update.SetProperty(x => x.IsBaseUnit, false); }, cancellationToken);
                     entity.ConversionFactor = 1m;
                 }
                 else
@@ -1256,7 +1256,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
                 if (makeDefault)
                     await db.ProductVariants.Where(x => x.IdProduct == productId && x.Id != (id ?? 0) && x.IsDefault)
-                        .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsDefault, false), cancellationToken);
+                        .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.ProductVariant> setters) { setters.SetProperty(x => x.IsDefault, false); }, cancellationToken);
                 entity.IdProduct = productId;
                 entity.IdVariantName = input.VariantNameId;
                 entity.IsDefault = makeDefault;
@@ -1300,8 +1300,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         if (attributes is null) return true;
         if (attributes.Count > 12) return false;
-        if (attributes.Any(x => x is null || x.AttributeId < 1 || x.ValueId < 1) ||
-            attributes.Select(x => x.AttributeId).Distinct().Count() != attributes.Count) return false;
+        if (attributes.Any(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseDefinitionsAdminData.VariantAttributeInput x) { return x is null || x.AttributeId < 1 || x.ValueId < 1; }) ||
+            attributes.Select(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseDefinitionsAdminData.VariantAttributeInput x) { return x.AttributeId; }).Distinct().Count() != attributes.Count) return false;
         var categoryId = await db.Products.Where(x => x.Id == productId).Select(x => x.IdCategory)
             .SingleAsync(cancellationToken);
         var categoryIds = new List<long>();

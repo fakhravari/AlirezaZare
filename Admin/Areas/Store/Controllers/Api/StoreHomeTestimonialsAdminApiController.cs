@@ -23,11 +23,23 @@ public sealed class StoreHomeTestimonialsAdminApiController(
     {
         var items = await data.ReadAsync(cancellationToken);
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(cancellationToken);
-        var result = items.Select(item => new
+        var result = items.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeTestimonialAdminRow item)
         {
-            item.Id, item.IdProduct, item.DisplayName, item.FeedbackText, item.Rating, item.CreatedAtUtc,
-            item.ProductName, item.ProductKey, item.IsActive, item.SortOrder, item.ImagePath,
-            ImageUrl = string.IsNullOrWhiteSpace(item.ImagePath) ? null : ContentCdn.ToUrl(item.ImagePath, cdnBaseUrl)
+            return new
+            {
+                item.Id,
+                item.IdProduct,
+                item.DisplayName,
+                item.FeedbackText,
+                item.Rating,
+                item.CreatedAtUtc,
+                item.ProductName,
+                item.ProductKey,
+                item.IsActive,
+                item.SortOrder,
+                item.ImagePath,
+                ImageUrl = string.IsNullOrWhiteSpace(item.ImagePath) ? null : ContentCdn.ToUrl(item.ImagePath, cdnBaseUrl)
+            };
         }).ToArray();
 
         return Ok(new { items = result });
@@ -37,8 +49,11 @@ public sealed class StoreHomeTestimonialsAdminApiController(
     [Authorize(Roles = "system.full-access")]
     public async Task<IActionResult> Products(CancellationToken cancellationToken)
     {
-        return Ok((await data.ReadProductsAsync(cancellationToken)).Select(x => new
-            { x.Id, Name = x.Name, x.ProductKey, x.IsStoreEnabled }));
+        return Ok((await data.ReadProductsAsync(cancellationToken)).Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeTestimonialProduct x)
+        {
+            return new
+            { x.Id, Name = x.Name, x.ProductKey, x.IsStoreEnabled };
+        }));
     }
 
     [HttpPost]

@@ -112,7 +112,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             return SaveCategoryFeaturesStatus.InvalidFeatures;
         var existing = await db.StoreCategoryCatalogFeatures.Where(x => x.IdCategory == categoryId)
             .ToListAsync(cancellationToken);
-        long[] removed = existing.Where(x => !ids.Contains(x.IdFeature)).Select(x => x.IdFeature).ToArray();
+        long[] removed = existing.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategoryCatalogFeature x) { return !ids.Contains(x.IdFeature); }).Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategoryCatalogFeature x) { return x.IdFeature; }).ToArray();
         var nodes = await db.StoreCategories.AsNoTracking().Select(x => new { x.Id, x.IdParentCategory })
             .ToListAsync(cancellationToken);
         var affected = new HashSet<long> { categoryId };
@@ -136,9 +136,9 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
                 .AnyAsync(row => row.product.IdCategory.HasValue && affected.Contains(row.product.IdCategory.Value) &&
                     removed.Contains(row.value.IdFeature), cancellationToken)))
             return SaveCategoryFeaturesStatus.InUse;
-        db.StoreCategoryCatalogFeatures.RemoveRange(existing.Where(x => !ids.Contains(x.IdFeature)));
-        db.StoreCategoryCatalogFeatures.AddRange(ids.Where(id => existing.All(x => x.IdFeature != id))
-            .Select(id => new StoreCategoryCatalogFeature { IdCategory = categoryId, IdFeature = id }));
+        db.StoreCategoryCatalogFeatures.RemoveRange(existing.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategoryCatalogFeature x) { return !ids.Contains(x.IdFeature); }));
+        db.StoreCategoryCatalogFeatures.AddRange(ids.Where(delegate (long id) { return existing.All(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategoryCatalogFeature x) { return x.IdFeature != id; }); })
+            .Select(delegate (long id) { return new StoreCategoryCatalogFeature { IdCategory = categoryId, IdFeature = id }; }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return SaveCategoryFeaturesStatus.Saved;
@@ -156,7 +156,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         if (chain is null) return SaveProductFeaturesStatus.InvalidHierarchy;
         var allowed = (await db.StoreCategoryCatalogFeatures.Where(x => chain.Contains(x.IdCategory))
             .Select(x => x.IdFeature).Distinct().ToListAsync(cancellationToken)).ToHashSet();
-        long[] valueIds = selections.Select(x => x.ValueId).Distinct().ToArray();
+        long[] valueIds = selections.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData x) { return x.ValueId; }).Distinct().ToArray();
         var valid = await db.StoreCatalogFeatures.AsNoTracking()
             .Where(value => valueIds.Contains(value.Id) && value.IdParent != null && value.IsActive)
             .Join(db.StoreCatalogFeatures.AsNoTracking(), value => value.IdParent, feature => (long?)feature.Id,
@@ -164,17 +164,22 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .Where(row => row.feature.IsActive && row.feature.Kind == StoreCatalogFeatureKinds.Display)
             .Select(row => new { row.value.Id, FeatureId = row.value.IdParent })
             .ToDictionaryAsync(row => row.Id, row => row.FeatureId!.Value, cancellationToken);
-        if (selections.Any(x => !allowed.Contains(x.FeatureId) ||
-            !valid.TryGetValue(x.ValueId, out long featureId) || featureId != x.FeatureId))
+        if (selections.Any(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData x)
+        {
+            return !allowed.Contains(x.FeatureId) ||
+            !valid.TryGetValue(x.ValueId, out long featureId) || featureId != x.FeatureId;
+        }))
             return SaveProductFeaturesStatus.InvalidSelections;
         var existing = await db.StoreProductCatalogFeatureValues.Where(x => x.IdProduct == productId)
             .ToListAsync(cancellationToken);
-        db.StoreProductCatalogFeatureValues.RemoveRange(existing.Where(x =>
-            !selections.Any(y => y.FeatureId == x.IdFeature && y.ValueId == x.IdFeatureValue)));
+        db.StoreProductCatalogFeatureValues.RemoveRange(existing.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductCatalogFeatureValue x) { return !selections.Any(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData y) { return y.FeatureId == x.IdFeature && y.ValueId == x.IdFeatureValue; }); }));
         db.StoreProductCatalogFeatureValues.AddRange(selections
-            .Where(x => existing.All(y => y.IdFeature != x.FeatureId || y.IdFeatureValue != x.ValueId))
-            .Select(x => new StoreProductCatalogFeatureValue
-                { IdProduct = productId, IdFeature = x.FeatureId, IdFeatureValue = x.ValueId }));
+            .Where(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData x) { return existing.All(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductCatalogFeatureValue y) { return y.IdFeature != x.FeatureId || y.IdFeatureValue != x.ValueId; }); })
+            .Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData x)
+            {
+                return new StoreProductCatalogFeatureValue
+                { IdProduct = productId, IdFeature = x.FeatureId, IdFeatureValue = x.ValueId };
+            }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return SaveProductFeaturesStatus.Saved;

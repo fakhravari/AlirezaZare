@@ -53,7 +53,7 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var images = await db.StoreProductAssets.Where(x => x.IdProduct == productId &&
             x.IdMediaType == ProductMediaTypes.Image).ToListAsync(ct);
-        var selected = images.SingleOrDefault(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
+        var selected = images.SingleOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase); });
         if (selected is null) return false;
         foreach (var image in images) image.IsDefault = false;
         selected.IsDefault = true;
@@ -85,8 +85,8 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
         var images = await db.StoreProductAssets.Where(x => x.IdProduct == productId &&
             x.IdMediaType == ProductMediaTypes.Image).ToListAsync(ct);
         if (ids.Count != images.Count || ids.Distinct().Count() != images.Count ||
-            images.Any(x => !ids.Contains(x.Id))) return false;
-        var byId = images.ToDictionary(x => x.Id);
+            images.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return !ids.Contains(x.Id); })) return false;
+        var byId = images.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.Id; });
         for (int i = 0; i < ids.Count; i++) byId[ids[i]].SortOrder = i + 1;
         await db.SaveChangesAsync(ct);
         return true;

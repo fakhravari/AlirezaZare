@@ -16,11 +16,17 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         ViewData["FeatureId"] = "home-collection";
         var result = await data.ReadAsync(cancellationToken);
         return View(new HomeCollectionModel(
-            result.Products.Select(x => new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Code, x.SortOrder,
-                x.IsStoreEnabled)).ToList(),
-            result.Tabs.Select(x => new HomeCollectionTab(x.Id, x.CategoryId, x.Name, x.SortOrder, x.IsActive,
-                x.CategoryActive, x.ProductCount)).ToList(),
-            result.Categories.Select(x => new HomeCollectionCategory(x.Id, x.Name, x.ProductCount)).ToList(),
+            result.Products.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionProductData x)
+            {
+                return new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Code, x.SortOrder,
+                x.IsStoreEnabled);
+            }).ToList(),
+            result.Tabs.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionTabData x)
+            {
+                return new HomeCollectionTab(x.Id, x.CategoryId, x.Name, x.SortOrder, x.IsActive,
+                x.CategoryActive, x.ProductCount);
+            }).ToList(),
+            result.Categories.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionCategoryData x) { return new HomeCollectionCategory(x.Id, x.Name, x.ProductCount); }).ToList(),
             result.TabsReady));
     }
 
@@ -42,7 +48,7 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         var result = await data.ReadCandidatesAsync(search, page, cancellationToken);
         return Json(new
         {
-            items = result.Items.Select(item => new { id = item.Id, name = item.Name, code = item.Code }),
+            items = result.Items.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionCandidateData item) { return new { id = item.Id, name = item.Name, code = item.Code }; }),
             more = result.More
         });
     }

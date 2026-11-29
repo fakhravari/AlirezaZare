@@ -54,12 +54,15 @@ public sealed class StoreMediaUploadApiController(
         foreach ((string kind, string folder) in LibraryFolders)
         {
             var entries = await ftp.GetListing($"/content/{folder}", FtpListOption.Recursive, cancellationToken);
-            foreach (var entry in entries.Where(item => item.Type == FtpObjectType.File &&
+            foreach (var entry in entries.Where(delegate (global::FluentFTP.FtpListItem item)
+            {
+                return item.Type == FtpObjectType.File &&
                                                         new[] { ".webp", ".jpg", ".jpeg", ".png", ".svg" }.Contains(
                                                             Path.GetExtension(item.Name),
                                                             StringComparer.OrdinalIgnoreCase) &&
                                                         !item.Name.EndsWith("-thumbnail.webp",
-                                                            StringComparison.OrdinalIgnoreCase)))
+                                                            StringComparison.OrdinalIgnoreCase);
+            }))
             {
                 string path = entry.FullName.TrimStart('/');
                 string thumbnailPath = entry.Name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
@@ -71,7 +74,7 @@ public sealed class StoreMediaUploadApiController(
             }
         }
 
-        return Ok(items.OrderByDescending(item => item.ModifiedUtc).ThenBy(item => item.Kind).ToArray());
+        return Ok(items.OrderByDescending(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMediaUploadApiController.MediaLibraryItem item) { return item.ModifiedUtc; }).ThenBy(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMediaUploadApiController.MediaLibraryItem item) { return item.Kind; }).ToArray());
     }
 
     [HttpPost("delete")]
@@ -119,7 +122,7 @@ public sealed class StoreMediaUploadApiController(
 
         string relative = path[prefix.Length..];
         string[] segments = relative.Split('/');
-        if (segments.Length is < 1 or > 2 || segments.Any(segment => segment.Length == 0) ||
+        if (segments.Length is < 1 or > 2 || segments.Any(delegate (string segment) { return segment.Length == 0; }) ||
             (segments.Length == 2 && (folder != "sliders" || segments[0] != "mobile")) ||
             !System.Text.RegularExpressions.Regex.IsMatch(segments[^1], "^[a-f0-9]{32}\\.webp$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return false;
@@ -208,7 +211,7 @@ public sealed class StoreMediaUploadApiController(
             if (video)
             {
                 var images = await productImages.ReadImagesAsync(productId.Value, cancellationToken);
-                if (!images.Any(item => item.IsDefault))
+                if (!images.Any(delegate (global::Shop.Data.Application.Store.Contracts.ProductImageData item) { return item.IsDefault; }))
                     return Conflict(new { title = "ابتدا تصویر اصلی کالا را ثبت کنید." });
             }
         }
@@ -367,10 +370,19 @@ public sealed class StoreMediaUploadApiController(
         var slides = await mediaData.ReadSlidersAsync(ct);
         string cdn = await mediaCdn.GetBaseUrlAsync(ct);
 
-        return Ok(slides.Select(x => new
+        return Ok(slides.Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreSliderData x)
         {
-            x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive,
-            imageUrl = ContentCdn.ToUrl(x.ImagePath, cdn)
+            return new
+            {
+                x.Id,
+                x.Title,
+                x.Url,
+                x.ImagePath,
+                x.ShowOnMobile,
+                x.ShowOnDesktop,
+                x.IsActive,
+                imageUrl = ContentCdn.ToUrl(x.ImagePath, cdn)
+            };
         }));
     }
 

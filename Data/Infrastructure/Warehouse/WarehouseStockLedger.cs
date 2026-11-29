@@ -69,12 +69,12 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
     private async Task ApplyDeltasAsync(Dictionary<StockKey, decimal> deltas, CancellationToken ct)
     {
         DateTime now = DateTime.UtcNow;
-        foreach (var key in deltas.Keys.OrderBy(x => x.WarehouseId).ThenBy(x => x.InventoryItemId).ThenBy(x => x.PlanId))
+        foreach (var key in deltas.Keys.OrderBy(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey x) { return x.WarehouseId; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey x) { return x.InventoryItemId; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey x) { return x.PlanId; }))
         {
             int locked = await db.StockBalances.Where(x =>
                     x.IdWarehouse == key.WarehouseId && x.IdInventoryItem == key.InventoryItemId &&
                     x.IdSalesPlanReference == key.PlanId)
-                .ExecuteUpdateAsync(update => update.SetProperty(x => x.UpdatedAtUtc, now), ct);
+                .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.StockBalance> update) { update.SetProperty(x => x.UpdatedAtUtc, now); }, ct);
             if (locked == 0)
             {
                 db.StockBalances.Add(new StockBalance
@@ -90,8 +90,8 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
             }
         }
 
-        foreach (var (key, delta) in deltas.OrderBy(x => x.Key.WarehouseId).ThenBy(x => x.Key.InventoryItemId)
-                     .ThenBy(x => x.Key.PlanId))
+        foreach (var (key, delta) in deltas.OrderBy(delegate (global::System.Collections.Generic.KeyValuePair<global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey, decimal> x) { return x.Key.WarehouseId; }).ThenBy(delegate (global::System.Collections.Generic.KeyValuePair<global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey, decimal> x) { return x.Key.InventoryItemId; })
+                     .ThenBy(delegate (global::System.Collections.Generic.KeyValuePair<global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey, decimal> x) { return x.Key.PlanId; }))
         {
             if (delta == 0) continue;
             int updated = await db.StockBalances.Where(x => x.IdWarehouse == key.WarehouseId &&
@@ -99,8 +99,11 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
                                                             x.IdSalesPlanReference == key.PlanId &&
                                                             x.Quantity + delta >= 0)
                 .ExecuteUpdateAsync(
-                    update => update.SetProperty(x => x.Quantity, x => x.Quantity + delta)
-                        .SetProperty(x => x.UpdatedAtUtc, now), ct);
+                    delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.StockBalance> update)
+                    {
+                        update.SetProperty(x => x.Quantity, x => x.Quantity + delta)
+                        .SetProperty(x => x.UpdatedAtUtc, now);
+                    }, ct);
             if (updated != 1) throw new InsufficientWarehouseStockException();
         }
     }

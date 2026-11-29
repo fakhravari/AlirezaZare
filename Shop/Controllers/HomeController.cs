@@ -37,9 +37,12 @@ public sealed class HomeController : PageController
         ViewData["HomeBrands"] = (await _catalog.ReadAsync(HttpContext.RequestAborted)).Brands;
         var reviewItems = await _pageData.ReadHomeTestimonialsAsync(HttpContext.RequestAborted);
         string cdnBaseUrl = await _mediaCdn.GetBaseUrlAsync(HttpContext.RequestAborted);
-        var reviews = reviewItems.Select(x => new HomeReviewCard(x.DisplayName, x.ProductName, x.FeedbackText,
+        var reviews = reviewItems.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeTestimonialData x)
+        {
+            return new HomeReviewCard(x.DisplayName, x.ProductName, x.FeedbackText,
             x.Rating, x.CreatedAtUtc,
-            string.IsNullOrWhiteSpace(x.ImagePath) ? null : ContentCdn.ToUrl(x.ImagePath, cdnBaseUrl))).ToArray();
+            string.IsNullOrWhiteSpace(x.ImagePath) ? null : ContentCdn.ToUrl(x.ImagePath, cdnBaseUrl));
+        }).ToArray();
         ViewData["HomeSliders"] = await _pageData.ReadHomeSlidersAsync(HttpContext.RequestAborted);
         ViewData["HomeReviews"] = reviews;
 

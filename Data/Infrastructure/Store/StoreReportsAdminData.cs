@@ -494,7 +494,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
 
     private static object[] DetailColumns(params (string Key, string Label)[] columns)
     {
-        return columns.Select(column => (object)new { key = column.Key, label = column.Label }).ToArray();
+        return columns.Select(delegate ((string Key, string Label) column) { return (object)new { key = column.Key, label = column.Label }; }).ToArray();
     }
 
     private IQueryable<StoreCustomerOrderReference> PaidOrders()

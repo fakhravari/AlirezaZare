@@ -16,10 +16,17 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
         if (defaults && (countryId.HasValue || provinceId.HasValue)) return BadRequest();
         var geography = await data.ReadAsync(countryId, provinceId, defaults, ct);
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(ct);
-        var countryItems = geography.Countries.Select(x => new
+        var countryItems = geography.Countries.Select(delegate (global::Shop.Data.Application.Store.Contracts.GeographyCountryData x)
         {
-            x.Id, x.NameFa, x.NameEn, x.Code, x.FlagPath,
-            FlagUrl = string.IsNullOrWhiteSpace(x.FlagPath) ? null : ContentCdn.ToUrl(x.FlagPath, cdnBaseUrl)
+            return new
+            {
+                x.Id,
+                x.NameFa,
+                x.NameEn,
+                x.Code,
+                x.FlagPath,
+                FlagUrl = string.IsNullOrWhiteSpace(x.FlagPath) ? null : ContentCdn.ToUrl(x.FlagPath, cdnBaseUrl)
+            };
         }).ToArray();
         return Ok(new { countries = countryItems, provinces = geography.Provinces, cities = geography.Cities });
     }

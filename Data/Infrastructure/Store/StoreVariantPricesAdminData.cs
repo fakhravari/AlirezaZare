@@ -153,9 +153,11 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
         var salesWarehouseIds = await db.Warehouses.Where(x => x.IsSalesWarehouse).Select(x => x.Id)
             .ToListAsync(cancellationToken);
-        db.WarehouseStockOwners.AddRange(salesWarehouseIds.Select(warehouseId =>
-            new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner
-                { IdWarehouse = warehouseId, IdStockOwner = plan.Id }));
+        db.WarehouseStockOwners.AddRange(salesWarehouseIds.Select(delegate (long warehouseId)
+        {
+            return new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner
+            { IdWarehouse = warehouseId, IdStockOwner = plan.Id };
+        }));
         await db.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
@@ -379,7 +381,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                 .FirstOrDefault(),
             IsEnabled = x.offer == null ? null : x.offer.IsEnabled
         }).ToListAsync(cancellationToken);
-        long[] variantIds = items.Select(x => x.VariantId).Distinct().ToArray();
+        long[] variantIds = items.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreVariantPricesAdminData.VariantPlanPriceRow x) { return x.VariantId; }).Distinct().ToArray();
         var attributes = await db.ProductVariantAttributeValues
             .AsNoTracking()
             .Join(
@@ -840,14 +842,19 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         if (!CanManage()) return Denied();
 
         if (productId < 1 || string.IsNullOrWhiteSpace(salesPlanId) || salesPlanId.Length > 128 || input is null ||
-            input.Count > 50 || input.Any(x => x is null)) return Invalid(new { title = "مشخصات معتبر نیستند." });
+            input.Count > 50 || input.Any(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x) { return x is null; })) return Invalid(new { title = "مشخصات معتبر نیستند." });
 
-        var specs = input.Select(x => new OfferSpecification
-            { Key = x.Key?.Trim() ?? "", Value = x.Value?.Trim() ?? "" }).ToList();
-        if (specs.Any(x =>
-                x.Key.Length is < 1 or > 80 || x.Value.Length is < 1 or > 240 || x.Key.Contains('|') ||
-                x.Key.Any(char.IsControl) || x.Value.Any(char.IsControl)) ||
-            specs.Select(x => x.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != specs.Count)
+        var specs = input.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
+        {
+            return new OfferSpecification
+            { Key = x.Key?.Trim() ?? "", Value = x.Value?.Trim() ?? "" };
+        }).ToList();
+        if (specs.Any(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
+        {
+            return x.Key.Length is < 1 or > 80 || x.Value.Length is < 1 or > 240 || x.Key.Contains('|') ||
+                x.Key.Any(char.IsControl) || x.Value.Any(char.IsControl);
+        }) ||
+            specs.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x) { return x.Key; }).Distinct(StringComparer.OrdinalIgnoreCase).Count() != specs.Count)
             return Invalid(new { title = "عنوان‌ها باید یکتا و مقدارها در محدودهٔ مجاز باشند." });
 
         await using var transaction =
@@ -858,9 +865,11 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         var oldRows = await db.StoreProductSalesPlanOfferSpecificationOverrides
             .Where(x => x.IdOffer == offer.OfferId).ToListAsync(cancellationToken);
         db.StoreProductSalesPlanOfferSpecificationOverrides.RemoveRange(oldRows);
-        db.StoreProductSalesPlanOfferSpecificationOverrides.AddRange(specs.Select(x =>
-            new Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferSpecificationOverride
-                { IdOffer = offer.OfferId, SpecificationKey = x.Key, Value = x.Value }));
+        db.StoreProductSalesPlanOfferSpecificationOverrides.AddRange(specs.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
+        {
+            return new Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferSpecificationOverride
+            { IdOffer = offer.OfferId, SpecificationKey = x.Key, Value = x.Value };
+        }));
         try
         {
             await db.SaveChangesAsync(cancellationToken);

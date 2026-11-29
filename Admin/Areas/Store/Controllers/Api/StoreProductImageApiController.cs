@@ -30,9 +30,12 @@ public sealed class StoreProductImageApiController(
         if (!await data.ProductExistsAsync(productId, cancellationToken)) return NotFound();
         var images = await data.ReadImagesAsync(productId, cancellationToken);
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(cancellationToken);
-        var items = images.Select(image => new ProductImageItem(image.Id, image.Path,
+        var items = images.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductImageData image)
+        {
+            return new ProductImageItem(image.Id, image.Path,
             ContentCdn.ToUrl(image.Path, cdnBaseUrl), ContentCdn.ToUrl(image.ThumbnailPath, cdnBaseUrl),
-            image.IsDefault, image.SortOrder)).ToArray();
+            image.IsDefault, image.SortOrder);
+        }).ToArray();
 
         return Ok(new { images = items });
     }
@@ -45,8 +48,8 @@ public sealed class StoreProductImageApiController(
         CancellationToken cancellationToken)
     {
         if (images is not { Count: > 0 and <= MaximumFiles } ||
-            images.Any(image => image.Length is <= 0 or > MaximumFileSize) ||
-            images.Sum(image => image.Length) > MaximumRequestSize)
+            images.Any(delegate (global::Microsoft.AspNetCore.Http.IFormFile image) { return image.Length is <= 0 or > MaximumFileSize; }) ||
+            images.Sum(delegate (global::Microsoft.AspNetCore.Http.IFormFile image) { return image.Length; }) > MaximumRequestSize)
             return BadRequest(new { title = "حداکثر ۱۰ تصویر و هرکدام حداکثر ۱۰ مگابایت انتخاب کنید." });
 
         string? productName = await data.ReadProductNameAsync(productId, cancellationToken);
@@ -83,8 +86,11 @@ public sealed class StoreProductImageApiController(
                 uploadedPaths.Add(remotePath);
             }
 
-            var uploads = preparedImages.Select(image => new ProductImageUploadData(image.MainPath,
-                GetVariantPath(image.MainPath, "card"), image.ThumbnailPath)).ToArray();
+            var uploads = preparedImages.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreProductImageApiController.PreparedImage image)
+            {
+                return new ProductImageUploadData(image.MainPath,
+                GetVariantPath(image.MainPath, "card"), image.ThumbnailPath);
+            }).ToArray();
             if (!await data.AddImagesAsync(productId, productName, uploads, cancellationToken)) return NotFound();
 
             databaseSaved = true;

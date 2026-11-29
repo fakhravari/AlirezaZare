@@ -105,7 +105,7 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
     {
         if (!CanManageFeatures()) return Forbid();
         long[] ids = (input.FeatureIds ?? []).Distinct().ToArray();
-        if (ids.Length > 500 || ids.Any(x => x < 1)) return BadRequest();
+        if (ids.Length > 500 || ids.Any(delegate (long x) { return x < 1; })) return BadRequest();
         var result = await featureData.SaveCategoryFeaturesAsync(key, ids, cancellationToken);
         return result switch
         {
@@ -134,10 +134,10 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
     {
         if (!CanManageFeatures()) return Forbid();
         var selections = input.Selections ?? [];
-        if (selections.Length > 500 || selections.Any(x => x.FeatureId < 1 || x.ValueId < 1) ||
-            selections.Select(x => (x.FeatureId, x.ValueId)).Distinct().Count() != selections.Length)
+        if (selections.Length > 500 || selections.Any(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.ProductFeatureSelection x) { return x.FeatureId < 1 || x.ValueId < 1; }) ||
+            selections.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.ProductFeatureSelection x) { return (x.FeatureId, x.ValueId); }).Distinct().Count() != selections.Length)
             return BadRequest();
-        var dataSelections = selections.Select(x => new ProductFeatureSelectionData(x.FeatureId, x.ValueId)).ToArray();
+        var dataSelections = selections.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.ProductFeatureSelection x) { return new ProductFeatureSelectionData(x.FeatureId, x.ValueId); }).ToArray();
         var result = await featureData.SaveProductFeaturesAsync(productId, dataSelections, cancellationToken);
         return result switch
         {

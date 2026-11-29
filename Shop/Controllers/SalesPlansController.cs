@@ -24,28 +24,31 @@ public sealed class SalesPlansController(
     {
         SalesPlanCatalog data = await plans.ReadAsync(cancellationToken);
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        var productOffers = data.Offers.Where(offer => offer.ProductId == productId).ToArray();
+        var productOffers = data.Offers.Where(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer offer) { return offer.ProductId == productId; }).ToArray();
         if (productOffers.Length == 0) return NotFound(new { code = "product-not-found" });
 
         return Ok(new
         {
             productId,
             currency = data.Currency,
-            inventoryVariants = data.InventoryVariants.Where(variant => variant.ProductId == productId),
-            plans = data.Plans.Select(plan => new
+            inventoryVariants = data.InventoryVariants.Where(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.ProductId == productId; }),
+            plans = data.Plans.Select(delegate (global::Shop.Data.Application.Store.Models.SalesPlan plan)
             {
-                plan.Id,
-                plan.Code,
-                plan.Name,
-                plan.Type,
-                plan.IsDefault,
-                plan.Label,
-                plan.StartsAtUtc,
-                plan.EndsAtUtc,
-                plan.ShowCountdown,
-                active = plan.IsEnabled && (plan.StartsAtUtc is null || now >= plan.StartsAtUtc) &&
+                return new
+                {
+                    plan.Id,
+                    plan.Code,
+                    plan.Name,
+                    plan.Type,
+                    plan.IsDefault,
+                    plan.Label,
+                    plan.StartsAtUtc,
+                    plan.EndsAtUtc,
+                    plan.ShowCountdown,
+                    active = plan.IsEnabled && (plan.StartsAtUtc is null || now >= plan.StartsAtUtc) &&
                          (plan.EndsAtUtc is null || now < plan.EndsAtUtc),
-                offer = productOffers.FirstOrDefault(offer => offer.SalesPlanId == plan.Id)
+                    offer = productOffers.FirstOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer offer) { return offer.SalesPlanId == plan.Id; })
+                };
             })
         });
     }
@@ -58,9 +61,9 @@ public sealed class SalesPlansController(
             return BadRequest(new { code = "invalid-request" });
 
         SalesPlanCatalog catalog = await plans.ReadAsync(cancellationToken);
-        SalesPlan? plan = catalog.Plans.SingleOrDefault(item => item.Id == salesPlanId);
+        SalesPlan? plan = catalog.Plans.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.SalesPlan item) { return item.Id == salesPlanId; });
         ProductSalesOffer? offer =
-            catalog.Offers.SingleOrDefault(item => item.ProductId == productId && item.SalesPlanId == salesPlanId);
+            catalog.Offers.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer item) { return item.ProductId == productId && item.SalesPlanId == salesPlanId; });
         DateTimeOffset now = DateTimeOffset.UtcNow;
         if (plan is null || offer is null || !plan.IsEnabled || !offer.IsEnabled ||
             (plan.StartsAtUtc is { } startsAt && now < startsAt) ||
@@ -68,8 +71,7 @@ public sealed class SalesPlansController(
             return NotFound(new { code = "price-history-not-found" });
 
         var inventoryVariant = variantId.HasValue
-            ? catalog.InventoryVariants.SingleOrDefault(item =>
-                item.ProductId == productId && item.VariantId == variantId.Value)
+            ? catalog.InventoryVariants.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant item) { return item.ProductId == productId && item.VariantId == variantId.Value; })
             : null;
         if (variantId.HasValue && inventoryVariant is null)
             return BadRequest(new { code = "invalid-price-history-scope" });
@@ -79,16 +81,19 @@ public sealed class SalesPlansController(
         if (productVersions is null) return NotFound(new { code = "price-history-not-found" });
         if (productVersions.Count == 0)
             return Ok(new { productId, salesPlanId, currency = catalog.Currency, history = Array.Empty<object>() });
-        var versions = productVersions.Select(item => new
+        var versions = productVersions.Select(delegate (global::Shop.Data.Application.Store.Contracts.PriceHistoryData item)
         {
-            item.Id,
-            item.VariantId,
-            item.AccessoryId,
-            item.PriceAmount,
-            item.DiscountPercent,
-            item.FinalPriceAmount,
-            item.IsActive,
-            item.CreatedAtUtc
+            return new
+            {
+                item.Id,
+                item.VariantId,
+                item.AccessoryId,
+                item.PriceAmount,
+                item.DiscountPercent,
+                item.FinalPriceAmount,
+                item.IsActive,
+                item.CreatedAtUtc
+            };
         }).ToArray();
 
         return Ok(new
@@ -125,11 +130,11 @@ public sealed class SalesPlansController(
                 DateTimeOffset.UtcNow);
             string selectedPlanId = quote.SalesPlanId;
             ProductInventoryVariant[] productInventoryVariants =
-                data.InventoryVariants.Where(variant => variant.ProductId == request.ProductId).ToArray();
+                data.InventoryVariants.Where(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.ProductId == request.ProductId; }).ToArray();
             if (productInventoryVariants.Length > 0)
             {
                 ProductInventoryVariant? inventoryVariant = request.VariantId is { } variantId
-                    ? productInventoryVariants.SingleOrDefault(variant => variant.VariantId == variantId)
+                    ? productInventoryVariants.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.VariantId == variantId; })
                     : null;
                 if (inventoryVariant is null) throw new SalesPlanUnavailableException("inventory-variant-required");
                 inventoryVariant.StockBySalesPlan.TryGetValue(selectedPlanId, out decimal variantStock);
@@ -138,8 +143,7 @@ public sealed class SalesPlansController(
             else if (request.VariantId.HasValue)
                 throw new SalesPlanUnavailableException("product-variant-unavailable");
 
-            ProductSalesOffer selectedOffer = data.Offers.Single(item =>
-                item.ProductId == quote.ProductId && item.SalesPlanId == quote.SalesPlanId);
+            ProductSalesOffer selectedOffer = data.Offers.Single(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer item) { return item.ProductId == quote.ProductId && item.SalesPlanId == quote.SalesPlanId; });
             (decimal adjustments, IReadOnlyDictionary<string, decimal> accessoryAmounts, int maxQuantity) =
                 await GetValidatedAdjustments(request, selectedOffer, cancellationToken);
             if (request.Quantity > maxQuantity)
@@ -147,8 +151,7 @@ public sealed class SalesPlansController(
             decimal listUnitAmount = quote.ListUnitAmount;
             decimal discountPercent = quote.DiscountPercent;
             decimal baseUnitAmount = quote.UnitAmount;
-            ProductInventoryVariant? selectedInventoryVariant = data.InventoryVariants.SingleOrDefault(variant =>
-                variant.ProductId == request.ProductId && variant.VariantId == request.VariantId);
+            ProductInventoryVariant? selectedInventoryVariant = data.InventoryVariants.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.ProductId == request.ProductId && variant.VariantId == request.VariantId; });
             if (selectedInventoryVariant is not null)
             {
                 if (!selectedInventoryVariant.PriceBySalesPlan.TryGetValue(selectedPlanId, out decimal variantPrice))
@@ -177,7 +180,7 @@ public sealed class SalesPlansController(
                 quote.Currency,
                 quote.QuotedAtUtc,
                 variantId = request.VariantId,
-                planName = data.Plans.Single(plan => plan.Id == quote.SalesPlanId).Name,
+                planName = data.Plans.Single(delegate (global::Shop.Data.Application.Store.Models.SalesPlan plan) { return plan.Id == quote.SalesPlanId; }).Name,
                 accessoryAmounts
             });
         }
@@ -198,9 +201,8 @@ public sealed class SalesPlansController(
         if (request.Lines is null || request.Lines.Count is < 1 or > 99)
             return BadRequest(new { code = "invalid-cart" });
 
-        if (request.Lines.Any(line =>
-                line is null || line.ProductId < 1 || string.IsNullOrWhiteSpace(line.SalesPlanId)) ||
-            request.Lines.Select(line => $"{line.ProductId}:{line.VariantId?.ToString() ?? "base"}:{line.SalesPlanId}")
+        if (request.Lines.Any(delegate (global::Shop.Controllers.SalesPlansController.CartLineRequest line) { return line is null || line.ProductId < 1 || string.IsNullOrWhiteSpace(line.SalesPlanId); }) ||
+            request.Lines.Select(delegate (global::Shop.Controllers.SalesPlansController.CartLineRequest line) { return $"{line.ProductId}:{line.VariantId?.ToString() ?? "base"}:{line.SalesPlanId}"; })
                 .Distinct(StringComparer.Ordinal).Count() != request.Lines.Count)
             return BadRequest(new { code = "invalid-cart" });
 
@@ -232,10 +234,10 @@ public sealed class SalesPlansController(
             throw new InvalidDataException();
         HashSet<string> selected = new(request.AccessoryIds ?? [], StringComparer.Ordinal);
         HashSet<string> allowedAccessoryIds =
-            product.Accessories.Select(accessory => accessory.Key).ToHashSet(StringComparer.Ordinal);
-        if (selected.Any(id => !allowedAccessoryIds.Contains(id)) ||
+            product.Accessories.Select(delegate (global::Shop.Data.Application.Store.Models.ProductAccessoryRow accessory) { return accessory.Key; }).ToHashSet(StringComparer.Ordinal);
+        if (selected.Any(delegate (string id) { return !allowedAccessoryIds.Contains(id); }) ||
             offer.AccessoryIds is { } allowedByOffer &&
-            selected.Any(id => !allowedByOffer.Contains(id, StringComparer.Ordinal)))
+            selected.Any(delegate (string id) { return !allowedByOffer.Contains(id, StringComparer.Ordinal); }))
             throw new InvalidDataException();
 
         foreach (ProductAccessoryRow accessory in product.Accessories)

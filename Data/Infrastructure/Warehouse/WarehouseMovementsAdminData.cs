@@ -24,9 +24,9 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
 
         search = paging.Search;
         salesPlan = salesPlan?.Trim();
-        decimal[] productIds = productId?.Select(id => (decimal)id).ToArray() ?? [];
+        decimal[] productIds = productId?.Select(delegate (long id) { return (decimal)id; }).ToArray() ?? [];
 
-        if (warehouseId is <= 0 || productId?.Any(id => id <= 0) == true ||
+        if (warehouseId is <= 0 || productId?.Any(delegate (long id) { return id <= 0; }) == true ||
             (from.HasValue && to.HasValue && from > to)
             || to == DateOnly.MaxValue || salesPlan?.Length > AdminListQuery.MaximumSearchLength
             || direction is not (null or "" or "R" or "I") || (audit && summary))
@@ -252,7 +252,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         }
 
         if (warehouseId.HasValue) query = query.Where(x => x.movement.IdWarehouse == warehouseId.Value);
-        decimal[] productIds = productId?.Select(id => (decimal)id).ToArray() ?? [];
+        decimal[] productIds = productId?.Select(delegate (long id) { return (decimal)id; }).ToArray() ?? [];
         if (productIds.Length > 0) query = query.Where(x => productIds.Contains(x.item.IdProduct));
         if (!string.IsNullOrEmpty(search))
             query = query.Where(x => x.item.Product.NameFa.Contains(search)
@@ -394,7 +394,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
 
         if (productId is { Length: > 0 } || !string.IsNullOrWhiteSpace(salesPlan))
         {
-            decimal[] productIds = productId?.Select(id => (decimal)id).ToArray() ?? [];
+            decimal[] productIds = productId?.Select(delegate (long id) { return (decimal)id; }).ToArray() ?? [];
             var voucherLines = db.VoucherLines.AsNoTracking();
             if (productId is { Length: > 0 })
                 voucherLines = voucherLines.Where(line => db.InventoryItems.Any(item =>

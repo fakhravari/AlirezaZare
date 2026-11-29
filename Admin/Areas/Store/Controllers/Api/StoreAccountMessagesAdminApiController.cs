@@ -49,18 +49,21 @@ public sealed class StoreAccountMessagesAdminApiController(IStoreAccountMessageA
             : null;
         var (total, items) = await data.ReadMessagesAsync(paging.Search, fromUtc, untilUtc, paging.Offset,
             paging.PageSize, cancellationToken);
-        var result = items.Select(item => new
+        var result = items.Select(delegate (global::Shop.Data.Application.Store.Contracts.AdminAccountMessageData item)
         {
-            item.Id,
-            item.Title,
-            item.Category,
-            Body = StoreHtmlSanitizer.Sanitize(item.Body),
-            item.IsRead,
-            item.CreatedAtUtc,
-            item.ProfileId,
-            item.Email,
-            item.FirstName,
-            item.LastName
+            return new
+            {
+                item.Id,
+                item.Title,
+                item.Category,
+                Body = StoreHtmlSanitizer.Sanitize(item.Body),
+                item.IsRead,
+                item.CreatedAtUtc,
+                item.ProfileId,
+                item.Email,
+                item.FirstName,
+                item.LastName
+            };
         }).ToArray();
 
         return Ok(AdminListQuery.CreateResult(result, total, paging));

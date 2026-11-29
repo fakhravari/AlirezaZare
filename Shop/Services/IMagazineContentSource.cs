@@ -15,17 +15,19 @@ public sealed class DatabaseMagazineContentSource(
     {
         MagazineDataset dataset = await ReadDatasetAsync(cancellationToken);
 
-        return new(dataset.Articles.Select(post => new MagazineArchivePost(
+        return new(dataset.Articles.Select(delegate (global::Shop.Services.MagazineDatasetArticle post)
+        {
+            return new MagazineArchivePost(
             post.Article.Slug, post.Branch, post.Topic, post.Area, post.Article.Category,
             post.Article.Title, post.Article.Summary, post.Article.ContentImage,
-            post.Article.PublishedAt, post.ReadMinutes)).ToArray());
+            post.Article.PublishedAt, post.ReadMinutes);
+        }).ToArray());
     }
 
     public async Task<MagazineDetailsModel?> ReadArticleAsync(string slug,
         CancellationToken cancellationToken = default)
     {
-        return (await ReadDatasetAsync(cancellationToken)).Articles.Select(item => item.Article).FirstOrDefault(article =>
-            string.Equals(article.Slug, slug, StringComparison.OrdinalIgnoreCase));
+        return (await ReadDatasetAsync(cancellationToken)).Articles.Select(delegate (global::Shop.Services.MagazineDatasetArticle item) { return item.Article; }).FirstOrDefault(delegate (global::Shop.Models.MagazineDetailsModel article) { return string.Equals(article.Slug, slug, StringComparison.OrdinalIgnoreCase); });
     }
 
     private async Task<MagazineDataset> ReadDatasetAsync(CancellationToken cancellationToken)

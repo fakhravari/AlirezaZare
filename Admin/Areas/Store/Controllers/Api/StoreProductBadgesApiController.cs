@@ -67,7 +67,7 @@ public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData 
         if (q.Length > 100 || page is < 1 or > 100000 || badgeId is < 1 || (badgeId.HasValue && withoutBadge))
             return BadRequest();
         var (total, rows) = await data.ReadProductsAsync(q, badgeId, withoutBadge, (page - 1) * 30, 30, ct);
-        var items = rows.Select(row => new { row.Id, Name = row.Name, code = row.Code, IdBadge = row.BadgeId });
+        var items = rows.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductBadgeProductData row) { return new { row.Id, Name = row.Name, code = row.Code, IdBadge = row.BadgeId }; });
         return Ok(new { items, total, page, pageSize = 30 });
     }
 

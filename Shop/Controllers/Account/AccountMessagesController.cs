@@ -29,10 +29,17 @@ public sealed class AccountMessagesController : AccountApiControllerBase
     {
         var items = await data.ReadMessagesAsync(ProfileId, ct);
 
-        return Ok(items.Select(item => new
+        return Ok(items.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountMessageData item)
         {
-            item.Id, item.Title, item.Category, Body = StoreHtmlSanitizer.Sanitize(item.Body), item.Unread,
-            item.CreatedAtUtc
+            return new
+            {
+                item.Id,
+                item.Title,
+                item.Category,
+                Body = StoreHtmlSanitizer.Sanitize(item.Body),
+                item.Unread,
+                item.CreatedAtUtc
+            };
         }));
     }
 

@@ -63,17 +63,20 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             var orders = await db.StoreCustomerOrders.Include(x => x.StatusReference).Where(x => ids.Contains(x.Id))
                 .ToListAsync(ct);
             if (orders.Count != ids.Length) return Fail("orders-changed");
-            var orderIds = orders.Select(x => x.Id).ToArray();
+            var orderIds = orders.Select(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference x) { return x.Id; }).ToArray();
             var payments = await db.StorePaymentAttempts.Where(x => orderIds.Contains(x.IdOrder) &&
                 x.StatusReference.Code == "verified" && x.PaidAtUtc != null).ToListAsync(ct);
             var orderItems = await db.StoreCustomerOrderItems.AsNoTracking().Where(x => orderIds.Contains(x.IdOrder))
                 .ToListAsync(ct);
-            if (orders.Any(order => order.StatusReference.NameEn != StoreOrderStatusNames.PaymentConfirmed ||
+            if (orders.Any(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference order)
+            {
+                return order.StatusReference.NameEn != StoreOrderStatusNames.PaymentConfirmed ||
                 order.IdVoucher is not null ||
-                !payments.Any(payment => payment.IdOrder == order.Id && payment.Amount == order.TotalAmount) ||
-                !orderItems.Any(item => item.IdOrder == order.Id))) return Fail("orders-changed");
+                !payments.Any(delegate (global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt payment) { return payment.IdOrder == order.Id && payment.Amount == order.TotalAmount; }) ||
+                !orderItems.Any(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem item) { return item.IdOrder == order.Id; });
+            })) return Fail("orders-changed");
 
-            long[] planIds = orderItems.Select(x => x.IdSalesPlan).Distinct().ToArray();
+            long[] planIds = orderItems.Select(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem x) { return x.IdSalesPlan; }).Distinct().ToArray();
             var settings = await db.StoreSiteIdentities.AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1, ct);
             var warehouse = settings?.IdWarehouse is long wid
                 ? await db.Warehouses.SingleOrDefaultAsync(x => x.Id == wid && x.IsActive, ct) : null;
@@ -86,10 +89,10 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                 planIds.Contains(x.IdStockOwner)).Select(x => x.IdStockOwner).ToArrayAsync(ct);
             if (assigned.Length != planIds.Length) return Fail("warehouse-plan");
 
-            decimal[] productIds = orderItems.Select(x => x.IdProduct).Distinct().ToArray();
+            decimal[] productIds = orderItems.Select(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem x) { return x.IdProduct; }).Distinct().ToArray();
             var productNames = await db.Products.AsNoTracking().Where(x => productIds.Contains(x.Id))
-                .ToDictionaryAsync(x => x.Id, x => x.NameFa, ct);
-            long[] variantIds = orderItems.Where(x => x.IdVariant.HasValue).Select(x => x.IdVariant!.Value)
+                .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProduct x) { return x.Id; }, delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProduct x) { return x.NameFa; }, ct);
+            long[] variantIds = orderItems.Where(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem x) { return x.IdVariant.HasValue; }).Select(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem x) { return x.IdVariant!.Value; })
                 .Distinct().ToArray();
             var units = await db.WarehouseProductUnits.AsNoTracking().Where(x => productIds.Contains(x.IdProduct) &&
                 x.IsBaseUnit && x.IsActive).Select(x => new { x.IdProduct, x.IdUnit }).ToListAsync(ct);
@@ -99,7 +102,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                 .Select(x => new { x.Id, x.IdProduct, x.IdVariant }).ToListAsync(ct);
             long[] unitIds = baseUnits.Values.Distinct().ToArray();
             var unitNames = await db.WarehouseUnits.AsNoTracking().Where(x => unitIds.Contains(x.Id))
-                .ToDictionaryAsync(x => x.Id, x => x.NameFa, ct);
+                .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseUnit x) { return x.Id; }, delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseUnit x) { return x.NameFa; }, ct);
             var variantNames = await db.ProductVariants.AsNoTracking().Where(x => variantIds.Contains(x.Id))
                 .Select(x => new { x.Id, Name = x.VariantName.Name }).ToDictionaryAsync(x => x.Id, x => x.Name, ct);
             var inventoryLookup = inventory.GroupBy(x => (x.IdProduct, x.IdVariant)).ToDictionary(x => x.Key, x => x.ToArray());
@@ -119,17 +122,17 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             var document = new Voucher
             {
                 VoucherNumber = await voucherNumberGenerator.NextAsync(ct), IdWarehouse = warehouse.Id,
-                IdVoucherType = type.Id, IdParty = party.Id, IdSalesPlanReference = lines.Min(x => x.PlanId),
+                IdVoucherType = type.Id, IdParty = party.Id, IdSalesPlanReference = lines.Min(delegate (global::Shop.Data.Infrastructure.Warehouse.StorePaidOrderDispatchData.DispatchLine x) { return x.PlanId; }),
                 VoucherDate = DateOnly.FromDateTime(DateTime.Today),
                 IdVoucherStatus = await db.VoucherStatuses.Where(x => x.Code == "F").Select(x => x.Id).SingleAsync(ct),
                 Reason = "حوالهٔ تجمیعی سفارش‌های فروشگاه", CreatedByUserKey = actor, CreatedAtUtc = DateTime.UtcNow
             };
             db.Vouchers.Add(document);
             await db.SaveChangesAsync(ct);
-            foreach (var group in lines.GroupBy(x => new { x.InventoryId, x.UnitId, x.PlanId, x.ProductName, x.VariantName, x.UnitName }))
+            foreach (var group in lines.GroupBy(delegate (global::Shop.Data.Infrastructure.Warehouse.StorePaidOrderDispatchData.DispatchLine x) { return new { x.InventoryId, x.UnitId, x.PlanId, x.ProductName, x.VariantName, x.UnitName }; }))
                 db.VoucherLines.Add(new VoucherLine { IdVoucher = document.Id, IdInventoryItem = group.Key.InventoryId,
-                    IdUnit = group.Key.UnitId, IdSalesPlanReference = group.Key.PlanId, Quantity = group.Sum(x => x.Quantity),
-                    ConversionFactor = 1, BaseQuantity = group.Sum(x => x.Quantity), ProductNameSnapshot = group.Key.ProductName,
+                    IdUnit = group.Key.UnitId, IdSalesPlanReference = group.Key.PlanId, Quantity = group.Sum(delegate (global::Shop.Data.Infrastructure.Warehouse.StorePaidOrderDispatchData.DispatchLine x) { return x.Quantity; }),
+                    ConversionFactor = 1, BaseQuantity = group.Sum(delegate (global::Shop.Data.Infrastructure.Warehouse.StorePaidOrderDispatchData.DispatchLine x) { return x.Quantity; }), ProductNameSnapshot = group.Key.ProductName,
                     VariantNameSnapshot = group.Key.VariantName, UnitNameSnapshot = group.Key.UnitName });
             await db.SaveChangesAsync(ct);
             await stockLedger.RebuildVoucherAsync(document.Id, ct);

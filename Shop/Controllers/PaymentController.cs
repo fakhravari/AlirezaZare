@@ -51,8 +51,8 @@ public sealed class PaymentController(PaymentService payments, IAntiforgery anti
     public async Task<IActionResult> Callback(decimal attemptId, CancellationToken ct)
     {
         IReadOnlyDictionary<string, IReadOnlyList<string>> callback = Request.Query.ToDictionary(
-            item => item.Key,
-            item => (IReadOnlyList<string>)item.Value.Select(value => value ?? string.Empty).ToArray(),
+            delegate (global::System.Collections.Generic.KeyValuePair<string, global::Microsoft.Extensions.Primitives.StringValues> item) { return item.Key; },
+            delegate (global::System.Collections.Generic.KeyValuePair<string, global::Microsoft.Extensions.Primitives.StringValues> item) { return (IReadOnlyList<string>)item.Value.Select(delegate (string? value) { return value ?? string.Empty; }).ToArray(); },
             StringComparer.OrdinalIgnoreCase);
         string result = await payments.VerifyAsync(attemptId, callback, ct);
 

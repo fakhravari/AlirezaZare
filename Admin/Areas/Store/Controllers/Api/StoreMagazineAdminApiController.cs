@@ -13,10 +13,17 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct)
     {
-        return Ok((await data.ReadArticlesAsync(ct)).Select(article => new
+        return Ok((await data.ReadArticlesAsync(ct)).Select(delegate (global::Shop.Data.Application.Store.Contracts.MagazineArticleListData article)
         {
-            article.Id, article.ArticleKey, article.Title, article.Category, article.IsPublished,
-            Count = article.SectionCount
+            return new
+            {
+                article.Id,
+                article.ArticleKey,
+                article.Title,
+                article.Category,
+                article.IsPublished,
+                Count = article.SectionCount
+            };
         }));
     }
 
@@ -32,7 +39,7 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
                 article.Kicker, article.Branch, article.Topic, article.Area,
                 article.HeroImagePath, article.ContentImagePath,
                 article.ReadTimeMinutes, article.ReadTimeText, article.Lead, article.Conclusion, article.IsPublished,
-                article.Sections.Select(s => new SectionInput(s.Heading, s.Body)).ToList()));
+                article.Sections.Select(delegate (global::Shop.Data.Application.Store.Contracts.MagazineArticleSectionData s) { return new SectionInput(s.Heading, s.Body); }).ToList()));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -57,9 +64,11 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
             (input.Author?.Length ?? 0) > 200 || (input.Kicker?.Length ?? 0) > 300 ||
             (input.HeroImagePath?.Length ?? 0) > 1000 || (input.ContentImagePath?.Length ?? 0) > 1000 ||
             input.ReadTimeMinutes is < 1 or > 180 || (input.Sections?.Count ?? 0) > 40 ||
-            (input.Sections ?? []).Any(s =>
-                string.IsNullOrWhiteSpace(s.Heading) || s.Heading.Trim().Length > 300 ||
-                string.IsNullOrWhiteSpace(s.Body)))
+            (input.Sections ?? []).Any(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMagazineAdminApiController.SectionInput s)
+            {
+                return string.IsNullOrWhiteSpace(s.Heading) || s.Heading.Trim().Length > 300 ||
+                string.IsNullOrWhiteSpace(s.Body);
+            }))
             return BadRequest(new { title = "اطلاعات مقاله یا بخش‌های آن معتبر نیست." });
 
         if (string.IsNullOrWhiteSpace(input.Branch) || input.Branch.Trim().Length > 160 ||
@@ -71,8 +80,11 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
             Clean(input.Author), Clean(input.Kicker), input.Branch.Trim(), input.Topic.Trim(), input.Area.Trim(),
             Clean(input.HeroImagePath), Clean(input.ContentImagePath), input.ReadTimeMinutes, Clean(input.ReadTimeText),
             Clean(input.Lead), Clean(input.Conclusion), input.IsPublished,
-            (input.Sections ?? []).Select(section => new MagazineArticleSectionData(section.Heading.Trim(),
-                section.Body.Trim())).ToArray());
+            (input.Sections ?? []).Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMagazineAdminApiController.SectionInput section)
+            {
+                return new MagazineArticleSectionData(section.Heading.Trim(),
+                section.Body.Trim());
+            }).ToArray());
         var result = await data.SaveArticleAsync(id, update, ct);
         if (result.Kind == MagazineArticleSaveResultKind.DuplicateKey)
             return Conflict(new { title = "این نشانی مقاله قبلاً استفاده شده است." });

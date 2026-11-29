@@ -213,14 +213,20 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         if (kind == "favorites")
         {
             await db.AccountFavorites.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
-            db.AccountFavorites.AddRange(productIds.Select(id => new AccountFavorite
-                { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow }));
+            db.AccountFavorites.AddRange(productIds.Select(delegate (decimal id)
+            {
+                return new AccountFavorite
+                { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
+            }));
         }
         else
         {
             await db.AccountCompareItems.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
-            db.AccountCompareItems.AddRange(productIds.Select(id => new AccountCompareItem
-                { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow }));
+            db.AccountCompareItems.AddRange(productIds.Select(delegate (decimal id)
+            {
+                return new AccountCompareItem
+                { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
+            }));
         }
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -230,19 +236,26 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     public async Task<bool> ReplacePriceAlertsAsync(decimal profileId, IReadOnlyList<AccountPriceAlertData> alerts,
         CancellationToken cancellationToken)
     {
-        decimal[] productIds = alerts.Select(item => (decimal)item.ProductId).Distinct().ToArray();
+        decimal[] productIds = alerts.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountPriceAlertData item) { return (decimal)item.ProductId; }).Distinct().ToArray();
         int available = await db.Products.AsNoTracking().CountAsync(item => productIds.Contains(item.Id) &&
             item.IsStoreEnabled, cancellationToken);
         if (available != productIds.Length) return false;
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
         await db.AccountPriceAlerts.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
-        db.AccountPriceAlerts.AddRange(alerts.Select(item => new AccountPriceAlert
+        db.AccountPriceAlerts.AddRange(alerts.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountPriceAlertData item)
         {
-            IdProfile = profileId, IdProduct = item.ProductId, Scope = item.Scope,
-            VariantSignature = item.VariantSignature, VariantsJson = item.VariantsJson,
-            PriceAtRegistration = item.PriceAtRegistration, StockAtRegistration = item.StockAtRegistration,
-            CreatedAtUtc = item.CreatedAtUtc
+            return new AccountPriceAlert
+            {
+                IdProfile = profileId,
+                IdProduct = item.ProductId,
+                Scope = item.Scope,
+                VariantSignature = item.VariantSignature,
+                VariantsJson = item.VariantsJson,
+                PriceAtRegistration = item.PriceAtRegistration,
+                StockAtRegistration = item.StockAtRegistration,
+                CreatedAtUtc = item.CreatedAtUtc
+            };
         }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -300,8 +313,8 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     public async Task<bool> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
         CancellationToken cancellationToken)
     {
-        decimal[] productIds = lines.Select(line => line.ProductId).Distinct().ToArray();
-        string[] planKeys = lines.Select(line => line.SalesPlanKey).Distinct(StringComparer.Ordinal).ToArray();
+        decimal[] productIds = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line) { return line.ProductId; }).Distinct().ToArray();
+        string[] planKeys = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line) { return line.SalesPlanKey; }).Distinct(StringComparer.Ordinal).ToArray();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
         var availableProducts = await db.Products.AsNoTracking()
@@ -309,14 +322,14 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             .ToHashSetAsync(cancellationToken);
         var planIds = await db.SalesPlanReferences.AsNoTracking()
             .Where(plan => planKeys.Contains(plan.StoreSalesPlanKey) && plan.IsActive && plan.IdStockOwnerType == 1)
-            .ToDictionaryAsync(plan => plan.StoreSalesPlanKey, plan => plan.Id, cancellationToken);
+            .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference plan) { return plan.StoreSalesPlanKey; }, delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference plan) { return plan.Id; }, cancellationToken);
         if (availableProducts.Count != productIds.Length || planIds.Count != planKeys.Length) return false;
 
         foreach (var line in lines)
         {
             var accessoryLinks = await ReadCartAccessoriesAsync(line.ProductId, cancellationToken);
-            if (line.AccessoryIds.Any(id => accessoryLinks.All(link => link.ProductAccessoryId != id)) ||
-                accessoryLinks.Any(link => link.Required && !line.AccessoryIds.Contains(link.ProductAccessoryId)))
+            if (line.AccessoryIds.Any(delegate (decimal id) { return accessoryLinks.All(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData link) { return link.ProductAccessoryId != id; }); }) ||
+                accessoryLinks.Any(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData link) { return link.Required && !line.AccessoryIds.Contains(link.ProductAccessoryId); }))
                 return false;
         }
 
@@ -330,16 +343,22 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         }
         await db.AccountCartItems.Where(item => item.IdCart == cart.Id).ExecuteDeleteAsync(cancellationToken);
         DateTime now = DateTime.UtcNow;
-        var savedItems = lines.Select(line => new AccountCartItem
+        var savedItems = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line)
         {
-            IdCart = cart.Id, IdProduct = line.ProductId, IdVariant = line.VariantId,
-            IdSalesPlan = planIds[line.SalesPlanKey], Quantity = line.Quantity, UpdatedAtUtc = now
+            return new AccountCartItem
+            {
+                IdCart = cart.Id,
+                IdProduct = line.ProductId,
+                IdVariant = line.VariantId,
+                IdSalesPlan = planIds[line.SalesPlanKey],
+                Quantity = line.Quantity,
+                UpdatedAtUtc = now
+            };
         }).ToArray();
         db.AccountCartItems.AddRange(savedItems);
         await db.SaveChangesAsync(cancellationToken);
         for (int index = 0; index < lines.Count; index++)
-            db.AccountCartItemAccessories.AddRange(lines[index].AccessoryIds.Select(id =>
-                new AccountCartItemAccessory { IdCartItem = savedItems[index].Id, IdProductAccessory = id }));
+            db.AccountCartItemAccessories.AddRange(lines[index].AccessoryIds.Select(delegate (decimal id) { return new AccountCartItemAccessory { IdCartItem = savedItems[index].Id, IdProductAccessory = id }; }));
         cart.UpdatedAtUtc = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

@@ -30,7 +30,7 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
         foreach (long warehouseId in user.WarehouseIds)
             claims.Add(new Claim("admin_warehouse", warehouseId.ToString()));
 
-        var children = user.AllPermissions.GroupBy(x => x.ParentPermissionKey ?? "").ToDictionary(x => x.Key, x => x.ToArray(), StringComparer.OrdinalIgnoreCase);
+        var children = user.AllPermissions.GroupBy(delegate (global::Shop.Data.Application.Admin.Contracts.AdminPermissionData x) { return x.ParentPermissionKey ?? ""; }).ToDictionary(delegate (global::System.Linq.IGrouping<string, global::Shop.Data.Application.Admin.Contracts.AdminPermissionData> x) { return x.Key; }, delegate (global::System.Linq.IGrouping<string, global::Shop.Data.Application.Admin.Contracts.AdminPermissionData> x) { return x.ToArray(); }, StringComparer.OrdinalIgnoreCase);
         var granted = new Dictionary<string, AdminPermissionData>(StringComparer.OrdinalIgnoreCase);
 
         void Grant(AdminPermissionData permission)
@@ -42,7 +42,7 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
                     Grant(descendant);
         }
 
-        foreach (AdminRoleData role in user.Roles.Where(x => x.IsActive))
+        foreach (AdminRoleData role in user.Roles.Where(delegate (global::Shop.Data.Application.Admin.Contracts.AdminRoleData x) { return x.IsActive; }))
         {
             claims.Add(new Claim(ClaimTypes.Role, role.RoleKey));
             if (role.RoleKey == "system.full-access")
@@ -52,13 +52,16 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
                 continue;
             }
 
-            foreach (AdminRolePermissionData permission in role.Permissions.Where(x => x.Permission.IsActive))
+            foreach (AdminRolePermissionData permission in role.Permissions.Where(delegate (global::Shop.Data.Application.Admin.Contracts.AdminRolePermissionData x) { return x.Permission.IsActive; }))
                 Grant(permission.Permission);
         }
 
-        foreach (AdminPermissionData permission in granted.Values.Where(x => !string.IsNullOrWhiteSpace(x.Area)
+        foreach (AdminPermissionData permission in granted.Values.Where(delegate (global::Shop.Data.Application.Admin.Contracts.AdminPermissionData x)
+        {
+            return !string.IsNullOrWhiteSpace(x.Area)
                                                                          && !string.IsNullOrWhiteSpace(x.Controller) &&
-                                                                         !string.IsNullOrWhiteSpace(x.Action)))
+                                                                         !string.IsNullOrWhiteSpace(x.Action);
+        }))
             claims.Add(new Claim("admin_permission",
                 RoutePermission(permission.Area ?? "", permission.Controller ?? "", permission.Action ?? "",
                     permission.FeatureKey)));
@@ -158,8 +161,8 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
 
     private static bool ClaimsMatch(ClaimsPrincipal current, ClaimsPrincipal refreshed)
     {
-        string[] currentClaims = current.Claims.Select(claim => claim.Type + "\0" + claim.Value).OrderBy(value => value, StringComparer.Ordinal).ToArray();
-        string[] refreshedClaims = refreshed.Claims.Select(claim => claim.Type + "\0" + claim.Value).OrderBy(value => value, StringComparer.Ordinal).ToArray();
+        string[] currentClaims = current.Claims.Select(delegate (global::System.Security.Claims.Claim claim) { return claim.Type + "\0" + claim.Value; }).OrderBy(delegate (string value) { return value; }, StringComparer.Ordinal).ToArray();
+        string[] refreshedClaims = refreshed.Claims.Select(delegate (global::System.Security.Claims.Claim claim) { return claim.Type + "\0" + claim.Value; }).OrderBy(delegate (string value) { return value; }, StringComparer.Ordinal).ToArray();
 
         return currentClaims.SequenceEqual(refreshedClaims, StringComparer.Ordinal);
     }
@@ -175,7 +178,7 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
 {
     public Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
-        if (context.Filters.Any(filter => filter is IAllowAnonymousFilter))
+        if (context.Filters.Any(delegate (global::Microsoft.AspNetCore.Mvc.Filters.IFilterMetadata filter) { return filter is IAllowAnonymousFilter; }))
             return Task.CompletedTask;
 
         var route = context.RouteData.Values;
@@ -297,11 +300,14 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
                                  && string.Equals(controller, "StoreCatalogAdminApi", StringComparison.OrdinalIgnoreCase)
                                  && string.Equals(action, "GetSection", StringComparison.OrdinalIgnoreCase)
                                  && string.Equals(Convert.ToString(route.GetValueOrDefault("section")), "products",
-                                     StringComparison.OrdinalIgnoreCase) && user.FindAll("admin_permission").Any(claim => string.Equals(claim.Value,
-                                     AdminAuthentication.RoutePermission("Store", "Catalog", "Products"), StringComparison.OrdinalIgnoreCase));
+                                     StringComparison.OrdinalIgnoreCase) && user.FindAll("admin_permission").Any(delegate (global::System.Security.Claims.Claim claim)
+                                     {
+                                         return string.Equals(claim.Value,
+                                     AdminAuthentication.RoutePermission("Store", "Catalog", "Products"), StringComparison.OrdinalIgnoreCase);
+                                     });
 
         if (user.Identity?.IsAuthenticated == true
-            && (productListAccess || user.IsInRole("system.full-access") || user.FindAll("admin_permission").Any(claim => string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase))))
+            && (productListAccess || user.IsInRole("system.full-access") || user.FindAll("admin_permission").Any(delegate (global::System.Security.Claims.Claim claim) { return string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase); })))
             return Task.CompletedTask;
 
         context.Result = new ForbidResult();

@@ -36,7 +36,7 @@ public sealed class StoreContactApiController(
             !string.IsNullOrWhiteSpace(email) && (email.Length > 254 || !MailAddress.TryCreate(email, out _)) ||
             phone.Length != 11 || !phone.StartsWith("09", StringComparison.Ordinal) ||
             !Subjects.Contains(subject) || message.Length is < 10 or > 3000 ||
-            message.Any(character => character == '\0'))
+            message.Any(delegate (char character) { return character == '\0'; }))
             return BadRequest(new
                 { code = "invalid-contact-request", message = "اطلاعات فرم تماس را بررسی و کامل کنید." });
 

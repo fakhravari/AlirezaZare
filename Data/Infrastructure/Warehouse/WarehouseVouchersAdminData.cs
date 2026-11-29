@@ -221,10 +221,13 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             document.Reason, document.ExternalReference, document.CustomerOrderKey, document.CreatedByUserKey,
             document.CreatedAtUtc,
             document.UpdatedByUserKey, document.UpdatedAtUtc,
-            document.Lines.OrderBy(x => x.Id).Select(x => new VoucherLineDetail(x.IdInventoryItem, x.IdUnit,
+            document.Lines.OrderBy(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine x) { return x.Id; }).Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine x)
+            {
+                return new VoucherLineDetail(x.IdInventoryItem, x.IdUnit,
                 x.IdSalesPlanReference ?? document.IdSalesPlanReference,
                 x.Quantity, x.ConversionFactor, x.BaseQuantity, x.ProductNameSnapshot, x.VariantNameSnapshot,
-                x.UnitNameSnapshot)).ToArray()));
+                x.UnitNameSnapshot);
+            }).ToArray()));
     }
 
     public async Task<AdminOperationResult> Create(SaveVoucherInput input,
@@ -301,7 +304,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         await using var transaction =
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
-            .ExecuteUpdateAsync(update => update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), cancellationToken);
+            .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> update) { update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow); }, cancellationToken);
         if (claimed == 0) return Missing();
 
         Voucher? document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
@@ -375,7 +378,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         await using var transaction =
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
-            .ExecuteUpdateAsync(update => update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), cancellationToken);
+            .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> update) { update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow); }, cancellationToken);
         if (claimed == 0) return Missing();
 
         Voucher? document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
@@ -460,8 +463,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     private AdminOperationResult? ValidateLines(IReadOnlyList<VoucherLineInput>? lines)
     {
-        if (lines is null || lines.Count is < 1 or > 200 || lines.Any(x =>
-                x.InventoryItemId < 1 || x.UnitId < 1 || x.Quantity <= 0 || x.Quantity > 999999999999999.999m))
+        if (lines is null || lines.Count is < 1 or > 200 || lines.Any(delegate (global::Shop.Data.Application.Warehouse.Contracts.VoucherLineInput x) { return x.InventoryItemId < 1 || x.UnitId < 1 || x.Quantity <= 0 || x.Quantity > 999999999999999.999m; }))
             return Validation("سند باید یک تا ۲۰۰ قلم با مقدار مثبت داشته باشد.");
 
         return null;
@@ -469,7 +471,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     private async Task<bool> ValidLinePlansAsync(SaveVoucherInput input, CancellationToken cancellationToken)
     {
-        long[] plans = input.Lines!.Select(line => line.SalesPlanId ?? input.SalesPlanId).Distinct().ToArray();
+        long[] plans = input.Lines!.Select(delegate (global::Shop.Data.Application.Warehouse.Contracts.VoucherLineInput line) { return line.SalesPlanId ?? input.SalesPlanId; }).Distinct().ToArray();
         int count = await db.WarehouseStockOwners
             .AsNoTracking()
             .Join(
@@ -488,13 +490,13 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     private async Task<PreparedLine[]> PrepareLinesAsync(IReadOnlyList<VoucherLineInput> input,
         CancellationToken cancellationToken)
     {
-        var itemIds = input.Select(x => x.InventoryItemId).ToArray();
+        var itemIds = input.Select(delegate (global::Shop.Data.Application.Warehouse.Contracts.VoucherLineInput x) { return x.InventoryItemId; }).ToArray();
         var inventoryItems = await db.InventoryItems.AsNoTracking().Include(x => x.Product)
             .Include(x => x.ProductVariant).ThenInclude(x => x!.VariantName).Where(x => itemIds.Contains(x.Id) &&
                 x.IsActive && x.Product.IsWarehouseEnabled &&
                 (x.ProductVariant == null || x.ProductVariant.IsActive))
-            .ToDictionaryAsync(x => x.Id, cancellationToken);
-        var productIds = inventoryItems.Values.Select(x => x.IdProduct).Distinct().ToArray();
+            .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.Id; }, cancellationToken);
+        var productIds = inventoryItems.Values.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.IdProduct; }).Distinct().ToArray();
         var selectedUnits = await db.WarehouseProductUnits
             .AsNoTracking()
             .Join(
@@ -578,17 +580,20 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             document.CreatedAtUtc,
             document.UpdatedByUserKey,
             document.UpdatedAtUtc,
-            Lines = document.Lines.OrderBy(x => x.Id).Select(line => new
+            Lines = document.Lines.OrderBy(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine x) { return x.Id; }).Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine line)
             {
-                line.IdInventoryItem,
-                line.IdUnit,
-                line.IdSalesPlanReference,
-                line.Quantity,
-                line.ConversionFactor,
-                line.BaseQuantity,
-                line.ProductNameSnapshot,
-                line.VariantNameSnapshot,
-                line.UnitNameSnapshot
+                return new
+                {
+                    line.IdInventoryItem,
+                    line.IdUnit,
+                    line.IdSalesPlanReference,
+                    line.Quantity,
+                    line.ConversionFactor,
+                    line.BaseQuantity,
+                    line.ProductNameSnapshot,
+                    line.VariantNameSnapshot,
+                    line.UnitNameSnapshot
+                };
             })
         });
     }

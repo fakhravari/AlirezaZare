@@ -134,8 +134,11 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
     private async Task PopulateWarehouses(CancellationToken cancellationToken)
     {
         ViewData["Warehouses"] = (await data.ReadSalesWarehousesAsync(cancellationToken))
-            .Select(w => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
-                { Value = w.Id.ToString(), Text = w.Text }).ToList();
+            .Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreSalesWarehouseData w)
+            {
+                return new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                { Value = w.Id.ToString(), Text = w.Text };
+            }).ToList();
     }
 
     private static string? NormalizeOptionalUrl(string? value)

@@ -232,7 +232,7 @@ public partial class ShopDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<AccountAddress>(entity =>
+        modelBuilder.Entity<AccountAddress>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountAddress> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Address");
 
@@ -311,11 +311,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_Address_Province");
         });
 
-        modelBuilder.Entity<AccountArticleFeedback>(entity =>
+        modelBuilder.Entity<AccountArticleFeedback>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountArticleFeedback> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ArticleFeedback");
 
-            entity.ToTable("ArticleFeedback", "Account", table =>
+            entity.ToTable("ArticleFeedback", "Account", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.AccountArticleFeedback> table)
             {
                 table.HasCheckConstraint("CK_Account_ArticleFeedback_Rating", "([Rating] IS NULL OR [Rating]>=(1) AND [Rating]<=(5))");
             });
@@ -369,11 +369,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_ArticleFeedback_Status");
         });
 
-        modelBuilder.Entity<AccountArticleInteraction>(entity =>
+        modelBuilder.Entity<AccountArticleInteraction>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountArticleInteraction> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ArticleInteraction");
 
-            entity.ToTable("ArticleInteraction", "Account", table =>
+            entity.ToTable("ArticleInteraction", "Account", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.AccountArticleInteraction> table)
             {
                 table.HasCheckConstraint("CK_Account_ArticleInteraction_Type", "([InteractionType]=N'read' OR [InteractionType]=N'bookmark' OR [InteractionType]=N'like')");
             });
@@ -412,7 +412,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_ArticleInteraction_Profile");
         });
 
-        modelBuilder.Entity<AccountCart>(entity =>
+        modelBuilder.Entity<AccountCart>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCart> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Cart");
 
@@ -438,11 +438,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_Cart_Profile");
         });
 
-        modelBuilder.Entity<AccountCartItem>(entity =>
+        modelBuilder.Entity<AccountCartItem>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCartItem> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_CartItem");
 
-            entity.ToTable("CartItem", "Account", table =>
+            entity.ToTable("CartItem", "Account", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.AccountCartItem> table)
             {
                 table.HasCheckConstraint("CK_Account_CartItem_Quantity", "([Quantity]>=(1) AND [Quantity]<=(99))");
             });
@@ -501,7 +501,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_CartItem_WarehouseProductVariant");
         });
 
-        modelBuilder.Entity<AccountCartItemAccessory>(entity =>
+        modelBuilder.Entity<AccountCartItemAccessory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCartItemAccessory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_CartItemAccessory");
 
@@ -534,7 +534,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_CartItemAccessory_ProductAccessory");
         });
 
-        modelBuilder.Entity<AccountCompareItem>(entity =>
+        modelBuilder.Entity<AccountCompareItem>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCompareItem> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_CompareItem");
 
@@ -571,11 +571,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_CompareItem_Profile");
         });
 
-        modelBuilder.Entity<AccountCoupon>(entity =>
+        modelBuilder.Entity<AccountCoupon>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCoupon> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Coupon");
 
-            entity.ToTable("Coupon", "Store", table =>
+            entity.ToTable("Coupon", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.AccountCoupon> table)
             {
                 table.HasCheckConstraint("CK_Account_Coupon_Discount", "([DiscountPercent]>=(1) AND [DiscountPercent]<=(99))");
                 table.HasCheckConstraint("CK_Account_Coupon_UsageLimit", "([UsageLimit]>(0))");
@@ -618,7 +618,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Coupon_Profile");
         });
 
-        modelBuilder.Entity<AccountFavorite>(entity =>
+        modelBuilder.Entity<AccountFavorite>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountFavorite> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Favorite");
 
@@ -655,7 +655,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_Favorite_Profile");
         });
 
-        modelBuilder.Entity<AccountGender>(entity =>
+        modelBuilder.Entity<AccountGender>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountGender> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Gender");
 
@@ -675,7 +675,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<AccountMessage>(entity =>
+        modelBuilder.Entity<AccountMessage>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountMessage> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Message");
 
@@ -717,11 +717,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_Message_Profile");
         });
 
-        modelBuilder.Entity<AccountPriceAlert>(entity =>
+        modelBuilder.Entity<AccountPriceAlert>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountPriceAlert> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_PriceAlert");
 
-            entity.ToTable("PriceAlert", "Account", table =>
+            entity.ToTable("PriceAlert", "Account", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.AccountPriceAlert> table)
             {
                 table.HasCheckConstraint("CK_Account_PriceAlert_Price", "([PriceAtRegistration]>=(0))");
                 table.HasCheckConstraint("CK_Account_PriceAlert_Scope", "([Scope]=N'variant' OR [Scope]=N'all')");
@@ -771,7 +771,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_PriceAlert_Profile");
         });
 
-        modelBuilder.Entity<AccountProfile>(entity =>
+        modelBuilder.Entity<AccountProfile>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountProfile> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Profile");
 
@@ -825,7 +825,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_Profile_Gender_IdGender");
         });
 
-        modelBuilder.Entity<AccountRecentSearch>(entity =>
+        modelBuilder.Entity<AccountRecentSearch>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountRecentSearch> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_RecentSearch");
 
@@ -857,11 +857,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_RecentSearch_Profile");
         });
 
-        modelBuilder.Entity<EmailVerificationCode>(entity =>
+        modelBuilder.Entity<EmailVerificationCode>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.EmailVerificationCode> entity)
         {
             entity.HasKey(e => e.Email).HasName("PK_EmailVerificationCode");
 
-            entity.ToTable("EmailVerificationCode", "Account", table =>
+            entity.ToTable("EmailVerificationCode", "Account", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.EmailVerificationCode> table)
             {
                 table.HasCheckConstraint("CK_Account_EmailVerificationCode_Attempts", "([Attempts]>=(0) AND [Attempts]<=(5))");
                 table.HasCheckConstraint("CK_Account_EmailVerificationCode_LifetimeMinutes", "([LifetimeMinutes]>=(1) AND [LifetimeMinutes]<=(1440))");
@@ -883,7 +883,7 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("datetime2(3)");
         });
 
-        modelBuilder.Entity<StoreCouponUsage>(entity =>
+        modelBuilder.Entity<StoreCouponUsage>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.StoreCouponUsage> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_CouponUsage");
 
@@ -916,11 +916,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_CouponUsage_Order");
         });
 
-        modelBuilder.Entity<StoreCustomerOrderItem>(entity =>
+        modelBuilder.Entity<StoreCustomerOrderItem>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_OrderItem");
 
-            entity.ToTable("OrderItem", "Store", table =>
+            entity.ToTable("OrderItem", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem> table)
             {
                 table.HasCheckConstraint("CK_Account_CustomerOrderItem_Quantity", "([Quantity]>(0))");
             });
@@ -988,11 +988,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_OrderItem_PriceVersion");
         });
 
-        modelBuilder.Entity<StoreCustomerOrderReference>(entity =>
+        modelBuilder.Entity<StoreCustomerOrderReference>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Order");
 
-            entity.ToTable("Order", "Store", table =>
+            entity.ToTable("Order", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference> table)
             {
                 table.HasCheckConstraint("CK_Store_Order_CouponAmounts", "([SubtotalAmount]>=[CouponDiscountAmount])");
                 table.HasCheckConstraint("CK_Store_Order_CouponDiscountAmount", "([CouponDiscountAmount]>=(0))");
@@ -1082,11 +1082,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_Order_WarehouseDocument");
         });
 
-        modelBuilder.Entity<StorePaymentAttempt>(entity =>
+        modelBuilder.Entity<StorePaymentAttempt>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_PaymentAttempt");
 
-            entity.ToTable("PaymentAttempt", "Store", table =>
+            entity.ToTable("PaymentAttempt", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> table)
             {
                 table.HasCheckConstraint("CK_Store_PaymentAttempt_Amount", "([Amount]>(0))");
                 table.HasCheckConstraint("CK_Store_PaymentAttempt_Verification", "([IdStatus]<>(5) OR [GatewayReference] IS NOT NULL AND [ReceiptReference] IS NOT NULL AND [PaidAtUtc] IS NOT NULL)");
@@ -1148,11 +1148,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_PaymentAttempt_Order");
         });
 
-        modelBuilder.Entity<AdminPermission>(entity =>
+        modelBuilder.Entity<AdminPermission>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Admin.Entities.AdminPermission> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Permission");
 
-            entity.ToTable("Permission", "Admin", table =>
+            entity.ToTable("Permission", "Admin", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Admin.Entities.AdminPermission> table)
             {
                 table.HasCheckConstraint("CK_Admin_Permission_Name_NotEmpty", "(len(ltrim(rtrim([Name])))>(0))");
             });
@@ -1207,11 +1207,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Admin_Permission_Parent");
         });
 
-        modelBuilder.Entity<AdminRole>(entity =>
+        modelBuilder.Entity<AdminRole>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Admin.Entities.AdminRole> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Role");
 
-            entity.ToTable("Role", "Admin", table =>
+            entity.ToTable("Role", "Admin", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Admin.Entities.AdminRole> table)
             {
                 table.HasCheckConstraint("CK_Admin_Role_Name_NotEmpty", "(len(ltrim(rtrim([Name])))>(0))");
             });
@@ -1238,7 +1238,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<AdminRolePermission>(entity =>
+        modelBuilder.Entity<AdminRolePermission>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Admin.Entities.AdminRolePermission> entity)
         {
             entity.HasKey(e => new { e.IdRole, e.IdPermission }).HasName("PK_RolePermission");
 
@@ -1266,11 +1266,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Admin_RolePermission_Role");
         });
 
-        modelBuilder.Entity<AdminSystemUser>(entity =>
+        modelBuilder.Entity<AdminSystemUser>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Admin.Entities.AdminSystemUser> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SystemUser");
 
-            entity.ToTable("SystemUser", "Admin", table =>
+            entity.ToTable("SystemUser", "Admin", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Admin.Entities.AdminSystemUser> table)
             {
                 table.HasCheckConstraint("CK_Admin_SystemUser_DisplayName_NotEmpty", "(len(ltrim(rtrim([DisplayName])))>(0))");
                 table.HasCheckConstraint("CK_Admin_SystemUser_PasswordHash_NotEmpty", "(len([PasswordHash])>(0))");
@@ -1315,7 +1315,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<AdminSystemUserWarehouse>(entity =>
+        modelBuilder.Entity<AdminSystemUserWarehouse>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Admin.Entities.AdminSystemUserWarehouse> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SystemUserWarehouse");
 
@@ -1352,7 +1352,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Admin_SystemUserWarehouseAccess_Warehouse");
         });
 
-        modelBuilder.Entity<AdminUserRole>(entity =>
+        modelBuilder.Entity<AdminUserRole>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Admin.Entities.AdminUserRole> entity)
         {
             entity.HasKey(e => new { e.IdUser, e.IdRole }).HasName("PK_SystemUserRole");
 
@@ -1380,7 +1380,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Admin_SystemUserRole_User");
         });
 
-        modelBuilder.Entity<ArticleFeedbackStatusReference>(entity =>
+        modelBuilder.Entity<ArticleFeedbackStatusReference>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.ArticleFeedbackStatusReference> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ArticleFeedbackStatus");
 
@@ -1403,7 +1403,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<ContactMessageStatusReference>(entity =>
+        modelBuilder.Entity<ContactMessageStatusReference>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.ContactMessageStatusReference> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ContactMessageStatus");
 
@@ -1426,7 +1426,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<GeoCity>(entity =>
+        modelBuilder.Entity<GeoCity>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.GeoCity> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_City");
 
@@ -1477,7 +1477,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Geo_City_Province");
         });
 
-        modelBuilder.Entity<GeoCountry>(entity =>
+        modelBuilder.Entity<GeoCountry>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.GeoCountry> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Country");
 
@@ -1503,7 +1503,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<GeoProvince>(entity =>
+        modelBuilder.Entity<GeoProvince>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.GeoProvince> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Province");
 
@@ -1536,7 +1536,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Geo_Province_Country");
         });
 
-        modelBuilder.Entity<MagazineArticle>(entity =>
+        modelBuilder.Entity<MagazineArticle>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticle> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_MagazineArticle");
 
@@ -1636,7 +1636,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Mag_Article_Topic");
         });
 
-        modelBuilder.Entity<MagazineArticleArea>(entity =>
+        modelBuilder.Entity<MagazineArticleArea>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleArea> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ArticleArea");
 
@@ -1653,7 +1653,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<MagazineArticleBranch>(entity =>
+        modelBuilder.Entity<MagazineArticleBranch>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleBranch> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ArticleBranch");
 
@@ -1670,7 +1670,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<MagazineArticleCategory>(entity =>
+        modelBuilder.Entity<MagazineArticleCategory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleCategory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ArticleCategory");
 
@@ -1687,7 +1687,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<MagazineArticleMetric>(entity =>
+        modelBuilder.Entity<MagazineArticleMetric>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleMetric> entity)
         {
             entity.HasKey(e => e.IdMagazineArticle).HasName("PK_MagazineArticleMetric");
 
@@ -1711,7 +1711,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Mag_MagazineArticleMetric_Article");
         });
 
-        modelBuilder.Entity<MagazineArticleRelated>(entity =>
+        modelBuilder.Entity<MagazineArticleRelated>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleRelated> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_MagazineArticleRelated");
 
@@ -1745,7 +1745,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Mag_Related_Article");
         });
 
-        modelBuilder.Entity<MagazineArticleSection>(entity =>
+        modelBuilder.Entity<MagazineArticleSection>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleSection> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_MagazineArticleSection");
 
@@ -1773,7 +1773,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_MagazineArticleSection_Article");
         });
 
-        modelBuilder.Entity<MagazineArticleSource>(entity =>
+        modelBuilder.Entity<MagazineArticleSource>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleSource> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_MagazineArticleSource");
 
@@ -1802,7 +1802,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_MagazineArticleSource_Article");
         });
 
-        modelBuilder.Entity<MagazineArticleTag>(entity =>
+        modelBuilder.Entity<MagazineArticleTag>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleTag> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_MagazineArticleTag");
 
@@ -1831,7 +1831,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Mag_MagazineArticleTag_Article");
         });
 
-        modelBuilder.Entity<MagazineArticleTopic>(entity =>
+        modelBuilder.Entity<MagazineArticleTopic>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.MagazineArticleTopic> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ArticleTopic");
 
@@ -1848,7 +1848,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<OrderStatusReference>(entity =>
+        modelBuilder.Entity<OrderStatusReference>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.OrderStatusReference> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_OrderStatus");
 
@@ -1864,7 +1864,7 @@ public partial class ShopDbContext : DbContext
                 .HasMaxLength(80);
         });
 
-        modelBuilder.Entity<PaymentAttemptStatusReference>(entity =>
+        modelBuilder.Entity<PaymentAttemptStatusReference>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.PaymentAttemptStatusReference> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_PaymentAttemptStatus");
 
@@ -1887,11 +1887,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<ProductFeedback>(entity =>
+        modelBuilder.Entity<ProductFeedback>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.ProductFeedback> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductFeedback");
 
-            entity.ToTable("ProductFeedback", "Store", table =>
+            entity.ToTable("ProductFeedback", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.ProductFeedback> table)
             {
                 table.HasCheckConstraint("CK_Store_ProductFeedback_Rating", "([FeedbackType]=N'reviews' AND [Rating] IS NOT NULL AND ([Rating]>=(1) AND [Rating]<=(5)) OR [FeedbackType]=N'questions' AND [Rating] IS NULL)");
                 table.HasCheckConstraint("CK_Store_ProductFeedback_Type", "([FeedbackType]=N'questions' OR [FeedbackType]=N'reviews')");
@@ -1954,7 +1954,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductFeedback_Profile");
         });
 
-        modelBuilder.Entity<ProductFeedbackStatus>(entity =>
+        modelBuilder.Entity<ProductFeedbackStatus>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.ProductFeedbackStatus> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductFeedbackStatus");
 
@@ -1970,7 +1970,7 @@ public partial class ShopDbContext : DbContext
                 .HasMaxLength(80);
         });
 
-        modelBuilder.Entity<StoreAccessory>(entity =>
+        modelBuilder.Entity<StoreAccessory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreAccessory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Accessory");
 
@@ -1990,7 +1990,7 @@ public partial class ShopDbContext : DbContext
                 .HasMaxLength(300);
         });
 
-        modelBuilder.Entity<StoreAttributeDefinition>(entity =>
+        modelBuilder.Entity<StoreAttributeDefinition>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreAttributeDefinition> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_AttributeDefinition");
 
@@ -2031,11 +2031,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreBank>(entity =>
+        modelBuilder.Entity<StoreBank>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreBank> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Bank");
 
-            entity.ToTable("Bank", "Store", table =>
+            entity.ToTable("Bank", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreBank> table)
             {
                 table.HasCheckConstraint("CK_Store_Bank_Name", "(len(ltrim(rtrim([NameFa])))>(0))");
             });
@@ -2065,7 +2065,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreBrand>(entity =>
+        modelBuilder.Entity<StoreBrand>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreBrand> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Brand");
 
@@ -2110,11 +2110,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_Brand_Country");
         });
 
-        modelBuilder.Entity<StoreBrandEditorial>(entity =>
+        modelBuilder.Entity<StoreBrandEditorial>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreBrandEditorial> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_BrandEditorial");
 
-            entity.ToTable("BrandEditorial", "Store", table =>
+            entity.ToTable("BrandEditorial", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreBrandEditorial> table)
             {
                 table.HasCheckConstraint("CK_Store_BrandEditorial_Json", "(([CompanyIntroductionsJson] IS NULL OR isjson([CompanyIntroductionsJson])=(1)) AND ([ProductFamiliesJson] IS NULL OR isjson([ProductFamiliesJson])=(1)) AND ([StrengthsJson] IS NULL OR isjson([StrengthsJson])=(1)))");
             });
@@ -2162,11 +2162,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_BrandEditorial_Brand");
         });
 
-        modelBuilder.Entity<StoreCatalogFeature>(entity =>
+        modelBuilder.Entity<StoreCatalogFeature>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreCatalogFeature> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_CatalogFeature");
 
-            entity.ToTable("CatalogFeature", "Store", table =>
+            entity.ToTable("CatalogFeature", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreCatalogFeature> table)
             {
                 table.HasCheckConstraint("CK_Store_CatalogFeature_Kind", "([Kind]=(2) OR [Kind]=(1))");
                 table.HasCheckConstraint("CK_Store_CatalogFeature_Name", "(len(ltrim(rtrim([Name])))>(0))");
@@ -2208,11 +2208,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_CatalogFeature_Parent");
         });
 
-        modelBuilder.Entity<StoreCategory>(entity =>
+        modelBuilder.Entity<StoreCategory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreCategory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Category");
 
-            entity.ToTable("Category", "Store", table =>
+            entity.ToTable("Category", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreCategory> table)
             {
                 table.HasCheckConstraint("CK_Store_Category_IconClass", "([IconClass] like N'bi-%' AND charindex(N' ',[IconClass])=(0))");
                 table.HasCheckConstraint("CK_Store_Category_PathJson", "(isjson([PathJson])=(1))");
@@ -2278,7 +2278,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_Category_Parent");
         });
 
-        modelBuilder.Entity<StoreCategoryCatalogFeature>(entity =>
+        modelBuilder.Entity<StoreCategoryCatalogFeature>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreCategoryCatalogFeature> entity)
         {
             entity.HasKey(e => new { e.IdCategory, e.IdFeature }).HasName("PK_CategoryCatalogFeature");
 
@@ -2306,7 +2306,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_CategoryCatalogFeature_Feature");
         });
 
-        modelBuilder.Entity<StoreContactMessage>(entity =>
+        modelBuilder.Entity<StoreContactMessage>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreContactMessage> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ContactFormMessage");
 
@@ -2355,11 +2355,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_ContactFormMessage_Status");
         });
 
-        modelBuilder.Entity<StoreContentPage>(entity =>
+        modelBuilder.Entity<StoreContentPage>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreContentPage> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ContentPage");
 
-            entity.ToTable("ContentPage", "Store", table =>
+            entity.ToTable("ContentPage", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreContentPage> table)
             {
                 table.HasCheckConstraint("CK_Store_ContentPage_ContentSource", "([ContentSource]=N'Demo' OR [ContentSource]=N'Database' OR [ContentSource]=N'Razor')");
             });
@@ -2397,11 +2397,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreContentPageSection>(entity =>
+        modelBuilder.Entity<StoreContentPageSection>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreContentPageSection> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ContentPageSection");
 
-            entity.ToTable("ContentPageSection", "Store", table =>
+            entity.ToTable("ContentPageSection", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreContentPageSection> table)
             {
                 table.HasCheckConstraint("CK_Store_ContentPageSection_DataJson", "([DataJson] IS NULL OR isjson([DataJson])=(1))");
             });
@@ -2438,7 +2438,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ContentPageSection_Page");
         });
 
-        modelBuilder.Entity<StoreFaqItem>(entity =>
+        modelBuilder.Entity<StoreFaqItem>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreFaqItem> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_FaqItem");
 
@@ -2476,7 +2476,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_FaqItem_Page");
         });
 
-        modelBuilder.Entity<StoreHomeCategoryTab>(entity =>
+        modelBuilder.Entity<StoreHomeCategoryTab>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreHomeCategoryTab> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_HomeCategoryTab");
 
@@ -2504,7 +2504,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_HomeCategoryTab_Category");
         });
 
-        modelBuilder.Entity<StoreHomeTestimonial>(entity =>
+        modelBuilder.Entity<StoreHomeTestimonial>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreHomeTestimonial> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_HomeTestimonial");
 
@@ -2542,7 +2542,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_HomeTestimonial_Independent_Product");
         });
 
-        modelBuilder.Entity<StoreNewsletterSubscriber>(entity =>
+        modelBuilder.Entity<StoreNewsletterSubscriber>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreNewsletterSubscriber> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_NewsletterSubscriber");
 
@@ -2565,7 +2565,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreOrderAccessory>(entity =>
+        modelBuilder.Entity<StoreOrderAccessory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreOrderAccessory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_OrderAccessory");
 
@@ -2631,11 +2631,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_OrderAccessory_SalesPlan");
         });
 
-        modelBuilder.Entity<StorePriceVersion>(entity =>
+        modelBuilder.Entity<StorePriceVersion>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StorePriceVersion> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_PriceVersion");
 
-            entity.ToTable("PriceVersion", "Store", table =>
+            entity.ToTable("PriceVersion", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StorePriceVersion> table)
             {
                 table.HasCheckConstraint("CK_PriceVersion_AmountByComponent", "([PriceBeforeDiscountAmount]>=(0))");
                 table.HasCheckConstraint("CK_Store_PriceVersion_DiscountRange", "([DiscountPercent]>=(0) AND [DiscountPercent]<(100))");
@@ -2732,11 +2732,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_PriceVersion_SalesPlan");
         });
 
-        modelBuilder.Entity<StoreProductAccessory>(entity =>
+        modelBuilder.Entity<StoreProductAccessory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductAccessory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductAccessory");
 
-            entity.ToTable("ProductAccessory", "Store", table =>
+            entity.ToTable("ProductAccessory", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductAccessory> table)
             {
                 table.HasCheckConstraint("CK_Store_ProductAccessory_DisplayDiscountPercent", "([DisplayDiscountPercent] IS NULL OR [DisplayDiscountPercent]>=(0) AND [DisplayDiscountPercent]<(100))");
             });
@@ -2776,11 +2776,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductAccessory_Product");
         });
 
-        modelBuilder.Entity<StoreProductAsset>(entity =>
+        modelBuilder.Entity<StoreProductAsset>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductAsset> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductAsset");
 
-            entity.ToTable("ProductAsset", "Store", table =>
+            entity.ToTable("ProductAsset", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductAsset> table)
             {
                 table.HasCheckConstraint("CK_ProductAsset_DefaultImage", "([IsDefault]=(0) OR [IdMediaType]=(1))");
             });
@@ -2837,11 +2837,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_ProductAsset_Type");
         });
 
-        modelBuilder.Entity<StoreProductBadge>(entity =>
+        modelBuilder.Entity<StoreProductBadge>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductBadge> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductBadge");
 
-            entity.ToTable("ProductBadge", "Store", table =>
+            entity.ToTable("ProductBadge", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductBadge> table)
             {
                 table.HasCheckConstraint("CK_ProductBadge_BackgroundColor", "(len([BackgroundColor])=(7) AND left([BackgroundColor],(1))='#' AND NOT (substring([BackgroundColor],(2),(6))) collate Latin1_General_100_BIN2 like '%[^0-9A-Fa-f]%')");
                 table.HasCheckConstraint("CK_ProductBadge_BorderColor", "(len([BorderColor])=(7) AND left([BorderColor],(1))='#' AND NOT (substring([BorderColor],(2),(6))) collate Latin1_General_100_BIN2 like '%[^0-9A-Fa-f]%')");
@@ -2875,7 +2875,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreProductBenefit>(entity =>
+        modelBuilder.Entity<StoreProductBenefit>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductBenefit> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductBenefit");
 
@@ -2911,11 +2911,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductBenefit_Product");
         });
 
-        modelBuilder.Entity<StoreProductCatalogFeatureValue>(entity =>
+        modelBuilder.Entity<StoreProductCatalogFeatureValue>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductCatalogFeatureValue> entity)
         {
             entity.HasKey(e => new { e.IdProduct, e.IdFeature, e.IdFeatureValue }).HasName("PK_ProductCatalogFeatureValue");
 
-            entity.ToTable("ProductCatalogFeatureValue", "Store", table =>
+            entity.ToTable("ProductCatalogFeatureValue", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductCatalogFeatureValue> table)
             {
                 table.HasCheckConstraint("CK_Store_ProductCatalogFeatureValue_Kind", "([Kind]=(2))");
             });
@@ -2959,7 +2959,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductCatalogFeatureValue_Value");
         });
 
-        modelBuilder.Entity<StoreProductCollection>(entity =>
+        modelBuilder.Entity<StoreProductCollection>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductCollection> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductCollection");
 
@@ -2979,7 +2979,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreProductCollectionItem>(entity =>
+        modelBuilder.Entity<StoreProductCollectionItem>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductCollectionItem> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductCollectionItem");
 
@@ -3014,7 +3014,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductCollectionItem_Product");
         });
 
-        modelBuilder.Entity<StoreProductMediaType>(entity =>
+        modelBuilder.Entity<StoreProductMediaType>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductMediaType> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductMediaType");
 
@@ -3031,11 +3031,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreProductSalesPlanOffer>(entity =>
+        modelBuilder.Entity<StoreProductSalesPlanOffer>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOffer> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductSalesPlanOffer");
 
-            entity.ToTable("ProductSalesPlanOffer", "Store", table =>
+            entity.ToTable("ProductSalesPlanOffer", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOffer> table)
             {
                 table.HasCheckConstraint("CK_Store_ProductSalesPlanOffer_MaxPurchase_Positive", "([MaxPurchaseQuantity]>(0))");
             });
@@ -3079,7 +3079,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductSalesPlanOffer_SalesPlan");
         });
 
-        modelBuilder.Entity<StoreProductSalesPlanOfferAccessory>(entity =>
+        modelBuilder.Entity<StoreProductSalesPlanOfferAccessory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferAccessory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductSalesPlanOfferAccessory");
 
@@ -3120,7 +3120,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductSalesPlanOfferAccessory_Offer");
         });
 
-        modelBuilder.Entity<StoreProductSalesPlanOfferSpecificationOverride>(entity =>
+        modelBuilder.Entity<StoreProductSalesPlanOfferSpecificationOverride>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferSpecificationOverride> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductSalesPlanOfferSpecificationOverride");
 
@@ -3148,7 +3148,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductSalesPlanOfferSpecificationOverride_Offer");
         });
 
-        modelBuilder.Entity<StoreProductSpecificationValue>(entity =>
+        modelBuilder.Entity<StoreProductSpecificationValue>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductSpecificationValue> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductSpecificationValue");
 
@@ -3184,7 +3184,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductSpecificationValue_Product");
         });
 
-        modelBuilder.Entity<StoreProductVariantSalesPlanOffer>(entity =>
+        modelBuilder.Entity<StoreProductVariantSalesPlanOffer>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductVariantSalesPlanOffer> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductVariantSalesPlanOffer");
 
@@ -3227,7 +3227,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_ProductVariantSalesPlanOffer_WarehouseVariant");
         });
 
-        modelBuilder.Entity<StoreSchemaMigration>(entity =>
+        modelBuilder.Entity<StoreSchemaMigration>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreSchemaMigration> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SchemaMigration");
 
@@ -3248,11 +3248,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreSiteIdentity>(entity =>
+        modelBuilder.Entity<StoreSiteIdentity>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreSiteIdentity> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SiteSetting");
 
-            entity.ToTable("SiteSetting", "Store", table =>
+            entity.ToTable("SiteSetting", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreSiteIdentity> table)
             {
                 table.HasCheckConstraint("CK_Store_SiteSetting_DisplayName", "(len(ltrim(rtrim([DisplayName])))>(0))");
                 table.HasCheckConstraint("CK_Store_SiteSetting_Singleton", "([Id]=(1))");
@@ -3357,7 +3357,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_SiteSetting_Warehouse");
         });
 
-        modelBuilder.Entity<StoreSlider>(entity =>
+        modelBuilder.Entity<StoreSlider>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreSlider> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Slider");
 
@@ -3383,7 +3383,7 @@ public partial class ShopDbContext : DbContext
                 .HasMaxLength(1000);
         });
 
-        modelBuilder.Entity<StoreSpecificationCategory>(entity =>
+        modelBuilder.Entity<StoreSpecificationCategory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreSpecificationCategory> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SpecificationCategory");
 
@@ -3416,7 +3416,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_SpecificationCategory_Group");
         });
 
-        modelBuilder.Entity<StoreSpecificationFeature>(entity =>
+        modelBuilder.Entity<StoreSpecificationFeature>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreSpecificationFeature> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SpecificationFeature");
 
@@ -3449,7 +3449,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_SpecificationFeature_Category");
         });
 
-        modelBuilder.Entity<StoreSpecificationGroup>(entity =>
+        modelBuilder.Entity<StoreSpecificationGroup>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreSpecificationGroup> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SpecificationGroup");
 
@@ -3471,11 +3471,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<StoreVariantCatalogFeatureValue>(entity =>
+        modelBuilder.Entity<StoreVariantCatalogFeatureValue>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreVariantCatalogFeatureValue> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_VariantCatalogFeatureValue");
 
-            entity.ToTable("VariantCatalogFeatureValue", "Store", table =>
+            entity.ToTable("VariantCatalogFeatureValue", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreVariantCatalogFeatureValue> table)
             {
                 table.HasCheckConstraint("CK_Store_VariantCatalogFeatureValue_Kind", "([Kind]=(1))");
                 table.UseSqlOutputClause(false);
@@ -3524,7 +3524,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_VariantCatalogFeatureValue_Variant");
         });
 
-        modelBuilder.Entity<VoucherStatus>(entity =>
+        modelBuilder.Entity<VoucherStatus>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.VoucherStatus> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_VoucherStatus");
 
@@ -3547,11 +3547,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<Company>(entity =>
+        modelBuilder.Entity<Company>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.Company> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Company");
 
-            entity.ToTable("Company", "Warehouse", table =>
+            entity.ToTable("Company", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.Company> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_Company_Code_NotEmpty", "(len(ltrim(rtrim([Code])))>(0))");
                 table.HasCheckConstraint("CK_Warehouse_Company_Name_NotEmpty", "(len(ltrim(rtrim([Name])))>(0))");
@@ -3590,7 +3590,7 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<InventoryItem>(entity =>
+        modelBuilder.Entity<InventoryItem>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.InventoryItem> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_InventoryItem");
 
@@ -3634,7 +3634,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_InventoryItem_ProductVariant");
         });
 
-        modelBuilder.Entity<ProductAttribute>(entity =>
+        modelBuilder.Entity<ProductAttribute>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.ProductAttribute> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductAttribute");
 
@@ -3671,11 +3671,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_ProductAttribute_Product");
         });
 
-        modelBuilder.Entity<ProductAttributeValue>(entity =>
+        modelBuilder.Entity<ProductAttributeValue>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.ProductAttributeValue> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductAttributeValue");
 
-            entity.ToTable("ProductAttributeValue", "Warehouse", table =>
+            entity.ToTable("ProductAttributeValue", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.ProductAttributeValue> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_ProductAttributeValue_Swatch", "([Swatch] IS NULL OR len([Swatch])=(7) AND left([Swatch],(1))='#' AND NOT (substring([Swatch],(2),(6))) collate Latin1_General_100_BIN2 like '%[^0-9A-Fa-f]%')");
             });
@@ -3720,7 +3720,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_ProductAttributeValue_Attribute");
         });
 
-        modelBuilder.Entity<ProductVariant>(entity =>
+        modelBuilder.Entity<ProductVariant>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.ProductVariant> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductVariant");
 
@@ -3769,7 +3769,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_ProductVariant_VariantName");
         });
 
-        modelBuilder.Entity<ProductVariantAttributeValue>(entity =>
+        modelBuilder.Entity<ProductVariantAttributeValue>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.ProductVariantAttributeValue> entity)
         {
             entity.HasKey(e => new { e.IdProductVariant, e.IdProductAttribute }).HasName("PK_ProductVariantAttributeValue");
 
@@ -3806,11 +3806,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_ProductVariantAttributeValue_Variant");
         });
 
-        modelBuilder.Entity<SalesPlanReference>(entity =>
+        modelBuilder.Entity<SalesPlanReference>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SalesPlanReference");
 
-            entity.ToTable("SalesPlanReference", "Warehouse", table =>
+            entity.ToTable("SalesPlanReference", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_SalesPlanReference_Key_NotEmpty", "(len(ltrim(rtrim([StoreSalesPlanKey])))>(0))");
                 table.HasCheckConstraint("CK_Warehouse_SalesPlanReference_Name_NotEmpty", "(len(ltrim(rtrim([DisplayName])))>(0))");
@@ -3879,11 +3879,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_SalesPlanReference_OwnerType");
         });
 
-        modelBuilder.Entity<StockBalance>(entity =>
+        modelBuilder.Entity<StockBalance>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.StockBalance> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_StockBalance");
 
-            entity.ToTable("StockBalance", "Warehouse", table =>
+            entity.ToTable("StockBalance", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.StockBalance> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_StockBalance_Minimum_NonNegative", "([MinimumQuantity]>=(0))");
                 table.HasCheckConstraint("CK_Warehouse_StockBalance_Quantity_NonNegative", "([Quantity]>=(0))");
@@ -3943,11 +3943,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_StockBalance_Warehouse");
         });
 
-        modelBuilder.Entity<VariantName>(entity =>
+        modelBuilder.Entity<VariantName>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.VariantName> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_VariantName");
 
-            entity.ToTable("VariantName", "Warehouse", table =>
+            entity.ToTable("VariantName", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.VariantName> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_VariantName_Name", "(len(ltrim(rtrim([Name])))>(0))");
                 table.UseSqlOutputClause(false);
@@ -3985,11 +3985,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_VariantName_Parent");
         });
 
-        modelBuilder.Entity<Voucher>(entity =>
+        modelBuilder.Entity<Voucher>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Voucher");
 
-            entity.ToTable("Voucher", "Warehouse", table =>
+            entity.ToTable("Voucher", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_WarehouseDocument_CreatedBy_NotEmpty", "(len(ltrim(rtrim([CreatedByUserKey])))>(0))");
             });
@@ -4089,11 +4089,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_WarehouseDocument_Status");
         });
 
-        modelBuilder.Entity<VoucherAudit>(entity =>
+        modelBuilder.Entity<VoucherAudit>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.VoucherAudit> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_VoucherAudit");
 
-            entity.ToTable("VoucherAudit", "Warehouse", table =>
+            entity.ToTable("VoucherAudit", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.VoucherAudit> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_DocumentAudit_Action", "([Action]=N'Deleted' OR [Action]=N'Updated' OR [Action]=N'Created')");
                 table.HasCheckConstraint("CK_Warehouse_DocumentAudit_Snapshots", "(([BeforeJson] IS NULL OR isjson([BeforeJson])=(1)) AND ([AfterJson] IS NULL OR isjson([AfterJson])=(1)))");
@@ -4126,11 +4126,11 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bigint");
         });
 
-        modelBuilder.Entity<VoucherLine>(entity =>
+        modelBuilder.Entity<VoucherLine>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.VoucherLine> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_VoucherLine");
 
-            entity.ToTable("VoucherLine", "Warehouse", table =>
+            entity.ToTable("VoucherLine", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.VoucherLine> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_WarehouseDocumentLine_BaseQuantity_Positive", "([BaseQuantity]>(0))");
                 table.HasCheckConstraint("CK_Warehouse_WarehouseDocumentLine_ConversionFactor_Positive", "([ConversionFactor]>(0))");
@@ -4200,11 +4200,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_WarehouseDocumentLine_Unit");
         });
 
-        modelBuilder.Entity<VoucherType>(entity =>
+        modelBuilder.Entity<VoucherType>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.VoucherType> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_VoucherType");
 
-            entity.ToTable("VoucherType", "Warehouse", table =>
+            entity.ToTable("VoucherType", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.VoucherType> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_DocumentType_Direction", "([Direction]='I' OR [Direction]='R')");
                 table.HasCheckConstraint("CK_Warehouse_DocumentType_Name_NotEmpty", "(len(ltrim(rtrim([Name])))>(0))");
@@ -4241,11 +4241,11 @@ public partial class ShopDbContext : DbContext
                 .HasFilter("([IsSystemSalesDispatch]=(1))");
         });
 
-        modelBuilder.Entity<WarehouseEntity>(entity =>
+        modelBuilder.Entity<WarehouseEntity>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.Warehouse> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Warehouse");
 
-            entity.ToTable("Warehouse", "Warehouse", table =>
+            entity.ToTable("Warehouse", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.Warehouse> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_Warehouse_Code_NotEmpty", "(len(ltrim(rtrim([Code])))>(0))");
                 table.HasCheckConstraint("CK_Warehouse_Warehouse_Name_NotEmpty", "(len(ltrim(rtrim([Name])))>(0))");
@@ -4296,11 +4296,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_Warehouse_Company");
         });
 
-        modelBuilder.Entity<WarehouseParty>(entity =>
+        modelBuilder.Entity<WarehouseParty>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseParty> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Party");
 
-            entity.ToTable("Party", "Warehouse", table =>
+            entity.ToTable("Party", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseParty> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_Party_Name_NotEmpty", "(len(ltrim(rtrim([Name])))>(0))");
                 table.HasCheckConstraint("CK_Warehouse_Party_Type", "([PartyType]=N'Other' OR [PartyType]=N'Warehouse' OR [PartyType]=N'Organization' OR [PartyType]=N'Person')");
@@ -4348,11 +4348,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_Party_Warehouse");
         });
 
-        modelBuilder.Entity<WarehouseProduct>(entity =>
+        modelBuilder.Entity<WarehouseProduct>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseProduct> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Product");
 
-            entity.ToTable("Product", "Warehouse", table =>
+            entity.ToTable("Product", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseProduct> table)
             {
                 table.HasCheckConstraint("CK_Product_ProductKey_NotBlank_105", "(len(ltrim(rtrim([ProductKey])))>(0))");
                 table.HasCheckConstraint("CK_Warehouse_Product_Name_NotEmpty", "(len(ltrim(rtrim([NameFa])))>(0))");
@@ -4436,11 +4436,11 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_Product_Category");
         });
 
-        modelBuilder.Entity<WarehouseProductUnit>(entity =>
+        modelBuilder.Entity<WarehouseProductUnit>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductUnit");
 
-            entity.ToTable("ProductUnit", "Warehouse", table =>
+            entity.ToTable("ProductUnit", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_ProductUnit_BaseFactor_IsOne", "([IsBaseUnit]=(0) OR [ConversionFactor]=(1))");
                 table.HasCheckConstraint("CK_Warehouse_ProductUnit_ConversionFactor_Positive", "([ConversionFactor]>(0))");
@@ -4493,7 +4493,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_ProductUnit_Unit");
         });
 
-        modelBuilder.Entity<WarehouseSchemaMigration>(entity =>
+        modelBuilder.Entity<WarehouseSchemaMigration>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseSchemaMigration> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_SchemaMigration");
 
@@ -4514,11 +4514,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<WarehouseStockMovement>(entity =>
+        modelBuilder.Entity<WarehouseStockMovement>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockMovement> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_StockMovement");
 
-            entity.ToTable("StockMovement", "Warehouse", table =>
+            entity.ToTable("StockMovement", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockMovement> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_StockMovement_NonZero", "([QuantityDelta]<>(0))");
             });
@@ -4589,7 +4589,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_StockMovement_Warehouse");
         });
 
-        modelBuilder.Entity<WarehouseStockOwner>(entity =>
+        modelBuilder.Entity<WarehouseStockOwner>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_WarehouseStockOwner");
 
@@ -4631,7 +4631,7 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_WarehouseStockOwner_Warehouse");
         });
 
-        modelBuilder.Entity<WarehouseStockOwnerType>(entity =>
+        modelBuilder.Entity<WarehouseStockOwnerType>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwnerType> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_StockOwnerType");
 
@@ -4651,11 +4651,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<WarehouseUnit>(entity =>
+        modelBuilder.Entity<WarehouseUnit>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseUnit> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_Unit");
 
-            entity.ToTable("Unit", "Warehouse", table =>
+            entity.ToTable("Unit", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseUnit> table)
             {
                 table.HasCheckConstraint("CK_Warehouse_Unit_NameFa_NotEmpty", "(len(ltrim(rtrim([NameFa])))>(0))");
             });

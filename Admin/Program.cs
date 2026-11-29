@@ -10,8 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddPersistentDataProtection(builder.Configuration, builder.Environment.ContentRootPath,
     builder.Environment.EnvironmentName);
 builder.Services.AddScoped<MediaCdnViewDataFilter>();
-builder.Services.AddControllersWithViews(options => options.Filters.AddService<MediaCdnViewDataFilter>());
-builder.Services.AddAuthentication("AdminCookie").AddCookie("AdminCookie", options =>
+builder.Services.AddControllersWithViews(delegate (global::Microsoft.AspNetCore.Mvc.MvcOptions options) { options.Filters.AddService<MediaCdnViewDataFilter>(); });
+builder.Services.AddAuthentication("AdminCookie").AddCookie("AdminCookie", delegate (global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions options)
 {
     options.Cookie.Name = "Shop.Admin.Session";
     options.Cookie.HttpOnly = true;
@@ -23,12 +23,11 @@ builder.Services.AddAuthentication("AdminCookie").AddCookie("AdminCookie", optio
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.EventsType = typeof(AdminCookieEvents);
 });
-builder.Services.AddAuthorization(options =>
-    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-builder.Services.AddRateLimiter(options =>
+builder.Services.AddAuthorization(delegate (global::Microsoft.AspNetCore.Authorization.AuthorizationOptions options) { options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build(); });
+builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimiting.RateLimiterOptions options)
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddFixedWindowLimiter("admin-login", limiter =>
+    options.AddFixedWindowLimiter("admin-login", delegate (global::System.Threading.RateLimiting.FixedWindowRateLimiterOptions limiter)
     {
         limiter.PermitLimit = 5;
         limiter.Window = TimeSpan.FromMinutes(1);
@@ -39,19 +38,19 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddScoped<AdminAuthentication>();
 builder.Services.AddScoped<AdminCookieEvents>();
 builder.Services.AddScoped<FtpMediaUploadService>();
-builder.Services.Configure<MvcOptions>(options => options.Filters.Add<AdminPermissionFilter>());
+builder.Services.Configure<MvcOptions>(delegate (global::Microsoft.AspNetCore.Mvc.MvcOptions options) { options.Filters.Add<AdminPermissionFilter>(); });
 
 builder.Services.AddShopDatabase(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped(provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext!.User);
+builder.Services.AddScoped(delegate (global::System.IServiceProvider provider) { return provider.GetRequiredService<IHttpContextAccessor>().HttpContext!.User; });
 builder.Services.AddAdminDataOperations();
 builder.Services.AddHostedService<AdminBootstrapper>();
 
 var app = builder.Build();
 
-app.Use(async (context, next) =>
+app.Use(async delegate (global::Microsoft.AspNetCore.Http.HttpContext context, global::System.Func<global::System.Threading.Tasks.Task> next)
 {
-    context.Response.OnStarting(() =>
+    context.Response.OnStarting(delegate ()
     {
         context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate, max-age=0";
         context.Response.Headers.Pragma = "no-cache";

@@ -141,8 +141,8 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
                 x.version.PriceBeforeDiscountAmount, x.version.DiscountPercent, x.version.FinalPriceAmount,
                 x.version.IsActive, x.version.CreatedAtUtc, x.version.ChangeReason, x.x.Accessory.Name))
             .ToListAsync(ct);
-        decimal[] productIds = references.Select(x => x.IdProduct).Distinct().ToArray();
-        decimal[] accessoryIds = references.Select(x => x.IdAccessory).Distinct().ToArray();
+        decimal[] productIds = references.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x) { return x.IdProduct; }).Distinct().ToArray();
+        decimal[] accessoryIds = references.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x) { return x.IdAccessory; }).Distinct().ToArray();
         var requirements = accessoryIds.Length == 0 ? [] : await db.StoreProductAccessories.AsNoTracking()
             .Where(x => productIds.Contains(x.IdProduct) && accessoryIds.Contains(x.IdAccessory))
             .Select(x => new { x.IdProduct, x.IdAccessory, x.IsRequired }).ToListAsync(ct);
@@ -161,10 +161,13 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
                 discountAmount = item.PriceAmount - item.FinalPriceAmount,
                 finalUnitAmount = item.FinalPriceAmount, lineTotal = item.FinalPriceAmount * item.Quantity
             });
-        foreach (var group in references.GroupBy(x => new { x.IdProduct, x.IdSalesPlan, x.IdAccessory }))
+        foreach (var group in references.GroupBy(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x) { return new { x.IdProduct, x.IdSalesPlan, x.IdAccessory }; }))
         {
-            var matching = itemRows.Where(x => x.IdProduct == group.Key.IdProduct &&
-                x.IdSalesPlan == group.Key.IdSalesPlan).ToArray();
+            var matching = itemRows.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.OrderItemRow x)
+            {
+                return x.IdProduct == group.Key.IdProduct &&
+                x.IdSalesPlan == group.Key.IdSalesPlan;
+            }).ToArray();
             var reference = group.First();
             bool hasRequirement = requirementMap.TryGetValue((group.Key.IdProduct, group.Key.IdAccessory),
                 out bool required);
@@ -174,37 +177,65 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
                 accessoryRequirement = hasRequirement ? required ? "الزامی (تعریف فعلی)" : "اختیاری (تعریف فعلی)" : null,
                 componentId = group.Key.IdAccessory, priceVersionId = reference.IdPriceVersion,
                 treePathNames = (string?)null, accessoryName = reference.AccessoryName,
-                salesPlan = matching.FirstOrDefault()?.SalesPlanName, quantity = matching.Sum(x => x.Quantity),
+                salesPlan = matching.FirstOrDefault()?.SalesPlanName, quantity = matching.Sum(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.OrderItemRow x) { return x.Quantity; }),
                 baseAmount = reference.BaseAmount, discountPercent = reference.DiscountPercent,
                 discountAmount = reference.BaseAmount - reference.PriceAmount,
-                finalUnitAmount = reference.PriceAmount, lineTotal = reference.PriceAmount * matching.Sum(x => x.Quantity)
+                finalUnitAmount = reference.PriceAmount, lineTotal = reference.PriceAmount * matching.Sum(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.OrderItemRow x) { return x.Quantity; })
             });
         }
-        var items = itemRows.Select(item => new
+        var items = itemRows.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.OrderItemRow item)
         {
-            name = item.ProductName, variantName = item.VariantName, quantity = item.Quantity,
-            unitAmount = item.FinalPriceAmount + references.Where(x => x.IdOrder == item.IdOrder &&
-                x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan).Sum(x => x.PriceAmount),
-            salesPlan = item.SalesPlanName,
-            options = new { accessories = references.Where(x => x.IdOrder == item.IdOrder &&
-                x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan)
-                .Select(x => new { id = x.IdAccessory.ToString(), selected = true }).ToArray() },
-            priceReferences = references.Where(x => x.IdOrder == item.IdOrder && x.IdProduct == item.IdProduct &&
-                x.IdSalesPlan == item.IdSalesPlan).Select(x => new
+            return new
+            {
+                name = item.ProductName,
+                variantName = item.VariantName,
+                quantity = item.Quantity,
+                unitAmount = item.FinalPriceAmount + references.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
                 {
-                    priceVersionId = x.IdPriceVersion,
-                    component = StorePriceVersionReference.GetComponent(x.IdVariant, x.IdAccessory),
-                    name = x.AccessoryName, calculatedUnitAmount = x.PriceAmount, recordedPriceAmount = x.PriceAmount,
-                    discountPercent = x.DiscountPercent, isCurrent = x.IsActive, recordedAtUtc = x.CreatedAtUtc,
-                    reason = x.ChangeReason
+                    return x.IdOrder == item.IdOrder &&
+                    x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan;
+                }).Sum(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x) { return x.PriceAmount; }),
+                salesPlan = item.SalesPlanName,
+                options = new
+                {
+                    accessories = references.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
+                    {
+                        return x.IdOrder == item.IdOrder &&
+                    x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan;
+                    })
+                .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x) { return new { id = x.IdAccessory.ToString(), selected = true }; }).ToArray()
+                },
+                priceReferences = references.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
+                {
+                    return x.IdOrder == item.IdOrder && x.IdProduct == item.IdProduct &&
+                    x.IdSalesPlan == item.IdSalesPlan;
+                }).Select(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
+                {
+                    return new
+                    {
+                        priceVersionId = x.IdPriceVersion,
+                        component = StorePriceVersionReference.GetComponent(x.IdVariant, x.IdAccessory),
+                        name = x.AccessoryName,
+                        calculatedUnitAmount = x.PriceAmount,
+                        recordedPriceAmount = x.PriceAmount,
+                        discountPercent = x.DiscountPercent,
+                        isCurrent = x.IsActive,
+                        recordedAtUtc = x.CreatedAtUtc,
+                        reason = x.ChangeReason
+                    };
                 }).Prepend(new
                 {
                     priceVersionId = item.IdPriceVersion,
                     component = item.IdVariant.HasValue ? "variant" : "product",
-                    name = item.VariantName ?? item.ProductName, calculatedUnitAmount = item.FinalPriceAmount,
-                    recordedPriceAmount = item.PriceAmount, discountPercent = item.DiscountPercent,
-                    isCurrent = item.IsActive, recordedAtUtc = item.CreatedAtUtc, reason = item.ChangeReason
+                    name = item.VariantName ?? item.ProductName,
+                    calculatedUnitAmount = item.FinalPriceAmount,
+                    recordedPriceAmount = item.PriceAmount,
+                    discountPercent = item.DiscountPercent,
+                    isCurrent = item.IsActive,
+                    recordedAtUtc = item.CreatedAtUtc,
+                    reason = item.ChangeReason
                 }).ToArray()
+            };
         }).ToList();
         order.CalculatedItemSubtotal = items.Sum(x => x.unitAmount * x.quantity);
         order.HasItemSubtotalMismatch = items.Count > 0 && order.CalculatedItemSubtotal != order.SubtotalAmount;

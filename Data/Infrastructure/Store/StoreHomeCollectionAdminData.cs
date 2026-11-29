@@ -35,15 +35,21 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
                     row.tab.SortOrder, row.tab.IsActive, row.category.IsActive,
                     categoryTree.Counts.GetValueOrDefault(row.category.Id))).ToListAsync(cancellationToken)
             : [];
-        var selectedCategoryIds = tabs.Select(tab => tab.CategoryId).ToHashSet();
+        var selectedCategoryIds = tabs.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionTabData tab) { return tab.CategoryId; }).ToHashSet();
         var categories = categoryTree.Categories
-            .Where(category => category.IsActive && category.ParentId is long parentId &&
+            .Where(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
+            {
+                return category.IsActive && category.ParentId is long parentId &&
                 categoryTree.CategoriesById.TryGetValue(parentId, out var parent) && parent.IsActive &&
                 parent.ParentId is null && categoryTree.Counts.GetValueOrDefault(category.Id) > 0 &&
-                !selectedCategoryIds.Contains(category.Id))
-            .OrderBy(category => category.Path).ThenBy(category => category.Id)
-            .Select(category => new HomeCollectionCategoryData(category.Id, category.Path,
-                categoryTree.Counts.GetValueOrDefault(category.Id)))
+                !selectedCategoryIds.Contains(category.Id);
+            })
+            .OrderBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Path; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; })
+            .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
+            {
+                return new HomeCollectionCategoryData(category.Id, category.Path,
+                categoryTree.Counts.GetValueOrDefault(category.Id));
+            })
             .ToList();
         return new HomeCollectionAdminData(selected, tabs, categories, tabsReady);
     }
@@ -59,10 +65,10 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             .GroupBy(product => product.IdCategory!.Value)
             .Select(group => new { CategoryId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.CategoryId, item => item.Count, cancellationToken);
-        var categoriesById = categories.ToDictionary(category => category.Id);
-        var children = categories.Where(category => category.ParentId.HasValue)
-            .GroupBy(category => category.ParentId!.Value)
-            .ToDictionary(group => group.Key, group => group.Select(category => category.Id).ToArray());
+        var categoriesById = categories.ToDictionary(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; });
+        var children = categories.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.ParentId.HasValue; })
+            .GroupBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.ParentId!.Value; })
+            .ToDictionary(delegate (global::System.Linq.IGrouping<long, global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode> group) { return group.Key; }, delegate (global::System.Linq.IGrouping<long, global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode> group) { return group.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; }).ToArray(); });
         var counts = new Dictionary<long, int>();
         int CountBranch(long categoryId, HashSet<long> visiting)
         {
@@ -127,8 +133,11 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
                 .MaxAsync(item => (int?)item.SortOrder, cancellationToken) ?? 0;
             if ((long)last + toAdd.Length * 10L > int.MaxValue)
                 return HomeCollectionMutationResult.SortOrderLimit;
-            db.StoreProductCollectionItems.AddRange(toAdd.Select((id, index) => new StoreProductCollectionItem
-                { IdCollection = collection.Id, IdProduct = id, SortOrder = last + (index + 1) * 10 }));
+            db.StoreProductCollectionItems.AddRange(toAdd.Select(delegate (decimal id, int index)
+            {
+                return new StoreProductCollectionItem
+                { IdCollection = collection.Id, IdProduct = id, SortOrder = last + (index + 1) * 10 };
+            }));
             await db.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
@@ -160,11 +169,14 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             cancellationToken);
         var categoryTree = await ReadCategoryTreeAsync(cancellationToken);
         var eligibleIds = categoryTree.Categories
-            .Where(category => category.IsActive && category.ParentId is long parentId &&
+            .Where(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
+            {
+                return category.IsActive && category.ParentId is long parentId &&
                 categoryTree.CategoriesById.TryGetValue(parentId, out var parent) && parent.IsActive &&
-                parent.ParentId is null && categoryTree.Counts.GetValueOrDefault(category.Id) > 0)
-            .Select(category => category.Id).ToHashSet();
-        if (ids.Any(id => !eligibleIds.Contains(id)))
+                parent.ParentId is null && categoryTree.Counts.GetValueOrDefault(category.Id) > 0;
+            })
+            .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; }).ToHashSet();
+        if (ids.Any(delegate (long id) { return !eligibleIds.Contains(id); }))
             return HomeCollectionMutationResult.InvalidCategory;
 
         var existing = await db.StoreHomeCategoryTabs.Where(item => ids.Contains(item.IdCategory))
@@ -175,8 +187,11 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             int last = await db.StoreHomeCategoryTabs.MaxAsync(item => (int?)item.SortOrder, cancellationToken) ?? 0;
             if ((long)last + toAdd.Length * 10L > int.MaxValue)
                 return HomeCollectionMutationResult.SortOrderLimit;
-            db.StoreHomeCategoryTabs.AddRange(toAdd.Select((id, index) => new StoreHomeCategoryTab
-                { IdCategory = id, SortOrder = last + (index + 1) * 10, IsActive = true }));
+            db.StoreHomeCategoryTabs.AddRange(toAdd.Select(delegate (long id, int index)
+            {
+                return new StoreHomeCategoryTab
+                { IdCategory = id, SortOrder = last + (index + 1) * 10, IsActive = true };
+            }));
             await db.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);

@@ -27,7 +27,7 @@ public sealed class AccountArticlesController : AccountApiControllerBase
     [HttpPost("articles/{slug}/interactions/{type}")]
     public async Task<IActionResult> ToggleArticleInteraction(string slug, string type, CancellationToken ct)
     {
-        if (slug.Length is < 1 or > 160 || !slug.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ||
+        if (slug.Length is < 1 or > 160 || !slug.All(delegate (char c) { return char.IsAsciiLetterOrDigit(c) || c == '-'; }) ||
             type is not ("like" or "bookmark" or "read")) return BadRequest(new { code = "invalid-interaction" });
 
         if (!await data.ToggleArticleInteractionAsync(ProfileId, slug, type, ct))
@@ -42,7 +42,7 @@ public sealed class AccountArticlesController : AccountApiControllerBase
     {
         string name = (request.Name ?? "").Trim();
         string text = (request.Text ?? "").Trim();
-        if (slug.Length is < 1 or > 160 || !slug.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ||
+        if (slug.Length is < 1 or > 160 || !slug.All(delegate (char c) { return char.IsAsciiLetterOrDigit(c) || c == '-'; }) ||
             name.Length is < 3 or > 80 || name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 2 ||
             text.Length is < 1 or > 1000 ||
             request.Rating is < 1 or > 5) return BadRequest(new { code = "invalid-feedback" });

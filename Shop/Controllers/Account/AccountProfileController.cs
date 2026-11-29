@@ -78,7 +78,7 @@ public sealed class AccountProfileController : AccountApiControllerBase
         if (new[]
             {
                 a.Title, a.Recipient, a.Phone, a.Street, a.Postal
-            }.Any(v => string.IsNullOrWhiteSpace(v)) ||
+            }.Any(delegate (string? v) { return string.IsNullOrWhiteSpace(v); }) ||
             a.Street!.Length > 500 || a.CountryId is null or < 1 || a.ProvinceId is null or < 1 ||
             a.CityId is null or < 1)
             return BadRequest(new { code = "invalid-address" });
@@ -104,7 +104,7 @@ public sealed class AccountProfileController : AccountApiControllerBase
         if (id < 1 || new[]
             {
                 a.Title, a.Recipient, a.Phone, a.Street, a.Postal
-            }.Any(v => string.IsNullOrWhiteSpace(v)) ||
+            }.Any(delegate (string? v) { return string.IsNullOrWhiteSpace(v); }) ||
             a.Street!.Length > 500 || a.CountryId is null or < 1 || a.ProvinceId is null or < 1 ||
             a.CityId is null or < 1)
             return BadRequest(new { code = "invalid-address" });

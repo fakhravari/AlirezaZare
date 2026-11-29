@@ -118,7 +118,7 @@ public sealed class StoreReportsAdminApiController(
             JsonElement payload = JsonSerializer.SerializeToElement(report);
             total = payload.GetProperty("total").GetInt32();
             foreach (JsonElement item in payload.GetProperty("items").EnumerateArray())
-                table.Rows.Add(keys.Select(key => ExportValue(item, key) ?? DBNull.Value).ToArray());
+                table.Rows.Add(keys.Select(delegate (string key) { return ExportValue(item, key) ?? DBNull.Value; }).ToArray());
             page++;
         } while ((long)(page - 1) * exportPageSize < total);
 
@@ -129,7 +129,7 @@ public sealed class StoreReportsAdminApiController(
     private HashSet<long> AllowedWarehouseIds()
     {
         return User.FindAll("admin_warehouse")
-        .Select(claim => long.TryParse(claim.Value, out long id) ? id : 0).Where(id => id > 0).ToHashSet();
+        .Select(delegate (global::System.Security.Claims.Claim claim) { return long.TryParse(claim.Value, out long id) ? id : 0; }).Where(delegate (long id) { return id > 0; }).ToHashSet();
     }
 
     private static bool TryGetRange(DateOnly? from, DateOnly? to, out DateTime start, out DateTime end,
@@ -165,7 +165,7 @@ public sealed class StoreReportsAdminApiController(
 
     private static object[] DetailColumns(params (string Key, string Label)[] columns)
     {
-        return columns.Select(x => (object)new { key = x.Key, label = x.Label }).ToArray();
+        return columns.Select(delegate ((string Key, string Label) x) { return (object)new { key = x.Key, label = x.Label }; }).ToArray();
     }
 
     private static string ExportLabel(string key)

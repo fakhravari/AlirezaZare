@@ -25,7 +25,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
 
         HashSet<long> allowed = GetAllowedWarehouseIds();
 
-        return Ok(warehouses.Where(x => allowed.Contains(x.Id)).ToArray());
+        return Ok(warehouses.Where(delegate (global::Shop.Data.Application.Warehouse.Models.WarehouseInfo x) { return allowed.Contains(x.Id); }).ToArray());
     }
 
     [HttpPut("stock/minimum")]
@@ -63,7 +63,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
     {
         if (Request.Path.Value?.EndsWith("/stock/plans", StringComparison.OrdinalIgnoreCase) == true)
             return Ok((await inventoryAdmin.ReadActiveSalesPlansAsync(cancellationToken))
-                .Select(plan => new { id = plan.Id, name = plan.Name, isRegular = plan.IsRegular }));
+                .Select(delegate (global::Shop.Data.Application.Warehouse.Contracts.WarehouseSalesPlanOption plan) { return new { id = plan.Id, name = plan.Name, isRegular = plan.IsRegular }; }));
 
         if (!AdminListQuery.TryCreate(page, pageSize, search, out AdminPageRequest paging))
             return ValidationProblem(detail: "عبارت جست‌وجو یا صفحه‌بندی معتبر نیست.", statusCode: 400);
@@ -127,7 +127,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
     private HashSet<long> GetAllowedWarehouseIds()
     {
         return User.FindAll("admin_warehouse")
-        .Select(claim => long.TryParse(claim.Value, out long id) ? id : 0).Where(id => id > 0).ToHashSet();
+        .Select(delegate (global::System.Security.Claims.Claim claim) { return long.TryParse(claim.Value, out long id) ? id : 0; }).Where(delegate (long id) { return id > 0; }).ToHashSet();
     }
 
     public sealed record MinimumStockInput(long WarehouseId, long InventoryItemId, decimal MinimumQuantity);

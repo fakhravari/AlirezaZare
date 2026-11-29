@@ -12,7 +12,7 @@ public sealed class DatabaseSiteIdentitySource(
 
     public async ValueTask<SiteIdentityOptions> ReadAsync(CancellationToken cancellationToken)
     {
-        SiteIdentityOptions? identity = await cache.GetOrCreateAsync(CacheKey, async entry =>
+        SiteIdentityOptions? identity = await cache.GetOrCreateAsync(CacheKey, async delegate (global::Microsoft.Extensions.Caching.Memory.ICacheEntry entry)
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
             var row = await repository.ReadAsync(cancellationToken);

@@ -80,28 +80,35 @@ public sealed class ProfileController(Shop.Services.IProfilePageDataSource accou
             var assignedCoupons = profileId > 0
                 ? await pageData.ReadAssignedCouponsAsync(profileId, HttpContext.RequestAborted)
                 : [];
-            var ordersById = account.Orders.ToDictionary(order => order.Id, StringComparer.Ordinal);
+            var ordersById = account.Orders.ToDictionary(delegate (global::Shop.Models.AccountOrder order) { return order.Id; }, StringComparer.Ordinal);
             DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var accountCoupons = account.Coupons.Concat(assignedCoupons.Select(coupon =>
-                new Shop.Models.AccountCoupon(coupon.Id, coupon.Code, coupon.DiscountPercent, coupon.Enabled,
-                    coupon.ExpiresOn, coupon.UsageLimit, Array.Empty<string>())));
-            coupons = accountCoupons.Select(coupon => new ProfileCouponViewModel(
+            var accountCoupons = account.Coupons.Concat(assignedCoupons.Select(delegate (global::Shop.Data.Application.Store.Contracts.AssignedCouponData coupon)
+            {
+                return new Shop.Models.AccountCoupon(coupon.Id, coupon.Code, coupon.DiscountPercent, coupon.Enabled,
+                    coupon.ExpiresOn, coupon.UsageLimit, Array.Empty<string>());
+            }));
+            coupons = accountCoupons.Select(delegate (global::Shop.Models.AccountCoupon coupon)
+            {
+                return new ProfileCouponViewModel(
                 coupon.Id,
                 coupon.Code,
                 coupon.DiscountPercent,
                 coupon.UsageLimit,
                 coupon.IsActive(today),
                 AccountDisplay.Date(coupon.ExpiresOn),
-                coupon.OrderIds.Where(ordersById.ContainsKey).Select(id => ordersById[id]).Select(order =>
-                        new ProfileCouponUseViewModel(
+                coupon.OrderIds.Where(ordersById.ContainsKey).Select(delegate (string id) { return ordersById[id]; }).Select(delegate (global::Shop.Models.AccountOrder order)
+                {
+                    return new ProfileCouponUseViewModel(
                             order.Number,
                             order.DateLabel,
-                            order.OrderedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)))
-                    .ToArray())).ToArray();
+                            order.OrderedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+                })
+                    .ToArray());
+            }).ToArray();
         }
 
         var genders = (await pageData.ReadProfileGendersAsync(HttpContext.RequestAborted))
-            .Select(gender => new ProfileGenderOption(gender.Id, gender.Code, gender.Name)).ToArray();
+            .Select(delegate (global::Shop.Data.Application.Store.Contracts.ProfileGenderData gender) { return new ProfileGenderOption(gender.Id, gender.Code, gender.Name); }).ToArray();
         PageModel<ProfilePageViewModel> model = new(
             new ProfilePageViewModel(section, title, description, icon, Array.Empty<AccountOrder>(), coupons, genders),
             new SeoModel($"{title} | ندا اولیائی", description, Robots: "noindex, nofollow"),

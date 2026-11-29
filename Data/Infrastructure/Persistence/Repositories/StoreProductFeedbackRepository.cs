@@ -30,12 +30,15 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
             .OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id).Take(500)
             .ToListAsync(cancellationToken);
 
-        ProductFeedbackItem[] items = rows.Select(x => new ProductFeedbackItem(
+        ProductFeedbackItem[] items = rows.Select(delegate (global::Shop.Data.Domain.Store.Entities.ProductFeedback x)
+        {
+            return new ProductFeedbackItem(
             x.Id, x.DisplayName, x.FeedbackText, x.Rating, x.IdStatus, x.AdminReply,
             new DateTimeOffset(DateTime.SpecifyKind(x.CreatedAtUtc, DateTimeKind.Utc)),
             x.RepliedAtUtc is DateTime repliedAt
                 ? new DateTimeOffset(DateTime.SpecifyKind(repliedAt, DateTimeKind.Utc))
-                : null)).ToArray();
+                : null);
+        }).ToArray();
 
         return new ProductFeedbackSnapshot(items, totalCount, averageRating);
     }
@@ -78,8 +81,8 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
 
         List<ProductFeedback> existing = await dbContext.ProductFeedback
             .Where(x => x.IdProduct == idProduct && x.FeedbackType == type).ToListAsync(cancellationToken);
-        var known = existing.Select(x => (x.DisplayName, x.FeedbackText, x.CreatedAtUtc)).ToHashSet();
-        var knownWithoutDate = existing.Select(x => (x.DisplayName, x.FeedbackText)).ToHashSet();
+        var known = existing.Select(delegate (global::Shop.Data.Domain.Store.Entities.ProductFeedback x) { return (x.DisplayName, x.FeedbackText, x.CreatedAtUtc); }).ToHashSet();
+        var knownWithoutDate = existing.Select(delegate (global::Shop.Data.Domain.Store.Entities.ProductFeedback x) { return (x.DisplayName, x.FeedbackText); }).ToHashSet();
         var imported = new List<ProductFeedback>();
 
         foreach (ProductFeedbackLegacyItem item in items)

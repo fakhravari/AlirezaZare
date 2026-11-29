@@ -59,18 +59,24 @@ public sealed class ProductFeedbackApiController(IProductFeedbackRepository feed
             return BadRequest(new { code = "invalid-feedback-import" });
 
         int maxTextLength = type == "reviews" ? 800 : 600;
-        if (request.Items.Any(item => item is null || (item.Name?.Trim().Length ?? 0) is < 5 or > 80 ||
+        if (request.Items.Any(delegate (global::Shop.Controllers.Api.ProductFeedbackApiController.LegacyFeedbackItem item)
+        {
+            return item is null || (item.Name?.Trim().Length ?? 0) is < 5 or > 80 ||
                                       item.Name!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 2 ||
                                       (item.Text?.Trim().Length ?? 0) is < 1 ||
                                       item.Text!.Trim().Length > maxTextLength ||
-                                      type == "reviews" && item.Rating is not (>= 1 and <= 5)))
+                                      type == "reviews" && item.Rating is not (>= 1 and <= 5);
+        }))
             return BadRequest(new { code = "invalid-feedback-import" });
 
-        ProductFeedbackLegacyItem[] items = request.Items.Select(item => new ProductFeedbackLegacyItem(
+        ProductFeedbackLegacyItem[] items = request.Items.Select(delegate (global::Shop.Controllers.Api.ProductFeedbackApiController.LegacyFeedbackItem item)
+        {
+            return new ProductFeedbackLegacyItem(
             item.Name!.Trim(),
             item.Text!.Trim(),
             type == "reviews" ? item.Rating : null,
-            item.CreatedAt)).ToArray();
+            item.CreatedAt);
+        }).ToArray();
         int? imported = await feedback.ImportLegacyAsync(productId, ProfileId, type, items, cancellationToken);
         if (!imported.HasValue) return NotFound();
 

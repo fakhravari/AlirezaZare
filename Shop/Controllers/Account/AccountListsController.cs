@@ -40,7 +40,7 @@ public sealed class AccountListsController : AccountApiControllerBase
     public async Task<IActionResult> SaveList(string kind, [FromBody] ListRequest request, CancellationToken ct)
     {
         if (kind is not ("favorites" or "compare") || request.ProductIds is null || request.ProductIds.Count > 100 ||
-            request.ProductIds.Any(id => id < 1) ||
+            request.ProductIds.Any(delegate (decimal id) { return id < 1; }) ||
             request.ProductIds.Distinct().Count() != request.ProductIds.Count)
             return BadRequest(new { code = "invalid-list" });
 

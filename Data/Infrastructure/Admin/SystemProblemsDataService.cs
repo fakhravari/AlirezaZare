@@ -283,7 +283,7 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
         foreach (var item in checks)
             item.Count = item.Query is null ? item.LocalRows!.Count : await item.Query.CountAsync(cancellationToken);
 
-        var selected = checks.FirstOrDefault(c => c.Key == check) ?? checks.FirstOrDefault(c => c.Count > 0) ?? checks[0];
+        var selected = checks.FirstOrDefault(delegate (global::Shop.Data.Infrastructure.Admin.SystemProblemsDataService.SystemProblemCheck c) { return c.Key == check; }) ?? checks.FirstOrDefault(delegate (global::Shop.Data.Infrastructure.Admin.SystemProblemsDataService.SystemProblemCheck c) { return c.Count > 0; }) ?? checks[0];
         int lastPage = Math.Max(1, (int)(((long)selected.Count + PageSize - 1) / PageSize));
         page = Math.Clamp(page, 1, lastPage);
         var rows = selected.Query is null
@@ -291,7 +291,7 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
             : await selected.Query
                 .OrderBy(r => r.Subject).ThenBy(r => r.Id).ThenBy(r => r.Plan)
                 .Skip((page - 1) * PageSize).Take(PageSize).ToListAsync(cancellationToken);
-        return new SystemProblemsData(checks.Select(x => new SystemProblemCheckData(x.Key, x.Title, x.Description, x.Count)).ToArray(), new SystemProblemCheckData(selected.Key, selected.Title, selected.Description, selected.Count), rows, page, lastPage, DateTimeOffset.UtcNow);
+        return new SystemProblemsData(checks.Select(delegate (global::Shop.Data.Infrastructure.Admin.SystemProblemsDataService.SystemProblemCheck x) { return new SystemProblemCheckData(x.Key, x.Title, x.Description, x.Count); }).ToArray(), new SystemProblemCheckData(selected.Key, selected.Title, selected.Description, selected.Count), rows, page, lastPage, DateTimeOffset.UtcNow);
     }
 
     private sealed class SystemProblemCheck(string key, string title, string description, IQueryable<SystemProblemRowData>? query, List<SystemProblemRowData>? localRows = null)

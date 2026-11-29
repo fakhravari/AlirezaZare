@@ -306,7 +306,7 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             : await db.AccountCoupons
                 .AsNoTracking()
                 .Where(coupon => usedCouponIds.Contains(coupon.Id))
-                .ToDictionaryAsync(coupon => coupon.Id, coupon => coupon.Code, ct);
+                .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Account.Entities.AccountCoupon coupon) { return coupon.Id; }, delegate (global::Shop.Data.Domain.Account.Entities.AccountCoupon coupon) { return coupon.Code; }, ct);
         var orderIds = orderRows.Select(x => x.Id).ToArray();
         var orderItemRows = orderIds.Length == 0
             ? []
@@ -430,8 +430,8 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 postal = address.PostalCode,
                 address.IsDefault
             }).ToArray(),
-            ["favorites"] = favorites.Select(id => new { id }).ToArray(),
-            ["compare"] = compare.Select(id => new { id }).ToArray(),
+            ["favorites"] = favorites.Select(delegate (decimal id) { return new { id }; }).ToArray(),
+            ["compare"] = compare.Select(delegate (decimal id) { return new { id }; }).ToArray(),
             ["priceAlerts"] = alertRows.Select(alert => new
             {
                 productId = alert.IdProduct,

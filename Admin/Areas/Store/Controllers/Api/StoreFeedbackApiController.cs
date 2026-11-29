@@ -70,20 +70,23 @@ public sealed class StoreFeedbackApiController(IProductFeedbackRepository feedba
             : null;
         var (total, items) = await feedbackData.ReadAdminAsync(type, statusId, paging.Search, fromUtc, untilUtc,
             paging.Offset, paging.PageSize, cancellationToken);
-        var result = items.Select(item => new
+        var result = items.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeedbackAdminItem item)
         {
-            item.Id,
-            item.IdProduct,
-            StoreProductKey = item.ProductKey,
-            item.ProductName,
-            item.DisplayName,
-            FeedbackText = item.Text,
-            item.Rating,
-            IdStatus = item.StatusId,
-            item.StatusName,
-            AdminReply = item.AdminReply is null ? null : StoreHtmlSanitizer.Sanitize(item.AdminReply),
-            item.CreatedAtUtc,
-            item.RepliedAtUtc
+            return new
+            {
+                item.Id,
+                item.IdProduct,
+                StoreProductKey = item.ProductKey,
+                item.ProductName,
+                item.DisplayName,
+                FeedbackText = item.Text,
+                item.Rating,
+                IdStatus = item.StatusId,
+                item.StatusName,
+                AdminReply = item.AdminReply is null ? null : StoreHtmlSanitizer.Sanitize(item.AdminReply),
+                item.CreatedAtUtc,
+                item.RepliedAtUtc
+            };
         }).ToArray();
 
         var paged = AdminListQuery.CreateResult(result, total, paging);

@@ -45,7 +45,7 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
 
-        services.AddDbContext<ShopDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddDbContext<ShopDbContext>(delegate (global::Microsoft.EntityFrameworkCore.DbContextOptionsBuilder options) { options.UseSqlServer(connectionString); });
         services.AddScoped<IExcelExportService, DataTableExcelExportService>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IEmailVerificationCodeStore, DatabaseEmailVerificationCodeStore>();
@@ -56,8 +56,8 @@ public static class DependencyInjection
 
         string mediaCdnBaseUrl =
             configuration[$"{MediaCdnOptions.SectionName}:BaseUrl"] ?? MediaCdnOptions.DefaultBaseUrl;
-        services.AddOptions<MediaCdnOptions>().Configure(options => options.BaseUrl = mediaCdnBaseUrl)
-            .Validate(options =>
+        services.AddOptions<MediaCdnOptions>().Configure(delegate (global::Shop.Data.Application.Store.MediaCdnOptions options) { options.BaseUrl = mediaCdnBaseUrl; })
+            .Validate(delegate (global::Shop.Data.Application.Store.MediaCdnOptions options)
             {
                 try
                 {

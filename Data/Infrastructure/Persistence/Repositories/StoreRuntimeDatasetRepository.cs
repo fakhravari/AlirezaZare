@@ -25,10 +25,10 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .ToListAsync(cancellationToken);
         var assets = await dbContext.StoreProductAssets.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
-        var badges = await dbContext.StoreProductBadges.AsNoTracking().ToDictionaryAsync(x => x.Id, cancellationToken);
+        var badges = await dbContext.StoreProductBadges.AsNoTracking().ToDictionaryAsync(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductBadge x) { return x.Id; }, cancellationToken);
         var products = await dbContext.Products.AsNoTracking().Where(x => x.IsStoreEnabled).OrderBy(x => x.Id)
             .ToListAsync(cancellationToken);
-        var productIds = products.Select(x => x.Id).ToArray();
+        var productIds = products.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProduct x) { return x.Id; }).ToArray();
         var regularPrices = await dbContext.StorePriceVersions
             .AsNoTracking()
             .Join(
@@ -44,7 +44,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .ThenByDescending(pricePlan => pricePlan.version.Id)
             .Select(pricePlan => pricePlan.version)
             .ToListAsync(cancellationToken);
-        var regularPriceByProduct = regularPrices.GroupBy(x => x.IdProduct).ToDictionary(x => x.Key, x => x.First());
+        var regularPriceByProduct = regularPrices.GroupBy(delegate (global::Shop.Data.Domain.Store.Entities.StorePriceVersion x) { return x.IdProduct; }).ToDictionary(delegate (global::System.Linq.IGrouping<decimal, global::Shop.Data.Domain.Store.Entities.StorePriceVersion> x) { return x.Key; }, delegate (global::System.Linq.IGrouping<decimal, global::Shop.Data.Domain.Store.Entities.StorePriceVersion> x) { return x.First(); });
         var inventoryTotals = await dbContext.InventoryItems
             .AsNoTracking()
             .Join(
@@ -179,8 +179,8 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .ThenByDescending(pricePlan => pricePlan.version.Id)
             .Select(pricePlan => pricePlan.version)
             .ToListAsync(cancellationToken);
-        var regularAccessoryPriceByTarget = regularAccessoryPrices.GroupBy(x => (x.IdProduct, x.IdAccessory!.Value))
-            .ToDictionary(x => x.Key, x => x.First().FinalPriceAmount);
+        var regularAccessoryPriceByTarget = regularAccessoryPrices.GroupBy(delegate (global::Shop.Data.Domain.Store.Entities.StorePriceVersion x) { return (x.IdProduct, x.IdAccessory!.Value); })
+            .ToDictionary(delegate (global::System.Linq.IGrouping<(decimal IdProduct, decimal Value), global::Shop.Data.Domain.Store.Entities.StorePriceVersion> x) { return x.Key; }, delegate (global::System.Linq.IGrouping<(decimal IdProduct, decimal Value), global::Shop.Data.Domain.Store.Entities.StorePriceVersion> x) { return x.First().FinalPriceAmount; });
         var productBenefits = await dbContext.StoreProductBenefits.AsNoTracking()
             .Where(x => productIds.Contains(x.IdProduct) && x.IsActive).OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
@@ -204,10 +204,10 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 .Select(tabCategory => new { tabCategory.category.CategoryKey, tabCategory.category.NameFa })
                 .ToListAsync(cancellationToken)
             : new[] { "ابزار برقی", "ابزار اندازه‌گیری", "لحیم‌کاری و تعمیر برد", "روشنایی و لامپ" }
-                .Select(name => categories.FirstOrDefault(category => category.IsActive && category.NameFa == name))
-                .Where(category => category is not null)
-                .Select(category => new { category!.CategoryKey, category.NameFa }).ToList();
-        var collectionIds = collections.Select(x => x.Id).ToArray();
+                .Select(delegate (string name) { return categories.FirstOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory category) { return category.IsActive && category.NameFa == name; }); })
+                .Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory? category) { return category is not null; })
+                .Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory? category) { return new { category!.CategoryKey, category.NameFa }; }).ToList();
+        var collectionIds = collections.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductCollection x) { return x.Id; }).ToArray();
         var collectionItems = await dbContext.StoreProductCollectionItems
             .AsNoTracking()
             .Join(
@@ -221,11 +221,11 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .ThenBy(itemProduct => itemProduct.item.Id)
             .Select(itemProduct => new { IdProductCollection = itemProduct.item.IdCollection, itemProduct.item.IdProduct })
             .ToListAsync(cancellationToken);
-        var countryCodeById = countries.ToDictionary(x => x.Id, x => x.CountryCode);
-        var brandKeyById = brands.ToDictionary(x => x.Id, x => x.BrandKey);
-        var categoryById = categories.ToDictionary(x => x.Id);
-        var groupKeyById = groups.ToDictionary(x => x.Id, x => x.GroupKey);
-        var specCategoryById = specCategories.ToDictionary(x => x.Id);
+        var countryCodeById = countries.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.GeoCountry x) { return x.Id; }, delegate (global::Shop.Data.Domain.Store.Entities.GeoCountry x) { return x.CountryCode; });
+        var brandKeyById = brands.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreBrand x) { return x.Id; }, delegate (global::Shop.Data.Domain.Store.Entities.StoreBrand x) { return x.BrandKey; });
+        var categoryById = categories.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.Id; });
+        var groupKeyById = groups.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationGroup x) { return x.Id; }, delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationGroup x) { return x.GroupKey; });
+        var specCategoryById = specCategories.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationCategory x) { return x.Id; });
 
         var root = new JsonObject { ["schemaVersion"] = 2 };
         root["homeCategoryTabs"] = new JsonArray(homeCategoryTabs
@@ -236,74 +236,105 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             ["valueName"] = x.ValueName, ["kind"] = x.Kind, ["valueKey"] = x.ValueKey,
             ["nameEn"] = x.NameEn, ["hexCode"] = x.HexCode
         }).ToArray());
-        root["specificationGroups"] = new JsonArray(groups.Select(x =>
-            (JsonNode?)new JsonObject { ["id"] = x.GroupKey, ["name"] = x.Name, ["order"] = x.SortOrder }).ToArray());
-        root["specificationCategories"] = new JsonArray(specCategories.Select(x => (JsonNode?)new JsonObject
+        root["specificationGroups"] = new JsonArray(groups.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationGroup x) { return (JsonNode?)new JsonObject { ["id"] = x.GroupKey, ["name"] = x.Name, ["order"] = x.SortOrder }; }).ToArray());
+        root["specificationCategories"] = new JsonArray(specCategories.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationCategory x)
         {
-            ["id"] = x.CategoryKey, ["groupId"] = groupKeyById.GetValueOrDefault(x.IdSpecificationGroup),
-            ["name"] = x.Name, ["order"] = x.SortOrder
+            return (JsonNode?)new JsonObject
+            {
+                ["id"] = x.CategoryKey,
+                ["groupId"] = groupKeyById.GetValueOrDefault(x.IdSpecificationGroup),
+                ["name"] = x.Name,
+                ["order"] = x.SortOrder
+            };
         }).ToArray());
-        root["specificationFeatures"] = new JsonArray(features.Select(x => (JsonNode?)new JsonObject
+        root["specificationFeatures"] = new JsonArray(features.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationFeature x)
         {
-            ["id"] = x.FeatureKey,
-            ["categoryId"] = specCategoryById.GetValueOrDefault(x.IdSpecificationCategory)?.CategoryKey,
-            ["label"] = x.Label, ["order"] = x.SortOrder
+            return (JsonNode?)new JsonObject
+            {
+                ["id"] = x.FeatureKey,
+                ["categoryId"] = specCategoryById.GetValueOrDefault(x.IdSpecificationCategory)?.CategoryKey,
+                ["label"] = x.Label,
+                ["order"] = x.SortOrder
+            };
         }).ToArray());
-        root["attributeDefinitions"] = new JsonObject(attributes.Select(x =>
+        root["attributeDefinitions"] = new JsonObject(attributes.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreAttributeDefinition x)
         {
             var definition = new JsonObject
             {
-                ["label"] = x.Label, ["icon"] = x.Icon ?? "", ["source"] = x.SourceKey ?? "",
-                ["is_filterable"] = x.IsFilterable, ["is_highlight"] = x.IsHighlight
+                ["label"] = x.Label,
+                ["icon"] = x.Icon ?? "",
+                ["source"] = x.SourceKey ?? "",
+                ["is_filterable"] = x.IsFilterable,
+                ["is_highlight"] = x.IsHighlight
             };
             AddOptional(definition, "filterKey", x.FilterKey);
 
             return KeyValuePair.Create<string, JsonNode?>(x.AttributeKey, definition);
         }));
-        root["brands"] = new JsonArray(brands.Select(x => (JsonNode?)new JsonObject
+        root["brands"] = new JsonArray(brands.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreBrand x)
         {
-            ["id"] = x.BrandKey, ["name"] = x.NameEn, ["fa"] = x.NameFa, ["logo"] = x.LogoPath,
-            ["showInStore"] = x.ShowInStore,
-            ["countryCode"] = x.IdCountry.HasValue ? countryCodeById.GetValueOrDefault(x.IdCountry.Value) : null
+            return (JsonNode?)new JsonObject
+            {
+                ["id"] = x.BrandKey,
+                ["name"] = x.NameEn,
+                ["fa"] = x.NameFa,
+                ["logo"] = x.LogoPath,
+                ["showInStore"] = x.ShowInStore,
+                ["countryCode"] = x.IdCountry.HasValue ? countryCodeById.GetValueOrDefault(x.IdCountry.Value) : null
+            };
         }).ToArray());
-        var activeCategories = categories.Where(x => x.IsActive).ToArray();
-        var categoryKeyById = categories.ToDictionary(x => x.Id, x => x.CategoryKey);
-        root["categories"] = new JsonArray(activeCategories.Select(x => (JsonNode?)new JsonObject
+        var activeCategories = categories.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.IsActive; }).ToArray();
+        var categoryKeyById = categories.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.Id; }, delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.CategoryKey; });
+        root["categories"] = new JsonArray(activeCategories.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x)
         {
-            ["id"] = x.CategoryKey,
-            ["parentId"] = x.IdParentCategory.HasValue
+            return (JsonNode?)new JsonObject
+            {
+                ["id"] = x.CategoryKey,
+                ["parentId"] = x.IdParentCategory.HasValue
                 ? categoryKeyById.GetValueOrDefault(x.IdParentCategory.Value)
                 : null,
-            ["en"] = x.NameEn, ["fa"] = x.NameFa, ["slug"] = x.CategoryKey, ["path"] = ParseJsonValue(x.PathJson)
+                ["en"] = x.NameEn,
+                ["fa"] = x.NameFa,
+                ["slug"] = x.CategoryKey,
+                ["path"] = ParseJsonValue(x.PathJson)
+            };
         }).ToArray());
-        root["countries"] = new JsonArray(countries.Select(x => (JsonNode?)new JsonObject
+        root["countries"] = new JsonArray(countries.Select(delegate (global::Shop.Data.Domain.Store.Entities.GeoCountry x)
         {
-            ["id"] = x.CountryCode, ["name"] = x.NameFa, ["fa"] = x.NameFa, ["en"] = x.NameEn, ["flag"] = x.FlagPath
+            return (JsonNode?)new JsonObject
+            {
+                ["id"] = x.CountryCode,
+                ["name"] = x.NameFa,
+                ["fa"] = x.NameFa,
+                ["en"] = x.NameEn,
+                ["flag"] = x.FlagPath
+            };
         }).ToArray());
-        root["details"] = new JsonArray(activeCategories.Select(x =>
+        root["details"] = new JsonArray(activeCategories.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x)
         {
             var o = new JsonObject { ["id"] = x.CategoryKey };
             AddOptional(o, "intro", x.ProductIntro);
             if (x.ProductHighlightsJson is not null) o["highlights"] = ParseJsonValue(x.ProductHighlightsJson);
             return (JsonNode?)o;
         }).ToArray());
-        root["media"] = new JsonArray(products.Select(product =>
+        root["media"] = new JsonArray(products.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProduct product)
         {
-            var images = assets.Where(x => x.IdProduct == product.Id && x.IdMediaType == ProductMediaTypes.Image)
+            var images = assets.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.IdProduct == product.Id && x.IdMediaType == ProductMediaTypes.Image; })
                 .ToArray();
-            var main = images.FirstOrDefault(x => x.IsDefault);
+            var main = images.FirstOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.IsDefault; });
             return (JsonNode?)new JsonObject
             {
-                ["id"] = "product-" + product.ProductKey, ["main"] = main?.Path, ["card"] = main?.CardPath,
+                ["id"] = "product-" + product.ProductKey,
+                ["main"] = main?.Path,
+                ["card"] = main?.CardPath,
                 ["thumbnail"] = main?.ThumbnailPath,
-                ["images"] = new JsonArray(images.Select(i =>
-                    (JsonNode?)new JsonObject { ["src"] = i.Path, ["thumbnail"] = i.ThumbnailPath }).ToArray()),
+                ["images"] = new JsonArray(images.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset i) { return (JsonNode?)new JsonObject { ["src"] = i.Path, ["thumbnail"] = i.ThumbnailPath }; }).ToArray()),
                 ["videos"] = new JsonArray(assets
-                    .Where(v => v.IdProduct == product.Id && v.IdMediaType == ProductMediaTypes.Video)
-                    .Select(v => (JsonNode?)JsonValue.Create(v.Path)).ToArray())
+                    .Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset v) { return v.IdProduct == product.Id && v.IdMediaType == ProductMediaTypes.Video; })
+                    .Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset v) { return (JsonNode?)JsonValue.Create(v.Path); }).ToArray())
             };
         }).ToArray());
-        root["products"] = new JsonArray(products.Select(product =>
+        root["products"] = new JsonArray(products.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProduct product)
         {
             brandKeyById.TryGetValue(product.IdBrand ?? 0, out var brandKey);
             categoryKeyById.TryGetValue(product.IdCategory ?? 0, out var categoryKey);
@@ -313,77 +344,107 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             var regularPrice = regularPriceByProduct.GetValueOrDefault(product.Id);
             var o = new JsonObject
             {
-                ["id"] = checked((int)product.Id), ["name"] = product.NameFa,
-                ["englishName"] = product.NameEn ?? product.NameFa, ["code"] = product.ProductKey,
-                ["slug"] = product.Slug, ["brandId"] = brandKey, ["categoryId"] = categoryKey,
-                ["detailId"] = categoryKey, ["mediaId"] = "product-" + product.ProductKey,
+                ["id"] = checked((int)product.Id),
+                ["name"] = product.NameFa,
+                ["englishName"] = product.NameEn ?? product.NameFa,
+                ["code"] = product.ProductKey,
+                ["slug"] = product.Slug,
+                ["brandId"] = brandKey,
+                ["categoryId"] = categoryKey,
+                ["detailId"] = categoryKey,
+                ["mediaId"] = "product-" + product.ProductKey,
                 ["priceBeforeDiscountAmount"] = regularPrice?.PriceBeforeDiscountAmount ?? 0m,
                 ["price"] = regularPrice is null ? 0m : regularPrice.FinalPriceAmount / 1_000_000m,
-                ["finalPriceAmount"] = regularPrice?.FinalPriceAmount ?? 0m, ["stockQuantity"] = stockQty,
+                ["finalPriceAmount"] = regularPrice?.FinalPriceAmount ?? 0m,
+                ["stockQuantity"] = stockQty,
                 ["maxCartQuantity"] = product.MaxPurchaseQuantity,
-                ["discountPercent"] = regularPrice?.DiscountPercent ?? 0m, ["badge"] = badge?.Title,
-                ["badgeColor"] = badge?.BackgroundColor, ["badgeTextColor"] = badge?.TextColor,
+                ["discountPercent"] = regularPrice?.DiscountPercent ?? 0m,
+                ["badge"] = badge?.Title,
+                ["badgeColor"] = badge?.BackgroundColor,
+                ["badgeTextColor"] = badge?.TextColor,
                 ["badgeBorderColor"] = badge?.BorderColor
             };
             o["specificationValues"] = new JsonArray();
             o["catalogFeatures"] = new JsonArray(catalogFeatureValues.Where(x => x.IdProduct == product.Id)
                 .Select(x => (JsonNode?)new JsonObject
                 {
-                    ["featureId"] = x.FeatureId, ["featureName"] = x.FeatureName, ["valueId"] = x.ValueId,
-                    ["valueName"] = x.ValueName, ["kind"] = 2, ["valueKey"] = x.ValueKey,
-                    ["nameEn"] = x.NameEn, ["hexCode"] = x.HexCode
+                    ["featureId"] = x.FeatureId,
+                    ["featureName"] = x.FeatureName,
+                    ["valueId"] = x.ValueId,
+                    ["valueName"] = x.ValueName,
+                    ["kind"] = 2,
+                    ["valueKey"] = x.ValueKey,
+                    ["nameEn"] = x.NameEn,
+                    ["hexCode"] = x.HexCode
                 }).Concat(
                     variantFeatureValues.Where(x => x.IdProduct == product.Id).Select(x => (JsonNode?)new JsonObject
                     {
-                        ["featureId"] = x.FeatureId, ["featureName"] = x.FeatureName, ["valueId"] = x.ValueId,
-                        ["valueName"] = x.ValueName, ["kind"] = 1, ["valueKey"] = x.ValueKey,
-                        ["nameEn"] = x.NameEn, ["hexCode"] = x.HexCode
+                        ["featureId"] = x.FeatureId,
+                        ["featureName"] = x.FeatureName,
+                        ["valueId"] = x.ValueId,
+                        ["valueName"] = x.ValueName,
+                        ["kind"] = 1,
+                        ["valueKey"] = x.ValueKey,
+                        ["nameEn"] = x.NameEn,
+                        ["hexCode"] = x.HexCode
                     })).ToArray());
-            o["includedBenefits"] = new JsonArray(productBenefits.Where(x => x.IdProduct == product.Id).Select(x =>
-                (JsonNode?)new JsonObject
+            o["includedBenefits"] = new JsonArray(productBenefits.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductBenefit x) { return x.IdProduct == product.Id; }).Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductBenefit x)
+            {
+                return (JsonNode?)new JsonObject
                 {
                     ["id"] = x.Id,
                     ["title"] = x.Title,
                     ["detail"] = x.Detail,
                     ["icon"] = x.Icon
-                }).ToArray());
+                };
+            }).ToArray());
             o["accessories"] = new JsonArray(productAccessories.Where(x => x.IdProduct == product.Id).Select(x =>
                 (JsonNode?)new JsonObject
                 {
                     ["id"] = x.AccessoryId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    ["productAccessoryId"] = x.Id, ["name"] = x.Name, ["required"] = x.IsRequired,
+                    ["productAccessoryId"] = x.Id,
+                    ["name"] = x.Name,
+                    ["required"] = x.IsRequired,
                     ["displayDiscountPercent"] = x.DisplayDiscountPercent,
                     ["price"] = regularAccessoryPriceByTarget.GetValueOrDefault((x.IdProduct, x.AccessoryId)) /
                                 1_000_000m
                 }).ToArray());
             o["documents"] = new JsonArray(assets
-                .Where(x => x.IdProduct == product.Id && x.IdMediaType == ProductMediaTypes.Document)
-                .Select(x => (JsonNode?)new JsonObject { ["title"] = x.Title, ["path"] = x.Path }).ToArray());
+                .Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.IdProduct == product.Id && x.IdMediaType == ProductMediaTypes.Document; })
+                .Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return (JsonNode?)new JsonObject { ["title"] = x.Title, ["path"] = x.Path }; }).ToArray());
             o["variants"] = new JsonObject();
             return (JsonNode?)o;
         }).ToArray());
-        root["collections"] = new JsonArray(collections.Select(collection => (JsonNode?)new JsonObject
+        root["collections"] = new JsonArray(collections.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductCollection collection)
         {
-            ["id"] = collection.CollectionKey,
-            ["items"] = new JsonArray(collectionItems.Where(x => x.IdProductCollection == collection.Id)
+            return (JsonNode?)new JsonObject
+            {
+                ["id"] = collection.CollectionKey,
+                ["items"] = new JsonArray(collectionItems.Where(x => x.IdProductCollection == collection.Id)
                 .Select(x => (JsonNode?)JsonValue.Create(checked((int)x.IdProduct))).ToArray())
+            };
         }).ToArray());
 
         var activeBrandKeys = await dbContext.StoreBrands.AsNoTracking().Where(x => x.IsActive).Select(x => x.BrandKey)
             .ToHashSetAsync(cancellationToken);
         var activeAttributeKeys = await dbContext.StoreAttributeDefinitions.AsNoTracking().Where(x => x.IsActive)
             .Select(x => x.AttributeKey).ToHashSetAsync(cancellationToken);
-        FilterArray(root, "brands", item => activeBrandKeys.Contains(item?["id"]?.GetValue<string>() ?? ""));
+        FilterArray(root, "brands", delegate (global::System.Text.Json.Nodes.JsonNode? item) { return activeBrandKeys.Contains(item?["id"]?.GetValue<string>() ?? ""); });
         if (root["attributeDefinitions"] is JsonObject attributeDefinitions)
-            foreach (string key in attributeDefinitions.Select(pair => pair.Key)
-                         .Where(key => !activeAttributeKeys.Contains(key)).ToArray())
+            foreach (string key in attributeDefinitions.Select(delegate (global::System.Collections.Generic.KeyValuePair<string, global::System.Text.Json.Nodes.JsonNode?> pair) { return pair.Key; })
+                         .Where(delegate (string key) { return !activeAttributeKeys.Contains(key); }).ToArray())
                 attributeDefinitions.Remove(key);
         FilterArray(root, "products",
-            item => activeBrandKeys.Contains(item?["brandId"]?.GetValue<string>() ?? "") &&
-                    (item?["categoryId"] is null || root["categories"]?.AsArray().Any(category =>
-                        string.Equals(category?["id"]?.GetValue<string>(), item["categoryId"]?.GetValue<string>(),
-                            StringComparison.Ordinal)) == true));
-        var visibleProductIds = (root["products"]?.AsArray() ?? []).Select(item => item?["id"]?.ToJsonString())
+            delegate (global::System.Text.Json.Nodes.JsonNode? item)
+            {
+                return activeBrandKeys.Contains(item?["brandId"]?.GetValue<string>() ?? "") &&
+                    (item?["categoryId"] is null || root["categories"]?.AsArray().Any(delegate (global::System.Text.Json.Nodes.JsonNode? category)
+                    {
+                        return string.Equals(category?["id"]?.GetValue<string>(), item["categoryId"]?.GetValue<string>(),
+                            StringComparison.Ordinal);
+                    }) == true);
+            });
+        var visibleProductIds = (root["products"]?.AsArray() ?? []).Select(delegate (global::System.Text.Json.Nodes.JsonNode? item) { return item?["id"]?.ToJsonString(); })
             .ToHashSet(StringComparer.Ordinal);
         if (root["collections"] is JsonArray collectionArray)
             foreach (var collection in collectionArray)
@@ -612,7 +673,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .ToListAsync(cancellationToken);
         var metrics = await dbContext.MagazineArticleMetrics.AsNoTracking()
             .Where(x => articleIds.Contains(x.IdMagazineArticle))
-            .ToDictionaryAsync(x => x.IdMagazineArticle, cancellationToken);
+            .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Store.Entities.MagazineArticleMetric x) { return x.IdMagazineArticle; }, cancellationToken);
         var payload = articles.Select(article => new
         {
             article.Branch,
@@ -632,12 +693,12 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 heroImage = article.HeroImagePath,
                 contentImage = article.ContentImagePath,
                 article.Lead,
-                sections = sections.Where(x => x.IdMagazineArticle == article.Id)
-                    .Select(x => new { id = x.Id.ToString(), title = x.Heading, content = x.Body }).ToArray(),
+                sections = sections.Where(delegate (global::Shop.Data.Domain.Store.Entities.MagazineArticleSection x) { return x.IdMagazineArticle == article.Id; })
+                    .Select(delegate (global::Shop.Data.Domain.Store.Entities.MagazineArticleSection x) { return new { id = x.Id.ToString(), title = x.Heading, content = x.Body }; }).ToArray(),
                 article.Conclusion,
-                sources = sources.Where(x => x.IdMagazineArticle == article.Id).Select(x => new { x.Title, x.Url })
+                sources = sources.Where(delegate (global::Shop.Data.Domain.Store.Entities.MagazineArticleSource x) { return x.IdMagazineArticle == article.Id; }).Select(delegate (global::Shop.Data.Domain.Store.Entities.MagazineArticleSource x) { return new { x.Title, x.Url }; })
                     .ToArray(),
-                tags = tags.Where(x => x.IdMagazineArticle == article.Id).Select(x => new { x.Label, x.Filter })
+                tags = tags.Where(delegate (global::Shop.Data.Domain.Store.Entities.MagazineArticleTag x) { return x.IdMagazineArticle == article.Id; }).Select(delegate (global::Shop.Data.Domain.Store.Entities.MagazineArticleTag x) { return new { x.Label, x.Filter }; })
                     .ToArray(),
                 relatedArticles = related.Where(x => x.IdMagazineArticle == article.Id)
                     .Select(x => new { slug = x.Slug, category = x.Category, x.Title, image = x.Image }).ToArray(),

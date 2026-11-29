@@ -78,7 +78,7 @@ public sealed record SalesPlanCatalog(
             });
         }
 
-        if (configured.Offers.Any(offer => offer is null || offer.SalesPlanId == "regular"))
+        if (configured.Offers.Any(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer offer) { return offer is null || offer.SalesPlanId == "regular"; }))
             throw new InvalidDataException(
                 "The default-plan offer is derived from the product catalog and cannot be duplicated.");
         List<ProductSalesOffer> configuredOffers = [];
@@ -91,15 +91,15 @@ public sealed record SalesPlanCatalog(
                 new(accessoryPricesByProduct[offer.ProductId], StringComparer.Ordinal);
             IReadOnlyDictionary<string, decimal> overrides =
                 offer.AccessoryPriceAmounts ?? new Dictionary<string, decimal>();
-            if (overrides.Keys.Any(key => !productAccessoryIds.Contains(key)))
+            if (overrides.Keys.Any(delegate (string key) { return !productAccessoryIds.Contains(key); }))
                 throw new InvalidDataException("An offer references an unknown accessory.");
             foreach ((string accessoryId, decimal amount) in overrides)
                 resolvedPrices[accessoryId] = amount;
             string[] selectedAccessoryIds = offer.AccessoryIds?.ToArray() ?? productAccessoryIds.ToArray();
             if (selectedAccessoryIds.Distinct(StringComparer.Ordinal).Count() != selectedAccessoryIds.Length ||
-                selectedAccessoryIds.Any(id => !productAccessoryIds.Contains(id)) ||
+                selectedAccessoryIds.Any(delegate (string id) { return !productAccessoryIds.Contains(id); }) ||
                 requiredAccessoryIds[offer.ProductId]
-                    .Any(id => !selectedAccessoryIds.Contains(id, StringComparer.Ordinal)))
+                    .Any(delegate (string id) { return !selectedAccessoryIds.Contains(id, StringComparer.Ordinal); }))
                 throw new InvalidDataException("An offer has an invalid or incomplete accessory selection.");
             configuredOffers.Add(offer with
             {
@@ -149,15 +149,19 @@ public sealed record SalesPlanCatalog(
             if (offer.ProductId <= 0 || !productIds.Contains(offer.ProductId) ||
                 !planIds.Contains(offer.SalesPlanId) || !offerKeys.Add(key) ||
                 offer.PriceAmount < 0 || offer.PriceAmount != decimal.Truncate(offer.PriceAmount) ||
-                offer.AccessoryPriceAmounts is null || offer.AccessoryPriceAmounts.Any(price =>
-                    string.IsNullOrWhiteSpace(price.Key) || price.Value < 0 ||
-                    price.Value != decimal.Truncate(price.Value)) ||
+                offer.AccessoryPriceAmounts is null || offer.AccessoryPriceAmounts.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> price)
+                {
+                    return string.IsNullOrWhiteSpace(price.Key) || price.Value < 0 ||
+                    price.Value != decimal.Truncate(price.Value);
+                }) ||
                 offer.AccessoryIds is { } configuredAccessoryIds &&
                 (configuredAccessoryIds.Any(string.IsNullOrWhiteSpace) ||
                  configuredAccessoryIds.Distinct(StringComparer.Ordinal).Count() != configuredAccessoryIds.Count) ||
-                offer.SpecificationOverrides is null || offer.SpecificationOverrides.Any(specification =>
-                    string.IsNullOrWhiteSpace(specification.Key) || specification.Key.Length > 80 ||
-                    string.IsNullOrWhiteSpace(specification.Value) || specification.Value.Length > 240) ||
+                offer.SpecificationOverrides is null || offer.SpecificationOverrides.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, string> specification)
+                {
+                    return string.IsNullOrWhiteSpace(specification.Key) || specification.Key.Length > 80 ||
+                    string.IsNullOrWhiteSpace(specification.Value) || specification.Value.Length > 240;
+                }) ||
                 offer.DiscountPercent is < 0 or >= 100 ||
                 offer.StockQuantity < 0 || offer.MaxPurchaseQuantity is < 1 or > 99)
                 throw new InvalidDataException("Invalid, duplicate, or unreferenced product sales offer.");
@@ -171,14 +175,14 @@ public sealed record SalesPlanCatalog(
                 string.IsNullOrWhiteSpace(variant.Name) || variant.Name.Length > 300 ||
                 variant.StockBySalesPlan is null || variant.PriceBySalesPlan is null ||
                 variant.DiscountBySalesPlan is null || variant.DisabledSalesPlanIds is null ||
-                variant.DisabledSalesPlanIds.Any(planId => !planIds.Contains(planId)) ||
-                variant.StockBySalesPlan.Any(stock =>
-                    !planIds.Contains(stock.Key) || stock.Value < 0 ||
-                    stock.Value != decimal.Truncate(stock.Value * 1000m) / 1000m) ||
-                variant.PriceBySalesPlan.Any(price =>
-                    !planIds.Contains(price.Key) || price.Value < 0 || price.Value != decimal.Truncate(price.Value)) ||
-                variant.DiscountBySalesPlan.Any(discount =>
-                    !planIds.Contains(discount.Key) || discount.Value is < 0 or >= 100))
+                variant.DisabledSalesPlanIds.Any(delegate (string planId) { return !planIds.Contains(planId); }) ||
+                variant.StockBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> stock)
+                {
+                    return !planIds.Contains(stock.Key) || stock.Value < 0 ||
+                    stock.Value != decimal.Truncate(stock.Value * 1000m) / 1000m;
+                }) ||
+                variant.PriceBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> price) { return !planIds.Contains(price.Key) || price.Value < 0 || price.Value != decimal.Truncate(price.Value); }) ||
+                variant.DiscountBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> discount) { return !planIds.Contains(discount.Key) || discount.Value is < 0 or >= 100; }))
                 throw new InvalidDataException("Invalid warehouse inventory variant or plan-specific price.");
             if (variant.Attributes is { } attributes)
             {
@@ -204,7 +208,7 @@ public sealed record SalesPlanCatalog(
             }
         }
 
-        string defaultPlanId = Plans.Single(plan => plan.IsDefault).Id;
+        string defaultPlanId = Plans.Single(delegate (global::Shop.Data.Application.Store.Models.SalesPlan plan) { return plan.IsDefault; }).Id;
         foreach (int productId in productIds)
             if (!offerKeys.Contains($"{productId}:{defaultPlanId}"))
                 throw new InvalidDataException("Every catalog product must have a default-plan offer.");
@@ -215,16 +219,15 @@ public sealed record SalesPlanCatalog(
         if (!IsUtc(nowUtc)) throw new ArgumentException("Quote time must be UTC.", nameof(nowUtc));
         if (quantity < 1) throw new ArgumentOutOfRangeException(nameof(quantity));
 
-        string planId = requestedPlanId ?? Plans.Single(plan => plan.IsDefault).Id;
-        SalesPlan plan = Plans.SingleOrDefault(candidate => candidate.Id == planId) ??
+        string planId = requestedPlanId ?? Plans.Single(delegate (global::Shop.Data.Application.Store.Models.SalesPlan plan) { return plan.IsDefault; }).Id;
+        SalesPlan plan = Plans.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.SalesPlan candidate) { return candidate.Id == planId; }) ??
                          throw new SalesPlanUnavailableException("unknown-plan");
         if (!plan.IsEnabled ||
             (plan.StartsAtUtc is { } starts && nowUtc < starts) ||
             (plan.EndsAtUtc is { } ends && nowUtc >= ends))
             throw new SalesPlanUnavailableException("inactive-plan");
 
-        ProductSalesOffer offer = Offers.SingleOrDefault(candidate =>
-                                      candidate.ProductId == productId && candidate.SalesPlanId == plan.Id)
+        ProductSalesOffer offer = Offers.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer candidate) { return candidate.ProductId == productId && candidate.SalesPlanId == plan.Id; })
                                   ?? throw new SalesPlanUnavailableException("product-not-in-plan");
         if (!offer.IsEnabled) throw new SalesPlanUnavailableException("offer-disabled");
         if (offer.StockQuantity < quantity) throw new SalesPlanUnavailableException("insufficient-stock");

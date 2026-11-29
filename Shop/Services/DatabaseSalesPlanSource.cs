@@ -15,29 +15,38 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
         var snapshot = await repository.ReadSalesPlanSnapshotAsync(cancellationToken);
 
         return requestSnapshot = new SalesPlanCatalog(1, "IRT",
-            snapshot.Plans.Select(plan => new SalesPlan(plan.Id, plan.Code, plan.Name, plan.Type,
-                    plan.IsDefault, plan.IsEnabled, plan.StartsAtUtc, plan.EndsAtUtc, plan.Label, plan.ShowCountdown))
+            snapshot.Plans.Select(delegate (global::Shop.Data.Application.Store.Models.StoreSalesPlanRow plan)
+            {
+                return new SalesPlan(plan.Id, plan.Code, plan.Name, plan.Type,
+                    plan.IsDefault, plan.IsEnabled, plan.StartsAtUtc, plan.EndsAtUtc, plan.Label, plan.ShowCountdown);
+            })
                 .ToArray(),
-            snapshot.Offers.Select(offer => new ProductSalesOffer(offer.ProductId, offer.SalesPlanId,
+            snapshot.Offers.Select(delegate (global::Shop.Data.Application.Store.Models.StoreSalesOfferRow offer)
+            {
+                return new ProductSalesOffer(offer.ProductId, offer.SalesPlanId,
                 offer.PriceAmount, offer.DiscountPercent, offer.StockQuantity, offer.MaxPurchaseQuantity,
                 offer.IsEnabled)
-            {
-                AccessoryPriceAmounts = offer.AccessoryPriceAmounts,
-                AccessoryIds = offer.AccessoryIds,
-                SpecificationOverrides = offer.SpecificationOverrides,
-                FinalPriceAmount = offer.FinalPriceAmount,
-                PriceVersionId = offer.PriceVersionId,
-                AccessoryPriceVersionIds = offer.AccessoryPriceVersionIds
+                {
+                    AccessoryPriceAmounts = offer.AccessoryPriceAmounts,
+                    AccessoryIds = offer.AccessoryIds,
+                    SpecificationOverrides = offer.SpecificationOverrides,
+                    FinalPriceAmount = offer.FinalPriceAmount,
+                    PriceVersionId = offer.PriceVersionId,
+                    AccessoryPriceVersionIds = offer.AccessoryPriceVersionIds
+                };
             }).ToArray())
         {
-            InventoryVariants = snapshot.InventoryVariants.Select(variant => new ProductInventoryVariant(
+            InventoryVariants = snapshot.InventoryVariants.Select(delegate (global::Shop.Data.Application.Store.Models.StoreInventoryVariantRow variant)
+            {
+                return new ProductInventoryVariant(
                 variant.ProductId, variant.VariantId, variant.Name, variant.Code,
                 variant.Attributes, variant.IsDefault, variant.StockBySalesPlan,
                 variant.PriceBySalesPlan, variant.DiscountBySalesPlan)
-            {
-                PriceVersionIdsBySalesPlan = variant.PriceVersionIdsBySalesPlan,
-                FinalPriceBySalesPlan = variant.FinalPriceBySalesPlan,
-                DisabledSalesPlanIds = variant.DisabledSalesPlanIds
+                {
+                    PriceVersionIdsBySalesPlan = variant.PriceVersionIdsBySalesPlan,
+                    FinalPriceBySalesPlan = variant.FinalPriceBySalesPlan,
+                    DisabledSalesPlanIds = variant.DisabledSalesPlanIds
+                };
             }).ToArray(),
         };
     }

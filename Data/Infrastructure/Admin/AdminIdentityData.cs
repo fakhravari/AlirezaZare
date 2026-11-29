@@ -34,10 +34,13 @@ public sealed class AdminIdentityData(ShopDbContext db, PasswordHasher<AdminSyst
     {
         var permissions = (await db.AdminPermissions.AsNoTracking().Where(x => x.IsActive)
             .ToListAsync(cancellationToken)).Select(Project).ToArray();
-        var roles = user.Roles.Select(link => new AdminRoleData(link.Role.RoleKey, link.Role.IsActive,
-            link.Role.Permissions.Select(p => new AdminRolePermissionData(Project(p.Permission))).ToArray())).ToArray();
+        var roles = user.Roles.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminUserRole link)
+        {
+            return new AdminRoleData(link.Role.RoleKey, link.Role.IsActive,
+            link.Role.Permissions.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminRolePermission p) { return new AdminRolePermissionData(Project(p.Permission)); }).ToArray());
+        }).ToArray();
         return new AdminIdentityState(user.Id, user.UserName, user.DisplayName, user.SecurityStamp,
-            user.Warehouses.Select(x => x.IdWarehouse).ToArray(), roles, permissions);
+            user.Warehouses.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminSystemUserWarehouse x) { return x.IdWarehouse; }).ToArray(), roles, permissions);
     }
 
     private static AdminPermissionData Project(AdminPermission x)

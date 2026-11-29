@@ -29,7 +29,7 @@ public sealed class DatabaseCatalogSource(
             : await mediaCdn.GetBaseUrlAsync(cancellationToken);
 
         return requestSnapshot = CatalogSnapshot.Parse(NormalizeRelationObjects(json),
-            editorials.ToDictionary(item => item.Slug, StringComparer.OrdinalIgnoreCase), cdnBaseUrl);
+            editorials.ToDictionary(delegate (global::Shop.Models.BrandEditorialDocument item) { return item.Slug; }, StringComparer.OrdinalIgnoreCase), cdnBaseUrl);
     }
 
     private static string NormalizeRelationObjects(string json)
@@ -86,7 +86,7 @@ public sealed record CatalogSnapshot(
         HashSet<string> codes = new(StringComparer.Ordinal);
         List<ProductSeoEntry> products = [];
         List<BrandProfileModel> brandProfiles = [];
-        foreach (JsonElement brand in brands.EnumerateObject().Select(item => item.Value))
+        foreach (JsonElement brand in brands.EnumerateObject().Select(delegate (global::System.Text.Json.JsonProperty item) { return item.Value; }))
         {
             string? country = brand.GetProperty("countryCode").GetString();
             if (country is not null && !countries.TryGetProperty(country, out _))
@@ -124,17 +124,17 @@ public sealed record CatalogSnapshot(
                 });
         }
 
-        foreach (JsonElement country in countries.EnumerateObject().Select(item => item.Value))
+        foreach (JsonElement country in countries.EnumerateObject().Select(delegate (global::System.Text.Json.JsonProperty item) { return item.Value; }))
             if (country.TryGetProperty("flag", out JsonElement flag) && flag.ValueKind != JsonValueKind.Null)
                 ValidatePath(flag.GetString() ?? "", "content/countries/flags/", configuredCdnBaseUrl);
-        foreach (JsonElement detail in details.EnumerateObject().Select(item => item.Value))
+        foreach (JsonElement detail in details.EnumerateObject().Select(delegate (global::System.Text.Json.JsonProperty item) { return item.Value; }))
         {
             if (detail.TryGetProperty("specs", out JsonElement sharedSpecs))
                 ValidateSpecPairs(sharedSpecs, "Shared detail specs");
             ValidateSpecGroups(detail, "specGroups", "Shared detail");
         }
 
-        foreach (JsonElement images in media.EnumerateObject().Select(item => item.Value))
+        foreach (JsonElement images in media.EnumerateObject().Select(delegate (global::System.Text.Json.JsonProperty item) { return item.Value; }))
         {
             ValidatePath(Text(images, "main"), "content/products/images/main/", configuredCdnBaseUrl);
             ValidatePath(Text(images, "card"), "content/products/images/card/", configuredCdnBaseUrl);
@@ -158,7 +158,7 @@ public sealed record CatalogSnapshot(
                 slug = Text(product, "slug");
             string code = Text(product, "code");
             if (!codes.Add(code)) throw new InvalidDataException($"Duplicate product code: {id}");
-            if (slug.Any(character => !(character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-')))
+            if (slug.Any(delegate (char character) { return !(character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'); }))
                 throw new InvalidDataException($"Invalid product slug: {id}");
             JsonElement brand = Reference(brands, product, "brandId"),
                 category = Reference(categories, product, "categoryId"),
@@ -181,7 +181,7 @@ public sealed record CatalogSnapshot(
         }
 
         if (products.Count == 0) throw new InvalidDataException("The catalog has no products.");
-        foreach (JsonElement collection in root.GetProperty("collections").EnumerateObject().Select(item => item.Value))
+        foreach (JsonElement collection in root.GetProperty("collections").EnumerateObject().Select(delegate (global::System.Text.Json.JsonProperty item) { return item.Value; }))
         foreach (JsonElement id in collection.EnumerateArray())
             if (!ids.Contains(id.GetInt32()))
                 throw new InvalidDataException("Unknown product in collection.");
@@ -198,8 +198,7 @@ public sealed record CatalogSnapshot(
             : path.TrimStart('~', '/');
         if (!localPath.StartsWith(prefix, StringComparison.Ordinal) || localPath.Contains("..") ||
             localPath.Contains('\\') ||
-            localPath.Any(character =>
-                !(character is >= 'a' and <= 'z' or >= '0' and <= '9' or '/' or '-' or '_' or '.')))
+            localPath.Any(delegate (char character) { return !(character is >= 'a' and <= 'z' or >= '0' and <= '9' or '/' or '-' or '_' or '.'); }))
             throw new InvalidDataException($"Invalid catalog media path: {path}");
     }
 
@@ -249,12 +248,11 @@ public sealed record CatalogSnapshot(
             if (!category.TryGetProperty("path", out JsonElement pathElement) ||
                 pathElement.ValueKind != JsonValueKind.Array || pathElement.GetArrayLength() == 0)
                 throw new InvalidDataException($"Category path is missing: {id}");
-            string[] path = pathElement.EnumerateArray().Select(segment =>
-                segment.ValueKind == JsonValueKind.String ? segment.GetString()?.Trim() ?? "" : "").ToArray();
+            string[] path = pathElement.EnumerateArray().Select(delegate (global::System.Text.Json.JsonElement segment) { return segment.ValueKind == JsonValueKind.String ? segment.GetString()?.Trim() ?? "" : ""; }).ToArray();
 
             if (!StringComparer.Ordinal.Equals(id, property.Name))
                 throw new InvalidDataException($"Category key/id mismatch: {property.Name}");
-            if (!englishName.Any(character => character is >= 'A' and <= 'Z' or >= 'a' and <= 'z'))
+            if (!englishName.Any(delegate (char character) { return character is >= 'A' and <= 'Z' or >= 'a' and <= 'z'; }))
                 throw new InvalidDataException($"Category English name is invalid: {id}");
             if (!IsLowercaseSlug(slug))
                 throw new InvalidDataException($"Invalid category slug: {id}");
@@ -268,7 +266,7 @@ public sealed record CatalogSnapshot(
         }
 
         Dictionary<string, string> categoryIdByPath =
-            categoryNodes.ToDictionary(node => string.Join("\u001f", node.Path), node => node.Id,
+            categoryNodes.ToDictionary(delegate ((string Id, string? ParentId, string[] Path) node) { return string.Join("\u001f", node.Path); }, delegate ((string Id, string? ParentId, string[] Path) node) { return node.Id; },
                 StringComparer.Ordinal);
         HashSet<string> nonLeafCategories = [];
         foreach ((string id, string? parentId, string[] path) in categoryNodes)
@@ -298,7 +296,7 @@ public sealed record CatalogSnapshot(
     private static bool IsLowercaseSlug(string value)
     {
         return value.Length > 0 && value[0] != '-' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal) &&
-        value.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
+        value.All(delegate (char character) { return character is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'; });
     }
 
     private static void ValidateOptions(JsonElement product)
@@ -352,8 +350,7 @@ public sealed record CatalogSnapshot(
         foreach (JsonProperty attribute in definitions.EnumerateObject())
         {
             JsonElement value = attribute.Value;
-            if (attribute.Name.Length == 0 || attribute.Name[0] is < 'a' or > 'z' || attribute.Name.Any(character =>
-                    !(character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '-')))
+            if (attribute.Name.Length == 0 || attribute.Name[0] is < 'a' or > 'z' || attribute.Name.Any(delegate (char character) { return !(character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '-'); }))
                 throw new InvalidDataException(
                     "Catalog attribute ids must be lower-camel identifiers or lowercase slugs.");
             _ = Text(value, "label");

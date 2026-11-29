@@ -29,7 +29,7 @@ public sealed class StoreServicePagesAdminApiController(IStoreContentAdminData d
             ? NotFound()
             : Ok(new PageInput(page.Title, page.Description, page.Published,
                 page.Sections
-                    .Select(x => new SectionInput(x.SectionKey, x.Heading ?? "", x.Body, x.Published))
+                    .Select(delegate (global::Shop.Data.Application.Store.Contracts.ManagedPageSectionEditData x) { return new SectionInput(x.SectionKey, x.Heading ?? "", x.Body, x.Published); })
                     .ToList()));
     }
 
@@ -41,14 +41,20 @@ public sealed class StoreServicePagesAdminApiController(IStoreContentAdminData d
         string title = input.Title?.Trim() ?? "", description = input.Description?.Trim() ?? "";
         var sections = input.Sections ?? [];
         if (title.Length is < 1 or > 300 || description.Length > 1000 || sections.Count is < 1 or > 50 ||
-            sections.Any(x => !System.Text.RegularExpressions.Regex.IsMatch(x.SectionKey ?? "", "^[a-z0-9-]{1,100}$") ||
+            sections.Any(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreServicePagesAdminApiController.SectionInput x)
+            {
+                return !System.Text.RegularExpressions.Regex.IsMatch(x.SectionKey ?? "", "^[a-z0-9-]{1,100}$") ||
                               (x.Heading?.Length ?? 0) > 300 || string.IsNullOrWhiteSpace(x.Body) ||
-                              x.Body.Length > 20000) ||
-            sections.Select(x => x.SectionKey).Distinct(StringComparer.Ordinal).Count() != sections.Count)
+                              x.Body.Length > 20000;
+            }) ||
+            sections.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreServicePagesAdminApiController.SectionInput x) { return x.SectionKey; }).Distinct(StringComparer.Ordinal).Count() != sections.Count)
             return BadRequest(new { title = "عنوان، شرح یا بخش‌های صفحه معتبر نیستند." });
 
-        var sectionData = sections.Select(section => new ManagedPageSectionEditData(section.SectionKey!.Trim(),
-            string.IsNullOrWhiteSpace(section.Heading) ? null : section.Heading!.Trim(), section.Body!.Trim(), true))
+        var sectionData = sections.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreServicePagesAdminApiController.SectionInput section)
+        {
+            return new ManagedPageSectionEditData(section.SectionKey!.Trim(),
+            string.IsNullOrWhiteSpace(section.Heading) ? null : section.Heading!.Trim(), section.Body!.Trim(), true);
+        })
             .ToArray();
         if (!await data.SaveManagedPageAsync(pageKey, title, description, input.IsPublished, sectionData, ct))
             return NotFound();

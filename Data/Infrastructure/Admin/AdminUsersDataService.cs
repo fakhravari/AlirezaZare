@@ -50,8 +50,8 @@ public sealed class AdminUsersDataService(ShopDbContext db,
 
         long[] roleIds = input.RoleIds.Distinct().ToArray();
         long[] warehouseIds = input.WarehouseIds.Distinct().ToArray();
-        long[] existingRoleIds = user?.Roles.Select(x => x.IdRole).ToArray() ?? [];
-        long[] existingWarehouseIds = user?.Warehouses.Select(x => x.IdWarehouse).ToArray() ?? [];
+        long[] existingRoleIds = user?.Roles.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminUserRole x) { return x.IdRole; }).ToArray() ?? [];
+        long[] existingWarehouseIds = user?.Warehouses.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminSystemUserWarehouse x) { return x.IdWarehouse; }).ToArray() ?? [];
         long[] inactiveRoleIds = (await db.AdminRoles.AsNoTracking().Where(role => existingRoleIds.Contains(role.Id) && !role.IsActive).Select(role => role.Id).ToListAsync(cancellationToken)).ToArray();
         long[] inactiveWarehouseIds = (await db.Warehouses.AsNoTracking().Where(warehouse => existingWarehouseIds.Contains(warehouse.Id) && !warehouse.IsActive).Select(warehouse => warehouse.Id).ToListAsync(cancellationToken)).ToArray();
         roleIds = roleIds.Union(inactiveRoleIds).ToArray();
@@ -62,7 +62,7 @@ public sealed class AdminUsersDataService(ShopDbContext db,
         if (await db.Warehouses.CountAsync(x => warehouseIds.Contains(x.Id) && (x.IsActive || existingWarehouseIds.Contains(x.Id)), cancellationToken) != warehouseIds.Length)
             return Validation("یکی از انبارهای انتخاب‌شده معتبر یا فعال نیست.");
 
-        bool targetHasFullAccess = user?.Roles.Any(x => x.Role.RoleKey == "system.full-access") == true;
+        bool targetHasFullAccess = user?.Roles.Any(delegate (global::Shop.Data.Domain.Admin.Entities.AdminUserRole x) { return x.Role.RoleKey == "system.full-access"; }) == true;
         bool willHaveFullAccess = await db.AdminRoles.AnyAsync(x => roleIds.Contains(x.Id) && x.RoleKey == "system.full-access", cancellationToken);
         if (!User.IsInRole("system.full-access") && (targetHasFullAccess || willHaveFullAccess))
             return Denied();
@@ -89,9 +89,8 @@ public sealed class AdminUsersDataService(ShopDbContext db,
             db.AdminSystemUsers.Add(user);
         else
         {
-            db.AdminUserRoles.RemoveRange(user.Roles.Where(x => !roleIds.Contains(x.IdRole)));
-            db.AdminSystemUserWarehouses.RemoveRange(user.Warehouses.Where(x =>
-                !warehouseIds.Contains(x.IdWarehouse)));
+            db.AdminUserRoles.RemoveRange(user.Roles.Where(delegate (global::Shop.Data.Domain.Admin.Entities.AdminUserRole x) { return !roleIds.Contains(x.IdRole); }));
+            db.AdminSystemUserWarehouses.RemoveRange(user.Warehouses.Where(delegate (global::Shop.Data.Domain.Admin.Entities.AdminSystemUserWarehouse x) { return !warehouseIds.Contains(x.IdWarehouse); }));
         }
 
         foreach (long roleId in roleIds.Except(existingRoleIds))
@@ -130,9 +129,9 @@ public sealed class AdminUsersDataService(ShopDbContext db,
                 return Invalid(new { message = "فهرست مجوزها الزامی است." });
 
             permissionIds = input.PermissionIds.Distinct().ToArray();
-            visiblePermissionIds = GetVisiblePermissions(await db.AdminPermissions.AsNoTracking().Where(x => x.IsActive).ToListAsync(cancellationToken)).Select(x => x.Id).ToHashSet();
+            visiblePermissionIds = GetVisiblePermissions(await db.AdminPermissions.AsNoTracking().Where(x => x.IsActive).ToListAsync(cancellationToken)).Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminPermission x) { return x.Id; }).ToHashSet();
 
-            if (permissionIds.Any(id => !visiblePermissionIds.Contains(id)))
+            if (permissionIds.Any(delegate (long id) { return !visiblePermissionIds.Contains(id); }))
                 return Validation("یکی از مجوزهای انتخاب‌شده معتبر یا فعال نیست.");
         }
 
@@ -145,8 +144,8 @@ public sealed class AdminUsersDataService(ShopDbContext db,
 
         if (!editRoleDetails)
         {
-            db.AdminRolePermissions.RemoveRange(role.Permissions.Where(x => visiblePermissionIds.Contains(x.IdPermission) && !permissionIds.Contains(x.IdPermission)));
-            foreach (long permissionId in permissionIds.Except(role.Permissions.Select(x => x.IdPermission)))
+            db.AdminRolePermissions.RemoveRange(role.Permissions.Where(delegate (global::Shop.Data.Domain.Admin.Entities.AdminRolePermission x) { return visiblePermissionIds.Contains(x.IdPermission) && !permissionIds.Contains(x.IdPermission); }));
+            foreach (long permissionId in permissionIds.Except(role.Permissions.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminRolePermission x) { return x.IdPermission; })))
                 db.AdminRolePermissions.Add(new AdminRolePermission { IdRole = role.Id, IdPermission = permissionId });
         }
 
@@ -177,16 +176,19 @@ public sealed class AdminUsersDataService(ShopDbContext db,
         if (section == "permissions")
         {
             var visible = GetVisiblePermissions(await db.AdminPermissions.AsNoTracking().Where(x => x.IsActive).ToListAsync(cancellationToken));
-            var canonicalKeys = visible.ToDictionary(x => x.PermissionKey, x => x.PermissionKey, StringComparer.OrdinalIgnoreCase);
-            var permissions = visible.OrderBy(x => x.SortOrder).ThenBy(x => x.Name).Select(x => new
+            var canonicalKeys = visible.ToDictionary(delegate (global::Shop.Data.Domain.Admin.Entities.AdminPermission x) { return x.PermissionKey; }, delegate (global::Shop.Data.Domain.Admin.Entities.AdminPermission x) { return x.PermissionKey; }, StringComparer.OrdinalIgnoreCase);
+            var permissions = visible.OrderBy(delegate (global::Shop.Data.Domain.Admin.Entities.AdminPermission x) { return x.SortOrder; }).ThenBy(delegate (global::Shop.Data.Domain.Admin.Entities.AdminPermission x) { return x.Name; }).Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminPermission x)
             {
-                x.Id,
-                x.PermissionKey,
-                x.Name,
-                ParentKey = string.IsNullOrWhiteSpace(x.ParentPermissionKey) ? null : canonicalKeys.GetValueOrDefault(x.ParentPermissionKey),
-                x.Area,
-                x.Controller,
-                x.Action
+                return new
+                {
+                    x.Id,
+                    x.PermissionKey,
+                    x.Name,
+                    ParentKey = string.IsNullOrWhiteSpace(x.ParentPermissionKey) ? null : canonicalKeys.GetValueOrDefault(x.ParentPermissionKey),
+                    x.Area,
+                    x.Controller,
+                    x.Action
+                };
             }).ToList();
 
             long[] allPermissionIds = permissions.Select(x => x.Id).ToArray();
@@ -231,7 +233,7 @@ public sealed class AdminUsersDataService(ShopDbContext db,
 
     private static List<AdminPermission> GetVisiblePermissions(IReadOnlyCollection<AdminPermission> permissions)
     {
-        var children = permissions.GroupBy(x => string.IsNullOrWhiteSpace(x.ParentPermissionKey) ? "" : x.ParentPermissionKey, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
+        var children = permissions.GroupBy(delegate (global::Shop.Data.Domain.Admin.Entities.AdminPermission x) { return string.IsNullOrWhiteSpace(x.ParentPermissionKey) ? "" : x.ParentPermissionKey; }, StringComparer.OrdinalIgnoreCase).ToDictionary(delegate (global::System.Linq.IGrouping<string, global::Shop.Data.Domain.Admin.Entities.AdminPermission> group) { return group.Key; }, delegate (global::System.Linq.IGrouping<string, global::Shop.Data.Domain.Admin.Entities.AdminPermission> group) { return group.ToArray(); }, StringComparer.OrdinalIgnoreCase);
         var visible = new List<AdminPermission>();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Queue<string>();
@@ -253,8 +255,7 @@ public sealed class AdminUsersDataService(ShopDbContext db,
     public async Task<AdminOperationResult> CreateRole(CreateRoleInput input, CancellationToken cancellationToken)
     {
         string key = input.RoleKey.Trim().ToLowerInvariant();
-        if (key.Length is < 2 or > 100 || key.Any(character =>
-                !(char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_')))
+        if (key.Length is < 2 or > 100 || key.Any(delegate (char character) { return !(char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_'); }))
             return Validation("کلید نقش فقط می‌تواند شامل حروف انگلیسی، عدد، نقطه، خط تیره و زیرخط باشد.");
 
         if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > 160)
@@ -277,7 +278,7 @@ public sealed class AdminUsersDataService(ShopDbContext db,
         AdminSystemUser? user = await db.AdminSystemUsers.Include(x => x.Roles).ThenInclude(x => x.Role).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (user is null)
             return Missing();
-        if (!User.IsInRole("system.full-access") && user.Roles.Any(x => x.Role.RoleKey == "system.full-access"))
+        if (!User.IsInRole("system.full-access") && user.Roles.Any(delegate (global::Shop.Data.Domain.Admin.Entities.AdminUserRole x) { return x.Role.RoleKey == "system.full-access"; }))
             return Denied();
 
         user.PasswordHash = passwordHasher.HashPassword(user, input.Password);

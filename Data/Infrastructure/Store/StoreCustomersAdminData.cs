@@ -98,9 +98,12 @@ public sealed class StoreCustomersAdminData(ShopDbContext db) : IStoreCustomersA
         {
             int changed = await db.AccountProfiles.Where(x => x.Id == id && x.Email == input.ExpectedEmail &&
                 x.FirstName == input.ExpectedFirstName && x.LastName == input.ExpectedLastName &&
-                x.Phone == input.ExpectedPhone).ExecuteUpdateAsync(update => update.SetProperty(x => x.Email, input.Email)
+                x.Phone == input.ExpectedPhone).ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.AccountProfile> update)
+                {
+                    update.SetProperty(x => x.Email, input.Email)
                     .SetProperty(x => x.FirstName, input.FirstName).SetProperty(x => x.LastName, input.LastName)
-                    .SetProperty(x => x.Phone, input.Phone).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
+                    .SetProperty(x => x.Phone, input.Phone).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
+                }, ct);
             return changed == 0 ? CustomerMutationResult.Changed : CustomerMutationResult.Saved;
         }
         catch (SqlException ex) when (ex.Number is 2601 or 2627) { return CustomerMutationResult.EmailExists; }

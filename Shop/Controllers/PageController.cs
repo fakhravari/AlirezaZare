@@ -40,8 +40,7 @@ public abstract class PageController : Controller
             var managed = new ManagedPageContent(page.Id, page.PageKey, page.RoutePath, title, description,
                 true,
                 page.Sections
-                    .Select(x =>
-                        new ManagedPageSection(x.Id, x.SectionKey, x.Heading, x.Body, x.SortOrder, true))
+                    .Select(delegate (global::Shop.Data.Application.Store.Contracts.ManagedPageSectionData x) { return new ManagedPageSection(x.Id, x.SectionKey, x.Heading, x.Body, x.SortOrder, true); })
                     .ToArray());
             var crumbList = model.Seo.Breadcrumbs?.ToArray();
             if (crumbList is { Length: > 0 }) crumbList[^1] = crumbList[^1] with { Name = title };

@@ -15,7 +15,7 @@ public static partial class StoreHtmlSanitizer
         html = ScriptOrStyle().Replace(html, string.Empty);
         html = Comments().Replace(html, string.Empty);
 
-        return Tags().Replace(html, match => SanitizeTag(match.Value));
+        return Tags().Replace(html, delegate (global::System.Text.RegularExpressions.Match match) { return SanitizeTag(match.Value); });
     }
 
     private static string SanitizeTag(string tag)

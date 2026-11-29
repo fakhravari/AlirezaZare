@@ -11,8 +11,7 @@ public sealed class PaymentInstitutionsController(IStorePublicPageData pageData,
     {
         var cdn = await mediaCdn.GetBaseUrlAsync(HttpContext.RequestAborted);
         var rows = await pageData.ReadPaymentInstitutionsAsync(HttpContext.RequestAborted);
-        var institutions = rows.Select(x =>
-                new PaymentInstitutionRow(x.Name, x.LogoPath is null ? null : ContentCdn.ToUrl(x.LogoPath, cdn)))
+        var institutions = rows.Select(delegate (global::Shop.Data.Application.Store.Contracts.PaymentInstitutionData x) { return new PaymentInstitutionRow(x.Name, x.LogoPath is null ? null : ContentCdn.ToUrl(x.LogoPath, cdn)); })
             .ToArray();
         ViewData["PaymentInstitutions"] = institutions;
         var model = new PageModel(new SeoModel("بانک‌ها و درگاه‌های پرداخت",

@@ -99,15 +99,20 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         };
         db.StoreProductAccessories.Add(link);
         var offers = await db.StoreProductSalesPlanOffers.Where(x => x.IdProduct == id).ToListAsync(cancellationToken);
-        db.StoreProductSalesPlanOfferAccessories.AddRange(offers.Select(x => new StoreProductSalesPlanOfferAccessory
+        db.StoreProductSalesPlanOfferAccessories.AddRange(offers.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOffer x)
         {
-            IdOffer = x.Id, IdAccessory = accessory.Id, IsAllowed = true,
-            IsIncludedByDefault = input.IsRequired
+            return new StoreProductSalesPlanOfferAccessory
+            {
+                IdOffer = x.Id,
+                IdAccessory = accessory.Id,
+                IsAllowed = true,
+                IsIncludedByDefault = input.IsRequired
+            };
         }));
         await db.SaveChangesAsync(cancellationToken);
         var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
             .Select(x => x.Id).ToListAsync(cancellationToken);
-        foreach (long planId in regularPlans.Concat(offers.Select(x => x.IdSalesPlan)).Distinct())
+        foreach (long planId in regularPlans.Concat(offers.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOffer x) { return x.IdSalesPlan; })).Distinct())
             await priceVersions.AppendAsync(id, planId, null, accessory.Id, input.PriceAmount, 0,
                 long.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -155,13 +160,17 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
             var offerIds = await db.StoreProductSalesPlanOffers.Where(x => x.IdProduct == id).Select(x => x.Id)
                 .ToListAsync(cancellationToken);
-            var existingIds = overrides.Select(x => x.IdOffer).ToHashSet();
-            db.StoreProductSalesPlanOfferAccessories.AddRange(offerIds.Where(x => !existingIds.Contains(x)).Select(x =>
-                new StoreProductSalesPlanOfferAccessory
+            var existingIds = overrides.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferAccessory x) { return x.IdOffer; }).ToHashSet();
+            db.StoreProductSalesPlanOfferAccessories.AddRange(offerIds.Where(delegate (decimal x) { return !existingIds.Contains(x); }).Select(delegate (decimal x)
+            {
+                return new StoreProductSalesPlanOfferAccessory
                 {
-                    IdOffer = x, IdAccessory = accessory.Id, IsAllowed = true,
+                    IdOffer = x,
+                    IdAccessory = accessory.Id,
+                    IsAllowed = true,
                     IsIncludedByDefault = true
-                }));
+                };
+            }));
             var offerPlans = await db.StoreProductSalesPlanOffers.Where(x => x.IdProduct == id)
                 .Select(x => x.IdSalesPlan).ToListAsync(cancellationToken);
             foreach (long planId in offerPlans)
@@ -362,8 +371,8 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         }).ToList();
         bool fullAccess = User.IsInRole("system.full-access");
         long[] allowedWarehouseIds = User.FindAll("admin_warehouse")
-            .Select(claim => long.TryParse(claim.Value, out long warehouseId) ? warehouseId : 0)
-            .Where(warehouseId => warehouseId > 0).ToArray();
+            .Select(delegate (global::System.Security.Claims.Claim claim) { return long.TryParse(claim.Value, out long warehouseId) ? warehouseId : 0; })
+            .Where(delegate (long warehouseId) { return warehouseId > 0; }).ToArray();
         var inventory = await db.StockBalances
             .AsNoTracking()
             .Join(
@@ -446,12 +455,12 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             .ToListAsync(cancellationToken);
         var assets = await db.StoreProductAssets.AsNoTracking().Where(x => x.IdProduct == id).OrderBy(x => x.SortOrder)
             .ThenBy(x => x.Id).ToListAsync(cancellationToken);
-        var documents = assets.Where(x => x.IdMediaType == ProductMediaTypes.Document)
-            .OrderByDescending(x => x.CreatedAtUtc).Select(x => new { x.Title, x.Path, x.CreatedAtUtc }).ToList();
-        var media = assets.FirstOrDefault(x => x.IdMediaType == ProductMediaTypes.Image && x.IsDefault);
-        var imageList = assets.Where(x => x.IdMediaType == ProductMediaTypes.Image && !x.IsDefault)
-            .Select(x => new { src = x.Path, thumbnail = x.ThumbnailPath }).ToList();
-        var videoList = assets.Where(x => x.IdMediaType == ProductMediaTypes.Video).Select(x => x.Path).ToList();
+        var documents = assets.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.IdMediaType == ProductMediaTypes.Document; })
+            .OrderByDescending(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.CreatedAtUtc; }).Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return new { x.Title, x.Path, x.CreatedAtUtc }; }).ToList();
+        var media = assets.FirstOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.IdMediaType == ProductMediaTypes.Image && x.IsDefault; });
+        var imageList = assets.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.IdMediaType == ProductMediaTypes.Image && !x.IsDefault; })
+            .Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return new { src = x.Path, thumbnail = x.ThumbnailPath }; }).ToList();
+        var videoList = assets.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.IdMediaType == ProductMediaTypes.Video; }).Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.Path; }).ToList();
 
         object? accessories = null,
             unitHistory = null,
@@ -651,7 +660,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             cancellationToken);
         bool validBrand = await db.StoreBrands.AnyAsync(x => x.Id == input.BrandId && x.IsActive, cancellationToken);
         bool validUnits =
-            await ActiveUnitsExistAsync(input.UnitConversions?.Select(x => x.UnitId) ?? [], cancellationToken);
+            await ActiveUnitsExistAsync(input.UnitConversions?.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductUnitConversionInput x) { return x.UnitId; }) ?? [], cancellationToken);
         if (!validCategory || !validBrand || !validUnits)
             return Invalid(new { title = "برند، دسته یا واحد انتخاب‌شده معتبر نیست." });
 
@@ -680,13 +689,13 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 .Where(selectionVariant => selectionVariant.variant.IdProduct == id)
                 .Select(selectionVariant => selectionVariant.selection.IdFeature)
                 .ToListAsync(cancellationToken);
-            if (displayFeatures.Concat(variantFeatures).Any(featureId => !allowed.Contains(featureId)))
+            if (displayFeatures.Concat(variantFeatures).Any(delegate (long featureId) { return !allowed.Contains(featureId); }))
                 return Conflict(new
                     { title = "دستهٔ جدید باید همهٔ ویژگی‌های ثبت‌شدهٔ کالا و تنوع‌های آن را داشته باشد." });
         }
 
         var unitLinks = await db.WarehouseProductUnits.Where(x => x.IdProduct == id).ToListAsync(cancellationToken);
-        long? currentBaseUnitId = unitLinks.Where(x => x.IsBaseUnit && x.IsActive).Select(x => (long?)x.IdUnit)
+        long? currentBaseUnitId = unitLinks.Where(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit x) { return x.IsBaseUnit && x.IsActive; }).Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit x) { return (long?)x.IdUnit; })
             .SingleOrDefault();
         if (!currentBaseUnitId.HasValue) return Conflict(new { title = "واحد پایهٔ فعال برای کالا تعریف نشده است." });
         bool baseUnitChanged = input.UnitId != currentBaseUnitId.Value;
@@ -699,7 +708,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 return Conflict(new { title = "برای این کالا سند انبار ثبت شده است؛ تغییر واحد پایه مجاز نیست." });
         }
 
-        var baseLink = unitLinks.SingleOrDefault(x => x.IdUnit == input.UnitId);
+        var baseLink = unitLinks.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit x) { return x.IdUnit == input.UnitId; });
         if (baseUnitChanged && baseLink is { IsActive: false })
             return Conflict(new { title = "واحد غیرفعال‌شدهٔ این کالا قابل فعال‌سازی مجدد نیست." });
 
@@ -721,8 +730,8 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
         HashSet<long>? requestedConversionIds = input.UnitConversions is null
             ? null
-            : input.UnitConversions.Select(x => x.UnitId).ToHashSet();
-        foreach (var link in unitLinks.Where(x => x.IdUnit != input.UnitId))
+            : input.UnitConversions.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductUnitConversionInput x) { return x.UnitId; }).ToHashSet();
+        foreach (var link in unitLinks.Where(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit x) { return x.IdUnit != input.UnitId; }))
         {
             link.IsBaseUnit = false;
             if ((baseUnitChanged && requestedConversionIds is null) ||
@@ -732,7 +741,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
         foreach (ProductUnitConversionInput conversion in input.UnitConversions ?? [])
         {
-            var link = unitLinks.SingleOrDefault(x => x.IdUnit == conversion.UnitId);
+            var link = unitLinks.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit x) { return x.IdUnit == conversion.UnitId; });
             if (link is { IsActive: false })
                 return Conflict(new
                     { title = "واحد غیرفعال‌شدهٔ این کالا فقط در تاریخچه قابل مشاهده است و دوباره فعال نمی‌شود." });
@@ -791,11 +800,13 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         long baseUnitId)
     {
         return conversions is null || (conversions.Count <= 100 &&
-                                conversions.All(x =>
-                                    x is not null && x.UnitId > 0 && x.UnitId != baseUnitId && x.ConversionFactor > 0 &&
+                                conversions.All(delegate (global::Shop.Data.Application.Store.Contracts.ProductUnitConversionInput x)
+                                {
+                                    return x is not null && x.UnitId > 0 && x.UnitId != baseUnitId && x.ConversionFactor > 0 &&
                                     x.ConversionFactor <= 999999999.999999999m &&
-                                    NormalizeConversionFactor(x.ConversionFactor) > 0) &&
-                                conversions.Select(x => x.UnitId).Distinct().Count() == conversions.Count);
+                                    NormalizeConversionFactor(x.ConversionFactor) > 0;
+                                }) &&
+                                conversions.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductUnitConversionInput x) { return x.UnitId; }).Distinct().Count() == conversions.Count);
     }
 
     private static decimal NormalizeConversionFactor(decimal factor)
@@ -949,7 +960,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             .ToHashSet();
         return nodes.Where(x => !parentIds.Contains(x.Id))
             .Select(node => new EditorOption { Id = node.Id, Name = node.TreePathNames })
-            .OrderBy(x => x.Name, StringComparer.CurrentCulture).ToList();
+            .OrderBy(delegate (global::Shop.Data.Infrastructure.Store.StoreCatalogAdminData.EditorOption x) { return x.Name; }, StringComparer.CurrentCulture).ToList();
     }
 
     public async Task<AdminOperationResult> ProductDrafts(
@@ -1062,7 +1073,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             cancellationToken);
         bool validBrand = await db.StoreBrands.AnyAsync(x => x.Id == input.BrandId && x.IsActive, cancellationToken);
         bool validUnits = await ActiveUnitsExistAsync(
-            new[] { input.UnitId }.Concat(input.UnitConversions?.Select(x => x.UnitId) ?? []), cancellationToken);
+            new[] { input.UnitId }.Concat(input.UnitConversions?.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductUnitConversionInput x) { return x.UnitId; }) ?? []), cancellationToken);
         bool duplicate = await db.Products.AnyAsync(x => x.ProductKey == key, cancellationToken);
         if (!validCategory || !validBrand || !validUnits || duplicate)
             return Conflict(new { title = "برند، دسته یا واحد معتبر نیست یا شناسه و کد قبلاً ثبت شده‌اند." });
@@ -1297,31 +1308,33 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         if (categoryKey.Length is < 1 or > 150 ||
             !System.Text.RegularExpressions.Regex.IsMatch(categoryKey, "^[a-z0-9]+(?:-[a-z0-9]+)*$") ||
             nameFa.Length is < 1 or > 200 || nameEn.Length is < 1 or > 200 ||
-            !nameEn.Any(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z') ||
+            !nameEn.Any(delegate (char c) { return c is >= 'A' and <= 'Z' or >= 'a' and <= 'z'; }) ||
             nameFa.Any(char.IsControl) || nameEn.Any(char.IsControl) || input.ParentId is <= 0)
             return Invalid(new { title = "شناسه یا نام دسته معتبر نیست." });
 
         await using var transaction =
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var nodes = await db.StoreCategories.ToListAsync(cancellationToken);
-        var current = key is null ? null : nodes.SingleOrDefault(x => x.CategoryKey == categoryKey && x.IsActive);
+        var current = key is null ? null : nodes.SingleOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.CategoryKey == categoryKey && x.IsActive; });
         if (key is not null && current is null) return Missing();
 
         if (current is null &&
-            nodes.Any(x => string.Equals(x.CategoryKey, categoryKey, StringComparison.OrdinalIgnoreCase)))
+            nodes.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return string.Equals(x.CategoryKey, categoryKey, StringComparison.OrdinalIgnoreCase); }))
             return Conflict(new { title = "شناسهٔ دسته قبلاً ثبت شده است." });
 
         long? parentId = current?.IdParentCategory ?? input.ParentId;
         if (current is not null && input.ParentId != current.IdParentCategory)
             return Invalid(new { title = "تغییر والد دسته از این فرم مجاز نیست." });
 
-        var parent = parentId is null ? null : nodes.SingleOrDefault(x => x.Id == parentId && x.IsActive);
+        var parent = parentId is null ? null : nodes.SingleOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.Id == parentId && x.IsActive; });
         if (parentId is not null && parent is null)
             return Invalid(new { title = "دستهٔ والد فعال نیست یا وجود ندارد." });
 
-        if (nodes.Any(x =>
-                x.IsActive && x.Id != current?.Id && x.IdParentCategory == parentId &&
-                string.Equals(x.NameFa, nameFa, StringComparison.Ordinal)))
+        if (nodes.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x)
+        {
+            return x.IsActive && x.Id != current?.Id && x.IdParentCategory == parentId &&
+                string.Equals(x.NameFa, nameFa, StringComparison.Ordinal);
+        }))
             return Conflict(new { title = "دسته‌ای با این نام در همین سطح وجود دارد." });
 
         if (current is null && parent is not null)
@@ -1364,9 +1377,9 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 var descendants = new List<Shop.Data.Domain.Store.Entities.StoreCategory> { current };
                 for (int i = 0; i < descendants.Count; i++)
                 {
-                    foreach (var child in nodes.Where(x => x.IdParentCategory == descendants[i].Id))
+                    foreach (var child in nodes.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.IdParentCategory == descendants[i].Id; }))
                     {
-                        if (descendants.Any(x => x.Id == child.Id))
+                        if (descendants.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.Id == child.Id; }))
                             return Conflict(new { title = "ساختار دسته‌ها دارای چرخه است." });
 
                         descendants.Add(child);
@@ -1692,7 +1705,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 .Take(paging.PageSize)
                 .ToListAsync(cancellationToken);
             string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(cancellationToken);
-            var items = rows.Select(row => row with { LogoUrl = ContentCdn.ToUrl(row.LogoPath, cdnBaseUrl) }).ToArray();
+            var items = rows.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreCatalogAdminData.BrandRow row) { return row with { LogoUrl = ContentCdn.ToUrl(row.LogoPath, cdnBaseUrl) }; }).ToArray();
 
             return Success(AdminListQuery.CreateResult(items, total, paging));
         }

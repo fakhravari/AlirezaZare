@@ -99,9 +99,9 @@ public sealed class StoreGeographyAdminData(ShopDbContext db) : IStoreGeographyA
                 if (province.IdCountry != countryId)
                 {
                     await db.GeoCities.Where(x => x.IdProvince == province.Id)
-                        .ExecuteUpdateAsync(s => s.SetProperty(x => x.IdCountry, countryId), ct);
+                        .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Store.Entities.GeoCity> s) { s.SetProperty(x => x.IdCountry, countryId); }, ct);
                     await db.AccountAddresses.Where(x => x.IdProvince == province.Id)
-                        .ExecuteUpdateAsync(s => s.SetProperty(x => x.IdCountry, countryId), ct);
+                        .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.AccountAddress> s) { s.SetProperty(x => x.IdCountry, countryId); }, ct);
                     province.IdCountry = countryId;
                 }
                 province.NameFa = fa; province.NameEn = en;
@@ -120,8 +120,11 @@ public sealed class StoreGeographyAdminData(ShopDbContext db) : IStoreGeographyA
                 if (city.IdCountry != parent.IdCountry || city.IdProvince != parent.Id)
                 {
                     await db.AccountAddresses.Where(x => x.IdCity == city.Id)
-                        .ExecuteUpdateAsync(s => s.SetProperty(x => x.IdCountry, parent.IdCountry)
-                            .SetProperty(x => x.IdProvince, parent.Id), ct);
+                        .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.AccountAddress> s)
+                        {
+                            s.SetProperty(x => x.IdCountry, parent.IdCountry)
+                            .SetProperty(x => x.IdProvince, parent.Id);
+                        }, ct);
                     city.IdCountry = parent.IdCountry; city.IdProvince = parent.Id;
                 }
                 city.NameFa = fa; city.NameEn = en;
