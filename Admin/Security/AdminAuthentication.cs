@@ -30,8 +30,7 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
         foreach (long warehouseId in user.WarehouseIds)
             claims.Add(new Claim("admin_warehouse", warehouseId.ToString()));
 
-        var children = user.AllPermissions.GroupBy(x => x.ParentPermissionKey ?? "")
-            .ToDictionary(x => x.Key, x => x.ToArray(), StringComparer.OrdinalIgnoreCase);
+        var children = user.AllPermissions.GroupBy(x => x.ParentPermissionKey ?? "").ToDictionary(x => x.Key, x => x.ToArray(), StringComparer.OrdinalIgnoreCase);
         var granted = new Dictionary<string, AdminPermissionData>(StringComparer.OrdinalIgnoreCase);
 
         void Grant(AdminPermissionData permission)
@@ -75,10 +74,7 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
             : $"{area}:{controller}:{action}:{featureKey}";
 }
 
-public sealed class AdminBootstrapper(
-    IServiceScopeFactory scopeFactory,
-    IConfiguration configuration,
-    ILogger<AdminBootstrapper> logger) : IHostedService
+public sealed class AdminBootstrapper(IServiceScopeFactory scopeFactory, IConfiguration configuration, ILogger<AdminBootstrapper> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -90,9 +86,7 @@ public sealed class AdminBootstrapper(
 
         if (password.Length < 12 || password.Length > 200)
         {
-            logger.LogError(
-                "AdminBootstrap password must be between 12 and 200 characters; no initial system user was created.");
-
+            logger.LogError("AdminBootstrap password must be between 12 and 200 characters; no initial system user was created.");
             return;
         }
 
@@ -117,10 +111,8 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
         if (context.Request.Path.StartsWithSegments("/api"))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-
             return;
         }
-
         await base.RedirectToLogin(context);
     }
 
@@ -129,10 +121,8 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
         if (context.Request.Path.StartsWithSegments("/api"))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-
             return;
         }
-
         await base.RedirectToAccessDenied(context);
     }
 
@@ -143,10 +133,8 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
         if (!long.TryParse(idText, out long userId) || !Guid.TryParse(stampText, out Guid stamp))
         {
             await RejectAsync(context);
-
             return;
         }
-
         var identity = await data.ReadActiveAsync(userId, context.HttpContext.RequestAborted);
         if (identity is null || identity.SecurityStamp != stamp)
         {
@@ -154,7 +142,6 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
 
             return;
         }
-
         ClaimsPrincipal current = context.Principal!;
         ClaimsPrincipal refreshed = AdminAuthentication.CreatePrincipal(identity);
         if (!ClaimsMatch(current, refreshed))
@@ -166,10 +153,8 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
 
     private static bool ClaimsMatch(ClaimsPrincipal current, ClaimsPrincipal refreshed)
     {
-        string[] currentClaims = current.Claims.Select(claim => claim.Type + "\0" + claim.Value)
-            .OrderBy(value => value, StringComparer.Ordinal).ToArray();
-        string[] refreshedClaims = refreshed.Claims.Select(claim => claim.Type + "\0" + claim.Value)
-            .OrderBy(value => value, StringComparer.Ordinal).ToArray();
+        string[] currentClaims = current.Claims.Select(claim => claim.Type + "\0" + claim.Value).OrderBy(value => value, StringComparer.Ordinal).ToArray();
+        string[] refreshedClaims = refreshed.Claims.Select(claim => claim.Type + "\0" + claim.Value).OrderBy(value => value, StringComparer.Ordinal).ToArray();
 
         return currentClaims.SequenceEqual(refreshedClaims, StringComparer.Ordinal);
     }
@@ -268,8 +253,10 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
         {
             action = action switch
             {
-                "GetVariantNames" or "GetVariantOptions" => "Get", "CreateVariantName" => "Create",
-                "UpdateVariantName" => "Save", _ => action
+                "GetVariantNames" or "GetVariantOptions" => "Get",
+                "CreateVariantName" => "Create",
+                "UpdateVariantName" => "Save",
+                _ => action
             };
             feature = null;
         }
@@ -296,26 +283,20 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
         }
 
         if (string.Equals(controller, "Auth", StringComparison.OrdinalIgnoreCase)
-            || (string.IsNullOrEmpty(area)
-                && string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)))
+            || (string.IsNullOrEmpty(area) && string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)))
             return Task.CompletedTask;
 
         string required = AdminAuthentication.RoutePermission(area, controller, action, feature);
         ClaimsPrincipal user = context.HttpContext.User;
         bool productListAccess = string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase)
-                                 && string.Equals(controller, "StoreCatalogAdminApi",
-                                     StringComparison.OrdinalIgnoreCase)
+                                 && string.Equals(controller, "StoreCatalogAdminApi", StringComparison.OrdinalIgnoreCase)
                                  && string.Equals(action, "GetSection", StringComparison.OrdinalIgnoreCase)
                                  && string.Equals(Convert.ToString(route.GetValueOrDefault("section")), "products",
-                                     StringComparison.OrdinalIgnoreCase)
-                                 && user.FindAll("admin_permission").Any(claim => string.Equals(claim.Value,
-                                     AdminAuthentication.RoutePermission("Store", "Catalog", "Products"),
-                                     StringComparison.OrdinalIgnoreCase));
+                                     StringComparison.OrdinalIgnoreCase) && user.FindAll("admin_permission").Any(claim => string.Equals(claim.Value,
+                                     AdminAuthentication.RoutePermission("Store", "Catalog", "Products"), StringComparison.OrdinalIgnoreCase));
 
         if (user.Identity?.IsAuthenticated == true
-            && (productListAccess || user.IsInRole("system.full-access") || user.FindAll("admin_permission")
-                .Any(claim =>
-                    string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase))))
+            && (productListAccess || user.IsInRole("system.full-access") || user.FindAll("admin_permission").Any(claim => string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase))))
             return Task.CompletedTask;
 
         context.Result = new ForbidResult();

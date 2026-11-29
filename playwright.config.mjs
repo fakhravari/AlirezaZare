@@ -1,11 +1,14 @@
 import {defineConfig, devices} from '@playwright/test';
 
+const artifactRoot = 'C:/AlirezaZare-build-artifacts';
+
 export default defineConfig({
   testDir: './tests/browser',
+  outputDir: `${artifactRoot}/playwright/test-results`,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', {open: 'never'}]],
+  reporter: [['list'], ['html', {open: 'never', outputFolder: `${artifactRoot}/playwright/playwright-report`}]],
   use: {
     baseURL: 'http://127.0.0.1:5198',
     reducedMotion: 'reduce',

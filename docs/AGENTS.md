@@ -29,4 +29,4 @@
 
 ## محل خروجی‌ها و فایل‌های موقت
 
-خروجی ساخت/publish، دادهٔ موقت و گزارش آزمون را داخل checkout یا پروژه‌های solution نگذارید. محل بیرونی ثابت `C:\AlirezaZare-build-artifacts\` است؛ برای ساخت .NET، `--artifacts-path` را به زیرپوشه‌ای به نام کار بدهید. مسیر ساخته‌شده را در گزارش تحویل ثبت کنید. `node_modules` وابستگی npm است و در ریشهٔ مخزن می‌ماند.
+خروجی ساخت/publish، دادهٔ موقت و گزارش آزمون را داخل checkout یا پروژه‌های solution نگذارید. محل بیرونی ثابت `C:\AlirezaZare-build-artifacts\` است؛ برای ساخت .NET، `--artifacts-path` را به زیرپوشه‌ای به نام کار بدهید. مسیر ساخته‌شده را در گزارش تحویل ثبت کنید. `node_modules` به `C:\AlirezaZare-build-artifacts\project-runtime\node_modules` منتقل می‌شود و در ریشه فقط junction با همین نام می‌ماند تا npm و ابزارها بدون تغییر مسیر کار کنند. گزارش Playwright نیز در زیرپوشهٔ `playwright` همین محل ذخیره می‌شود. پوشهٔ منبع `tests/` و `package-lock.json` در مخزن می‌مانند.
