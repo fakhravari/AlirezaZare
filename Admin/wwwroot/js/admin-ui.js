@@ -722,10 +722,16 @@
     const dataTableInstances = new WeakMap();
 
     function destroyDataTable(table) {
-        const instance = table && dataTableInstances.get(table);
-        if (!instance) return;
-        instance.destroy();
-        dataTableInstances.delete(table);
+        if (!table) return;
+        const instance = dataTableInstances.get(table);
+        if (instance) {
+            instance.destroy();
+            dataTableInstances.delete(table);
+            return;
+        }
+        if (window.DataTable?.isDataTable?.(table)) {
+            new window.DataTable(table, { retrieve: true }).destroy();
+        }
     }
 
     function getDataTable(table) {
@@ -765,6 +771,12 @@
         if (!table || !table.matches("[data-admin-datatable]")) return;
         decorateTableActions(table);
         if (!window.DataTable) return;
+        if (window.DataTable.isDataTable?.(table)) {
+            const instance = dataTableInstances.get(table) || new window.DataTable(table, { retrieve: true });
+            dataTableInstances.set(table, instance);
+            if (table.dataset.adminTableMode !== "tree") instance.rows().invalidate("dom").draw(false);
+            return;
+        }
         destroyDataTable(table);
         if (table.dataset.adminTableMode === "tree") return;
         if ([...(table.tBodies[0]?.rows || [])].some(row => [...row.cells].some(cell => cell.colSpan > 1))) return;
@@ -812,8 +824,7 @@
             ordering: !externallyPaged,
             order: [],
             autoWidth: catalogProductsGrid,
-            scrollY: catalogProductsGrid ? "600px" : undefined,
-            scrollCollapse: false,
+            ...(catalogProductsGrid ? { scrollY: "600px", scrollCollapse: false } : {}),
             deferRender: true,
             info: !externallyPaged,
             infoCallback: (settings, start, end, max, total) => `نمایش ${new Intl.NumberFormat("fa-IR").format(start)} تا ${new Intl.NumberFormat("fa-IR").format(end)} از ${new Intl.NumberFormat("fa-IR").format(total)} ردیف`,

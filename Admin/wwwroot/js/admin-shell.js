@@ -66,6 +66,13 @@
         });
     }
 
+    function initializeDataTables(root) {
+        root.querySelectorAll("[data-admin-datatable]").forEach(table => {
+            if (table.closest('[data-admin-page="catalog"], [data-admin-page="product-drafts"]')) return;
+            window.AdminUI?.refreshDataTable(table);
+        });
+    }
+
     async function navigate(href, pushState = true) {
         const target = new URL(href, window.location.href);
         if (target.origin !== window.location.origin) return;
@@ -111,9 +118,8 @@
             window.AdminVariantPrices?.initialize(content);
             window.AdminGeography?.initialize(content);
             window.AdminCoupons?.initialize(content);
-            content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+            initializeDataTables(content);
             placeTableStats(content);
-                content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
             const heading = content.querySelector("h1");
             if (heading) {
                 heading.tabIndex = -1;
@@ -171,10 +177,8 @@
             window.AdminVariantPrices?.initialize(content);
             window.AdminGeography?.initialize(content);
             window.AdminCoupons?.initialize(content);
-            content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+            initializeDataTables(content);
             placeTableStats(content);
-                content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
-        placeTableStats(content);
         }, { once: true });
     } else {
         window.AdminPages?.initialize(content);
@@ -193,6 +197,6 @@
         window.AdminVariantPrices?.initialize(content);
         window.AdminGeography?.initialize(content);
         window.AdminCoupons?.initialize(content);
-            content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+            initializeDataTables(content);
     }
 })();

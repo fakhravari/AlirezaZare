@@ -165,11 +165,6 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     width: 100%;
 }
 
-.dt-container table.dataTable.admin-catalog-products-table {
-    width: max-content !important;
-    min-width: 0;
-}
-
 .dt-container .dt-layout-row.admin-datatable-control-row {
     justify-content: flex-start;
     gap: .75rem;
