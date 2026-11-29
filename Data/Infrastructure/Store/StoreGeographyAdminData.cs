@@ -9,19 +9,38 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreGeographyAdminData(ShopDbContext db) : IStoreGeographyAdminData
 {
-    public async Task<GeographyAdminData> ReadAsync(CancellationToken ct)
+    public async Task<GeographyAdminData> ReadAsync(long? countryId, long? provinceId, bool defaultIranBushehr,
+        CancellationToken ct)
     {
         var countries = await db.GeoCountries.AsNoTracking().OrderBy(x => x.NameFa)
             .Select(x => new GeographyCountryData(x.Id, x.NameFa, x.NameEn, x.CountryCode, x.FlagPath)).ToListAsync(ct);
-        var provinces = await db.GeoProvinces.AsNoTracking().Join(db.GeoCountries.AsNoTracking(),
-                province => province.IdCountry, country => country.Id, (province, country) => new { province, country })
-            .OrderBy(x => x.province.NameFa).Select(x => new GeographyPlaceData(x.province.Id, x.province.NameFa,
+        var provinceQuery = db.GeoProvinces.AsNoTracking().Join(db.GeoCountries.AsNoTracking(),
+            province => province.IdCountry, country => country.Id, (province, country) => new { province, country });
+        if (defaultIranBushehr)
+            provinceQuery = provinceQuery.Where(x => x.country.CountryCode == "IR");
+        else if (countryId.HasValue)
+            provinceQuery = provinceQuery.Where(x => x.province.IdCountry == countryId.Value);
+        else
+            provinceQuery = provinceQuery.Where(_ => false);
+        var provinces = await provinceQuery.OrderBy(x => x.province.NameFa)
+            .Select(x => new GeographyPlaceData(x.province.Id, x.province.NameFa,
                 x.province.NameEn, null, x.province.IdCountry, null, x.country.NameFa, null, null,
                 x.province.Latitude, x.province.Longitude, null)).ToListAsync(ct);
-        var cities = await db.GeoCities.AsNoTracking().Join(db.GeoProvinces.AsNoTracking(),
+        var cityQuery = db.GeoCities.AsNoTracking().Join(db.GeoProvinces.AsNoTracking(),
                 city => city.IdProvince, province => province.Id, (city, province) => new { city, province })
             .Join(db.GeoCountries.AsNoTracking(), x => x.city.IdCountry, country => country.Id,
-                (x, country) => new { x.city, x.province, country }).OrderBy(x => x.city.NameFa)
+                (x, country) => new { x.city, x.province, country });
+        if (defaultIranBushehr)
+            cityQuery = cityQuery.Where(x => x.country.CountryCode == "IR" && x.province.NameFa == "بوشهر");
+        else if (countryId.HasValue && provinceId.HasValue)
+            cityQuery = cityQuery.Where(x => x.city.IdCountry == countryId.Value && x.city.IdProvince == provinceId.Value);
+        else if (provinceId.HasValue)
+            cityQuery = cityQuery.Where(x => x.city.IdProvince == provinceId.Value);
+        else if (countryId.HasValue)
+            cityQuery = cityQuery.Where(x => x.city.IdCountry == countryId.Value);
+        else
+            cityQuery = cityQuery.Where(_ => false);
+        var cities = await cityQuery.OrderBy(x => x.city.NameFa)
             .Select(x => new GeographyPlaceData(x.city.Id, x.city.NameFa, x.city.NameEn, null, x.city.IdCountry,
                 x.city.IdProvince, x.country.NameFa + " / " + x.province.NameFa, null, x.city.SourceCountryName,
                 x.city.Latitude, x.city.Longitude, x.city.IsProvinceCenter)).ToListAsync(ct);

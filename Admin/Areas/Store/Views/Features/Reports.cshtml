@@ -1,23 +1,33 @@
 @model Shop.Admin.Models.FeaturePageViewModel
-<div class="admin-page" data-admin-store-reports data-api="/api/admin/store/reports">
-    @await Html.PartialAsync("_AdminPageIntro", (Model.Title, Model.Description))
+@{
+    var reportType = ViewData["ReportType"]?.ToString() ?? "sales";
+    var reportTitle = reportType switch
+    {
+        "products" => "عملکرد کالاها",
+        "inventory" => "موجودی و گردش انبار",
+        "customers" => "گزارش مشتریان",
+        _ => "فروش و سفارش‌ها"
+    };
+    var reportDescription = reportType switch
+    {
+        "products" => "فروش، تعداد و موجودی مجاز کالاها را در بازهٔ انتخابی بررسی کنید.",
+        "inventory" => "موجودی و گردش کالاها را در انبارهای مجاز بررسی کنید.",
+        "customers" => "تعداد و مبلغ خرید مشتریان را در بازهٔ انتخابی بررسی کنید.",
+        _ => "فروش خالص، سفارش‌های پرداخت‌شده و تخفیف‌ها را در بازهٔ انتخابی بررسی کنید."
+    };
+}
+<div class="admin-page" data-admin-store-reports data-api="/api/admin/store/reports" data-report-type="@reportType">
+    @await Html.PartialAsync("_AdminPageIntro", (reportTitle, reportDescription))
     @Html.AntiForgeryToken()
 
     <section class="panel panel-inverse" aria-labelledby="store-reports-title">
         <div class="panel-heading d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <h2 class="panel-title" id="store-reports-title">گزارش‌های فروشگاه</h2>
-            <a class="btn btn-sm btn-default" data-report-export href="/api/admin/store/reports/export?type=sales">
+            <h2 class="panel-title" id="store-reports-title">@reportTitle</h2>
+            <a class="btn btn-sm btn-default" data-report-export href="/api/admin/store/reports/export?type=@reportType">
                 <i class="fa fa-file-excel me-1" aria-hidden="true"></i>خروجی Excel
             </a>
         </div>
         <div class="panel-body">
-            <nav class="nav nav-pills gap-2 mb-4" aria-label="نوع گزارش" data-report-tabs>
-                <button class="nav-link active" type="button" data-report-tab="sales" aria-pressed="true">فروش و سفارش‌ها</button>
-                <button class="nav-link" type="button" data-report-tab="products" aria-pressed="false">عملکرد کالاها</button>
-                <button class="nav-link" type="button" data-report-tab="inventory" aria-pressed="false">موجودی و گردش انبار</button>
-                <button class="nav-link" type="button" data-report-tab="customers" aria-pressed="false">مشتریان</button>
-            </nav>
-
             <form class="admin-filter-bar d-flex flex-wrap align-items-end gap-2 mb-4" data-report-filter>
                 <div class="admin-report-date-field">
                     <label class="form-label" for="store-report-from">از تاریخ</label>
@@ -27,7 +37,7 @@
                     <label class="form-label" for="store-report-to">تا تاریخ</label>
                     <input class="form-control" id="store-report-to" name="to" type="date" required autocomplete="off"/>
                 </div>
-                <div data-report-warehouse-filter hidden>
+                <div data-report-warehouse-filter hidden="@(reportType == "inventory" ? null : "hidden")">
                     <label class="form-label" for="store-report-warehouse">شرکت / انبار</label>
                     <select class="form-select" id="store-report-warehouse" name="warehouseId" disabled aria-describedby="store-report-warehouse-note"></select>
                     <small class="form-text text-muted" id="store-report-warehouse-note">انبار فروش پیش‌فرض فروشگاه</small>

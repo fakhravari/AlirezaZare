@@ -146,6 +146,25 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     text-align: right;
 }
 
+/* Keep DataTables controls and their grid on the same full-width alignment. */
+.dt-container {
+    width: 100%;
+}
+
+.dt-container .dt-layout-row {
+    width: 100%;
+}
+
+.dt-container .dt-length,
+.dt-container .dt-length label {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.dt-container table.dataTable {
+    width: 100%;
+}
+
 .dt-container .dt-layout-row.admin-datatable-control-row {
     justify-content: flex-start;
     gap: .75rem;
@@ -198,7 +217,9 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
+    width: fit-content;
+    max-width: 100%;
     gap: .5rem 1rem;
     min-height: 3rem;
     margin-block-end: .75rem;
@@ -208,22 +229,28 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     background: #f7f9fa;
 }
 
-#content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-status] {
-    margin: 0;
-    color: #536674;
-    font-size: .85rem;
+#content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length] {
+    flex: 0 0 fit-content;
+    width: fit-content;
+    inline-size: fit-content;
+    max-inline-size: 100%;
 }
 
 #content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length] .dt-length,
 #content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length] .dt-length label {
     display: inline-flex;
     align-items: center;
+    width: fit-content;
+    max-width: 100%;
     gap: .4rem;
     margin: 0;
     white-space: nowrap;
 }
 
 #content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length] .dt-length select {
+    flex: 0 0 fit-content;
+    width: fit-content;
+    inline-size: fit-content;
     margin: 0;
 }
 
@@ -254,6 +281,12 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 
 #content .admin-page .table-responsive {
     overflow-x: auto;
+}
+
+#content .admin-page .table-responsive {
+    width: calc(100% + 30px);
+    margin-inline: -15px;
+    padding: 0;
 }
 
 .dt-container table.dataTable.admin-datatable-compact-actions thead th.admin-datatable-actions,

@@ -26,6 +26,7 @@
     bool catalogOpen = inStore && (string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase) || string.Equals(controller, "HomeCollection", StringComparison.OrdinalIgnoreCase));
     bool salesOpen = inStore && (string.Equals(controller, "Orders", StringComparison.OrdinalIgnoreCase) || IsFeature("orders") || IsFeature("paid-orders-dispatch"));
     bool promotionsOpen = inStore && (IsFeature("promotions") || IsFeature("coupons"));
+    bool storeReportsOpen = inStore && IsFeature("reports");
     bool operationsOpen = inWarehouse && new[] { "order-confirmation", "receipts", "dispatches", "transfers", "returns", "stocktake", "adjustments" }.Contains(feature ?? "", StringComparer.OrdinalIgnoreCase);
     bool warehouseStructureOpen = inWarehouse && (string.Equals(controller, "Warehouses", StringComparison.OrdinalIgnoreCase) || IsFeature("companies"));
     bool systemDefinitionsOpen = inWarehouse && (warehouseStructureOpen || new[] { "references", "units", "product-units", "variant-names", "variants", "voucher-types", "sales-plan-mapping", "stock-owners" }.Contains(feature ?? "", StringComparer.OrdinalIgnoreCase));
@@ -212,7 +213,7 @@
     </div>
 
 </details>
-<details class="admin-sidebar-group" hidden="@(!canStore)">
+<details class="admin-sidebar-group" open="@(storeReportsOpen ? "open" : null)" hidden="@(!canStore)">
 <summary class="menu-header">مدیریت فروشگاه</summary>
 <div class="menu-item @(inStore && controller == "Dashboard" ? "active" : "")" hidden="@(!Can("Store:Dashboard:Index"))">
     <a class="menu-link" asp-area="Store" asp-controller="Dashboard" asp-action="Index" data-admin-nav>
@@ -417,12 +418,27 @@
         </div>
     </div>
 </div>
-<div class="menu-item @(IsFeature("reports") ? "active" : "")" hidden="@(!canStoreReports)">
-    <a class="menu-link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="reports" data-admin-nav>
+<div class="menu-item has-sub @(storeReportsOpen ? "active expand" : "")" hidden="@(!canStoreReports)">
+    <a href="#store-reports" class="menu-link" aria-expanded="@(storeReportsOpen ? "true" : "false")">
         <span class="menu-icon">
             <i class="fa fa-chart-column" aria-hidden="true"></i>
         </span><span class="menu-text">گزارش‌های فروشگاه</span>
+        <span class="menu-caret"></span>
     </a>
+    <div class="menu-submenu" id="store-reports">
+        <div class="menu-item @(storeReportsOpen && userSection == "sales" ? "active" : "")">
+            <a class="menu-link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="reports" asp-route-section="sales" data-admin-nav><span class="menu-icon"><i class="fa fa-chart-line" aria-hidden="true"></i></span><span class="menu-text">فروش و سفارش‌ها</span></a>
+        </div>
+        <div class="menu-item @(storeReportsOpen && userSection == "products" ? "active" : "")">
+            <a class="menu-link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="reports" asp-route-section="products" data-admin-nav><span class="menu-icon"><i class="fa fa-boxes-stacked" aria-hidden="true"></i></span><span class="menu-text">عملکرد کالاها</span></a>
+        </div>
+        <div class="menu-item @(storeReportsOpen && userSection == "inventory" ? "active" : "")">
+            <a class="menu-link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="reports" asp-route-section="inventory" data-admin-nav><span class="menu-icon"><i class="fa fa-warehouse" aria-hidden="true"></i></span><span class="menu-text">موجودی و گردش انبار</span></a>
+        </div>
+        <div class="menu-item @(storeReportsOpen && userSection == "customers" ? "active" : "")">
+            <a class="menu-link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="reports" asp-route-section="customers" data-admin-nav><span class="menu-icon"><i class="fa fa-users" aria-hidden="true"></i></span><span class="menu-text">مشتریان</span></a>
+        </div>
+    </div>
 </div>
 </details>
 <details class="admin-sidebar-group" hidden="@(!User.IsInRole("system.full-access"))">

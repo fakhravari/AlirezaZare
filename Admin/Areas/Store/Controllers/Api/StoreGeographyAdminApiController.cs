@@ -10,9 +10,11 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
     : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct)
+    public async Task<IActionResult> List([FromQuery] long? countryId, [FromQuery] long? provinceId,
+        [FromQuery] bool defaults, CancellationToken ct)
     {
-        var geography = await data.ReadAsync(ct);
+        if (defaults && (countryId.HasValue || provinceId.HasValue)) return BadRequest();
+        var geography = await data.ReadAsync(countryId, provinceId, defaults, ct);
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(ct);
         var countryItems = geography.Countries.Select(x => new
         {

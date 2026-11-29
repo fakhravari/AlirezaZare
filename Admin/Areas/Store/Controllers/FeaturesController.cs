@@ -46,7 +46,22 @@ public sealed class FeaturesController : Controller
             return View("~/Areas/Store/Views/Features/NewsletterSubscribers.cshtml", page);
 
         if (page.FeatureId == "reports")
+        {
+            string[] reportTypes = ["sales", "products", "inventory", "customers"];
+            if (!reportTypes.Contains(section ?? "", StringComparer.OrdinalIgnoreCase))
+                return RedirectToAction(nameof(Index), new { feature = page.FeatureId, section = "sales" });
+
+            section = section!.ToLowerInvariant();
+            ViewData["ReportType"] = section;
+            ViewData["Title"] = section switch
+            {
+                "products" => "عملکرد کالاها",
+                "inventory" => "موجودی و گردش انبار",
+                "customers" => "گزارش مشتریان",
+                _ => "فروش و سفارش‌ها"
+            };
             return View("~/Areas/Store/Views/Features/Reports.cshtml", page);
+        }
 
         if (page.FeatureId == "contact-messages")
             return View("~/Areas/Store/Views/Features/ContactMessages.cshtml", page);

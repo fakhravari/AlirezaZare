@@ -11,7 +11,7 @@
         const flagStatus = page.querySelector("[data-geo-upload-status]");
         const existingFlag = page.querySelector("[data-geo-existing-flag]");
         const modalInstance = window.bootstrap?.Modal?.getOrCreateInstance(modal);
-        let data = { countries: [], provinces: [], cities: [] }, kind = "countries", provinceCountryFilter = "", cityProvinceFilter = "", busy = true, available = false, countryLengthHome = null;
+        let data = { countries: [], provinces: [], cities: [] }, kind = "countries", provinceCountryFilter = "", cityProvinceFilter = "", busy = true, available = false, countryLengthHome = null, hasLoadedDefaults = false;
         const tabs = [...page.querySelectorAll("[data-geo-tab]")], submit = form.querySelector('[type="submit"]'), retry = page.querySelector("[data-geo-retry]");
         submit.disabled = true;
         const request = (url, method = "GET", body) => ui.getJson(url, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { RequestVerificationToken: form.querySelector('[name="__RequestVerificationToken"]').value } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -157,6 +157,7 @@
                     if (countryLengthHome && !countryLengthHome.textContent.trim() && countryLengthHome.children.length === 0) countryLengthHome.hidden = true;
                 }
             }
+            status.classList.add("visually-hidden");
             status.textContent = `${new Intl.NumberFormat("fa-IR").format(items.length)} مورد`;
         }
         async function handleMutationError(error) {
@@ -168,17 +169,40 @@
             }
             ui.notify(error.message, "danger");
         }
-        async function refresh() {
-            available = false; submit.disabled = true; retry.hidden = true; status.textContent = "در حال دریافت اطلاعات…";
-            try { data = await request(api); available = true; updateFilters(); reset(); render(); submit.disabled = false; }
+        async function refresh(defaultIranBushehr = false) {
+            available = false; submit.disabled = true; retry.hidden = true; status.classList.remove("visually-hidden"); status.textContent = "در حال دریافت اطلاعات…";
+            const query = new URLSearchParams();
+            if (defaultIranBushehr) query.set("defaults", "true");
+            else {
+                if (provinceCountryFilter) query.set("countryId", provinceCountryFilter);
+                if (cityProvinceFilter) query.set("provinceId", cityProvinceFilter);
+            }
+            const url = query.size ? `${api}?${query}` : api;
+            try {
+                data = await request(url);
+                if (defaultIranBushehr) {
+                    provinceCountryFilter = String(data.countries.find(country => country.code === "IR")?.id || "");
+                    cityProvinceFilter = String(data.provinces.find(province => province.nameFa === "بوشهر")?.id || "");
+                    hasLoadedDefaults = true;
+                }
+                available = true; updateFilters(); reset(); render(); submit.disabled = false;
+            }
             catch (error) { rows.replaceChildren(); status.textContent = `دریافت فهرست ناموفق بود: ${error.message}`; retry.hidden = false; }
         }
         tabs.forEach((tab, index) => {
-            tab.addEventListener("click", () => { if (busy || !available) return; kind = tab.dataset.geoTab; provinceCountryFilter = ""; cityProvinceFilter = ""; tabs.forEach(t => { const active = t === tab; t.classList.toggle("active", active); t.setAttribute("aria-selected", String(active)); t.tabIndex = active ? 0 : -1; }); page.querySelector("[data-geo-panel]").setAttribute("aria-labelledby", tab.id); search.value = ""; updateFilters(); reset(); render(); });
+            tab.addEventListener("click", () => { if (busy || !available) return; kind = tab.dataset.geoTab; tabs.forEach(t => { const active = t === tab; t.classList.toggle("active", active); t.setAttribute("aria-selected", String(active)); t.tabIndex = active ? 0 : -1; }); page.querySelector("[data-geo-panel]").setAttribute("aria-labelledby", tab.id); search.value = ""; updateFilters(); reset(); render(); });
             tab.addEventListener("keydown", event => { let next; if (event.key === "ArrowRight") next = (index + tabs.length - 1) % tabs.length; else if (event.key === "ArrowLeft") next = (index + 1) % tabs.length; else if (event.key === "Home") next = 0; else if (event.key === "End") next = tabs.length - 1; else return; if (busy || !available) return; event.preventDefault(); tabs[next].focus(); tabs[next].click(); });
         });
-        countryFilter.addEventListener("change", () => { provinceCountryFilter = countryFilter.value; cityProvinceFilter = ""; updateFilters(); if (!busy && available) render(); });
-        provinceFilter.addEventListener("change", () => { cityProvinceFilter = provinceFilter.value; if (!busy && available) render(); });
+        countryFilter.addEventListener("change", async () => {
+            if (busy || !available) return;
+            provinceCountryFilter = countryFilter.value; cityProvinceFilter = ""; updateFilters();
+            busy = true; await refresh(); busy = false;
+        });
+        provinceFilter.addEventListener("change", async () => {
+            if (busy || !available) return;
+            cityProvinceFilter = provinceFilter.value;
+            busy = true; await refresh(); busy = false;
+        });
         centerFilter.addEventListener("change", () => { if (!busy && available) render(); });
         form.elements.countryId.addEventListener("change", () => provinces());
         form.elements.provinceId.addEventListener("change", validateProvinceCenter);
@@ -216,7 +240,7 @@
                         modalTitle.textContent = `ویرایش ${body.nameFa}`;
                         flagStatus.textContent = `کشور ذخیره شد، اما پرچم بارگذاری نشد: ${error.message || "خطای ارتباط"}. برای تلاش دوباره ذخیره را بزنید.`;
                         ui.notify(flagStatus.textContent, "danger");
-                        try { data = await request(api); render(); } catch { status.textContent = "فهرست به‌روز نشد؛ دوباره دریافت کنید."; }
+                        try { data = await request(api); render(); } catch { status.classList.remove("visually-hidden"); status.textContent = "فهرست به‌روز نشد؛ دوباره دریافت کنید."; }
                         return;
                     }
                 }
@@ -234,8 +258,8 @@
                 button.disabled = !available;
             }
         });
-        retry.addEventListener("click", async () => { if (busy) return; busy = true; await refresh(); busy = false; });
-        reset(); refresh().finally(() => { busy = false; });
+        retry.addEventListener("click", async () => { if (busy) return; busy = true; await refresh(!hasLoadedDefaults); busy = false; });
+        reset(); refresh(true).finally(() => { busy = false; });
     }
     window.AdminGeography = Object.freeze({ initialize });
 })();

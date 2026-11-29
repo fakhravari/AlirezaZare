@@ -22,7 +22,8 @@
         const fromInput = filter.elements.from;
         const toInput = filter.elements.to;
         const warehouseSelect = filter.elements.warehouseId;
-        let type = "sales", pageNumber = 1, serial = 0;
+        let type = reports[page.dataset.reportType] ? page.dataset.reportType : "sales", pageNumber = 1, serial = 0;
+        page.querySelector("[data-report-warehouse-filter]").hidden = type !== "inventory";
 
         const setLastDays = days => {
             const today = new Date();
@@ -160,27 +161,24 @@
             } catch (error) { ui.notify(error.message || "دریافت جزئیات ناموفق بود.", "danger"); }
         }
 
-        page.querySelector("[data-report-tabs]").addEventListener("click", event => {
-            const tab = event.target.closest("[data-report-tab]");
-            if (!tab) return;
-            type = tab.dataset.reportTab; pageNumber = 1;
-            page.querySelectorAll("[data-report-tab]").forEach(item => { const active = item === tab; item.classList.toggle("active", active); item.setAttribute("aria-pressed", String(active)); });
-            page.querySelector("[data-report-warehouse-filter]").hidden = type !== "inventory";
-            void load();
-        });
         filter.addEventListener("submit", event => { event.preventDefault(); pageNumber = 1; void load(); });
         page.querySelector("[data-report-reset]").addEventListener("click", () => { setLastDays(30); pageNumber = 1; void load(); });
         page.querySelector("[data-report-rows]").addEventListener("click", event => { const button = event.target.closest("[data-report-detail]"); if (button) void showDetails(button); });
         setLastDays(30);
-        void ui.getJson(`${page.dataset.api}?type=warehouses`).then(result => {
-            for (const warehouse of result.items || []) warehouseSelect.add(new Option(warehouse.label, warehouse.id));
-            if (result.defaultWarehouseId != null) warehouseSelect.value = String(result.defaultWarehouseId);
-            else warehouseSelect.add(new Option("انبار فروش مجاز در دسترس نیست", "", true, true));
+        updateExportLink();
+        if (type !== "inventory") {
             void load();
-        }).catch(error => {
-            page.querySelector("[data-report-status]").textContent = error.message || "دریافت فهرست انبارها ناموفق بود.";
-            void load();
-        });
+        } else {
+            void ui.getJson(`${page.dataset.api}?type=warehouses`).then(result => {
+                for (const warehouse of result.items || []) warehouseSelect.add(new Option(warehouse.label, warehouse.id));
+                if (result.defaultWarehouseId != null) warehouseSelect.value = String(result.defaultWarehouseId);
+                else warehouseSelect.add(new Option("انبار فروش مجاز در دسترس نیست", "", true, true));
+                void load();
+            }).catch(error => {
+                page.querySelector("[data-report-status]").textContent = error.message || "دریافت فهرست انبارها ناموفق بود.";
+                void load();
+            });
+        }
     }
 
     window.AdminStoreReports = Object.freeze({ initialize });
