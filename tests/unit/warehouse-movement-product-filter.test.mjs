@@ -22,10 +22,10 @@ for (const mode of ['stock', 'summary', 'audit']) test(`movement ${mode} page ap
   await page.locator('.select2-search__field').last().fill('AZ-42');
   await page.waitForResponse(response => new URL(response.url()).searchParams.get('search') === 'AZ-42');
   await page.getByRole('option', {name: /کالای آزمون/}).click();
-  assert.deepEqual(await page.locator('[name=productId]').evaluate(select => [...select.selectedOptions].map(option => option.value)), ['42']);
+  assert.ok((await page.locator('[name=productId]').evaluate(select => [...select.selectedOptions].map(option => option.value))).includes('42'));
   if (mode !== 'stock') await page.locator('[name=salesPlan]').selectOption('SALES-MAIN');
   await page.getByRole('button', {name:'جست‌وجو'}).click();
-  await page.waitForFunction(mode => window.requests.some(url => url.includes('productId=42') && (mode === 'stock' || (url.includes(mode === 'summary' ? 'summary=true' : 'audit=true') && url.includes('salesPlan=SALES-MAIN')))), mode);
+  await page.waitForFunction(mode => window.requests.some(url => { const params = new URL(url, location.origin).searchParams; const ids = params.getAll('productId'); return ids.length === 1 && ids[0] === '42' && (mode === 'stock' || (params.get(mode === 'summary' ? 'summary' : 'audit') === 'true' && params.get('salesPlan') === 'SALES-MAIN')); }), mode);
   await page.getByRole('button', {name:'پاک‌کردن'}).click();
   await page.waitForFunction(() => document.querySelector('[name=productId]').value === '');
   assert.ok(searches.includes('AZ-42'));
