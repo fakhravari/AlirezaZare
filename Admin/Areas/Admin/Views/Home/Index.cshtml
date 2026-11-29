@@ -2,11 +2,17 @@
 @{
     ViewData["Title"] = "پیشخوان مدیریت";
     ViewData["AreaTitle"] = "سامانهٔ مدیریت";
+    bool Can(string permission) => User.IsInRole("system.full-access") || User.HasClaim("admin_permission", permission);
+    bool canStore = Can("Store:Dashboard:Index") || Can("Store:Catalog:Products") || User.IsInRole("system.full-access") || Can("Store:Features:Index:reviews");
+    bool canWarehouse = Can("Warehouse:Dashboard:Index") || Can("Warehouse:Warehouses:Index") || Can("Warehouse:Stock:Index") || Can("Warehouse:Features:Index:movements");
+    bool canSystemAccess = Can("Admin:Users:Index:users");
 }
 
 <div class="admin-page admin-dashboard" data-admin-page="home">
     @await Html.PartialAsync("_AdminPageIntro", ("پیشخوان مدیریت", "برای شروع، حوزهٔ کاری را انتخاب کنید یا مستقیم سراغ یکی از کارهای پرکاربرد بروید."))
     <div class="row g-3 g-xl-4">
+        @if (canStore)
+        {
         <div class="col-xl-6">
             <section class="admin-dashboard__area admin-dashboard__area--store h-100" aria-labelledby="store-area-title">
                 <header class="admin-dashboard__header">
@@ -17,12 +23,17 @@
                         <span class="admin-dashboard__eyebrow">کاتالوگ و ارتباط با مشتریان</span>
                         <h2 id="store-area-title">مدیریت فروشگاه</h2>
                     </div>
+                    @if (Can("Store:Dashboard:Index"))
+                    {
                     <a class="admin-dashboard__overview" asp-area="Store" asp-controller="Dashboard" asp-action="Index" data-admin-nav>
                         نمای کلی <i class="fa fa-arrow-left" aria-hidden="true"></i>
                     </a>
+                    }
                 </header>
                 <p class="admin-dashboard__description">محصولات، سفارش‌ها و بازخورد مشتریان را از اینجا مدیریت کنید.</p>
                 <nav class="admin-dashboard__links" aria-label="میان‌برهای مدیریت فروشگاه">
+                    @if (Can("Store:Catalog:Products"))
+                    {
                     <a class="admin-dashboard__link" asp-area="Store" asp-controller="Catalog" asp-action="Products" data-admin-nav>
                         <span class="admin-dashboard__link-icon" aria-hidden="true">
                             <i class="fa fa-box-open"></i>
@@ -32,6 +43,9 @@
                         </span>
                         <i class="fa fa-arrow-left admin-dashboard__arrow" aria-hidden="true"></i>
                     </a>
+                    }
+                    @if (User.IsInRole("system.full-access"))
+                    {
                     <a class="admin-dashboard__link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="orders" data-admin-nav>
                         <span class="admin-dashboard__link-icon" aria-hidden="true">
                             <i class="fa fa-receipt"></i>
@@ -41,6 +55,9 @@
                         </span>
                         <i class="fa fa-arrow-left admin-dashboard__arrow" aria-hidden="true"></i>
                     </a>
+                    }
+                    @if (Can("Store:Features:Index:reviews"))
+                    {
                     <a class="admin-dashboard__link" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="reviews" data-admin-nav>
                         <span class="admin-dashboard__link-icon" aria-hidden="true">
                             <i class="fa fa-comments"></i>
@@ -50,9 +67,13 @@
                         </span>
                         <i class="fa fa-arrow-left admin-dashboard__arrow" aria-hidden="true"></i>
                     </a>
+                    }
                 </nav>
             </section>
         </div>
+        }
+        @if (canWarehouse)
+        {
         <div class="col-xl-6">
             <section class="admin-dashboard__area admin-dashboard__area--warehouse h-100" aria-labelledby="warehouse-area-title">
                 <header class="admin-dashboard__header">
@@ -63,12 +84,17 @@
                         <span class="admin-dashboard__eyebrow">موجودی و عملیات کالا</span>
                         <h2 id="warehouse-area-title">مدیریت انبار</h2>
                     </div>
+                    @if (Can("Warehouse:Dashboard:Index"))
+                    {
                     <a class="admin-dashboard__overview" asp-area="Warehouse" asp-controller="Dashboard" asp-action="Index" data-admin-nav>
                         نمای کلی <i class="fa fa-arrow-left" aria-hidden="true"></i>
                     </a>
+                    }
                 </header>
                 <p class="admin-dashboard__description">موجودی، محل‌های نگهداری و جابه‌جایی کالا را دنبال کنید.</p>
                 <nav class="admin-dashboard__links" aria-label="میان‌برهای مدیریت انبار">
+                    @if (Can("Warehouse:Warehouses:Index"))
+                    {
                     <a class="admin-dashboard__link" asp-area="Warehouse" asp-controller="Warehouses" asp-action="Index" data-admin-nav>
                         <span class="admin-dashboard__link-icon" aria-hidden="true">
                             <i class="fa fa-building"></i>
@@ -78,6 +104,9 @@
                         </span>
                         <i class="fa fa-arrow-left admin-dashboard__arrow" aria-hidden="true"></i>
                     </a>
+                    }
+                    @if (Can("Warehouse:Stock:Index"))
+                    {
                     <a class="admin-dashboard__link" asp-area="Warehouse" asp-controller="Stock" asp-action="Index" data-admin-nav>
                         <span class="admin-dashboard__link-icon" aria-hidden="true">
                             <i class="fa fa-boxes-stacked"></i>
@@ -87,6 +116,9 @@
                         </span>
                         <i class="fa fa-arrow-left admin-dashboard__arrow" aria-hidden="true"></i>
                     </a>
+                    }
+                    @if (Can("Warehouse:Features:Index:movements"))
+                    {
                     <a class="admin-dashboard__link" asp-area="Warehouse" asp-controller="Features" asp-action="Index" asp-route-feature="movements" data-admin-nav>
                         <span class="admin-dashboard__link-icon" aria-hidden="true">
                             <i class="fa fa-arrows-rotate"></i>
@@ -96,10 +128,14 @@
                         </span>
                         <i class="fa fa-arrow-left admin-dashboard__arrow" aria-hidden="true"></i>
                     </a>
+                    }
                 </nav>
             </section>
         </div>
+        }
     </div>
+    @if (canSystemAccess)
+    {
     <section class="admin-dashboard__system mt-3 mt-xl-4" aria-labelledby="system-area-title">
         <span class="admin-dashboard__system-icon" aria-hidden="true">
             <i class="fa fa-users-gear"></i>
@@ -113,5 +149,6 @@
             مدیریت کاربران <i class="fa fa-arrow-left" aria-hidden="true"></i>
         </a>
     </section>
+    }
     <p class="admin-dashboard__note" role="note"><i class="fa fa-circle-info" aria-hidden="true"></i> این پیشخوان میان‌بر بخش‌های مدیریت است؛ برای مشاهدهٔ اطلاعات زنده، وارد بخش مربوط شوید.</p>
 </div>

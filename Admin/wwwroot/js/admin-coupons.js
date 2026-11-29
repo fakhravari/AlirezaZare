@@ -122,6 +122,7 @@
             const documentFragment = new DOMParser().parseFromString(await response.text(), "text/html");
             const report = documentFragment.querySelector("#coupon-report-content");
             if (!report) throw new Error("پاسخ گزارش معتبر نیست.");
+            body.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.destroyDataTable(table));
             body.replaceChildren(report);
             report.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
             const title = modalElement.querySelector("#coupon-report-title");

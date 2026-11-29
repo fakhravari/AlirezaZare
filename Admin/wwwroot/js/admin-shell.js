@@ -52,6 +52,20 @@
         }
     }
 
+    function placeTableStats(root) {
+        const selector = "[data-admin-count], [data-contact-count], [data-newsletter-status], [data-account-message-count], [data-badge-status], [data-plan-count], [data-offer-count], [data-price-count]";
+        root.querySelectorAll(selector).forEach(count => {
+            const panel = count.closest(".panel-body");
+            if (!panel) return;
+            const anchors = [...panel.querySelectorAll(".table-responsive, .admin-table-wrap, .admin-category-tree-wrap, .admin-pagination")];
+            const anchor = anchors.at(-1);
+            if (!anchor) return;
+            count.classList.remove("ms-auto");
+            count.classList.add("d-block", "text-end", "mt-2");
+            anchor.after(count);
+        });
+    }
+
     async function navigate(href, pushState = true) {
         const target = new URL(href, window.location.href);
         if (target.origin !== window.location.origin) return;
@@ -98,6 +112,7 @@
             window.AdminGeography?.initialize(content);
             window.AdminCoupons?.initialize(content);
             content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+            placeTableStats(content);
                 content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
             const heading = content.querySelector("h1");
             if (heading) {
@@ -157,7 +172,9 @@
             window.AdminGeography?.initialize(content);
             window.AdminCoupons?.initialize(content);
             content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+            placeTableStats(content);
                 content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+        placeTableStats(content);
         }, { once: true });
     } else {
         window.AdminPages?.initialize(content);

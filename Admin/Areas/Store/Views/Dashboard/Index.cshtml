@@ -1,11 +1,15 @@
 @{
     ViewData["Title"] = "نمای کلی فروشگاه";
     ViewData["AreaTitle"] = "مدیریت فروشگاه";
+    bool Can(string permission) => User.IsInRole("system.full-access") || User.HasClaim("admin_permission", permission);
+    bool canCatalog = Can("Store:Catalog:Products") || Can("Store:Catalog:Categories") || Can("Store:Catalog:Brands") || Can("Store:Catalog:Attributes") || User.IsInRole("system.full-access");
 }
 
 <div class="admin-page" data-admin-page="store-dashboard">
     @await Html.PartialAsync("_AdminPageIntro", ("نمای کلی فروشگاه", "ورود سریع به کاتالوگ و بخش‌های اصلی فروشگاه."))
     <div class="row g-3 g-xl-4">
+        @if (Can("Store:Catalog:Products"))
+        {
         <div class="col-md-6 col-xxl-3">
             <a class="card border-0 shadow-sm h-100 text-decoration-none" asp-area="Store" asp-controller="Catalog" asp-action="Products" data-admin-nav>
                 <span class="card-body d-flex flex-column align-items-start p-4">
@@ -18,6 +22,9 @@
                 </span>
             </a>
         </div>
+        }
+        @if (User.IsInRole("system.full-access"))
+        {
         <div class="col-md-6 col-xxl-3">
             <a class="card border-0 shadow-sm h-100 text-decoration-none" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="orders" data-admin-nav>
                 <span class="card-body d-flex flex-column align-items-start p-4">
@@ -30,6 +37,9 @@
                 </span>
             </a>
         </div>
+        }
+        @if (User.IsInRole("system.full-access"))
+        {
         <div class="col-md-6 col-xxl-3">
             <a class="card border-0 shadow-sm h-100 text-decoration-none" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="customers" data-admin-nav>
                 <span class="card-body d-flex flex-column align-items-start p-4">
@@ -42,6 +52,9 @@
                 </span>
             </a>
         </div>
+        }
+        @if (Can("Store:Features:Index:reviews"))
+        {
         <div class="col-md-6 col-xxl-3">
             <a class="card border-0 shadow-sm h-100 text-decoration-none" asp-area="Store" asp-controller="Features" asp-action="Index" asp-route-feature="reviews" data-admin-nav>
                 <span class="card-body d-flex flex-column align-items-start p-4">
@@ -54,19 +67,38 @@
                 </span>
             </a>
         </div>
+        }
     </div>
+    @if (canCatalog)
+    {
     <section class="card border-0 shadow-sm mt-4" aria-labelledby="store-catalog-shortcuts-title">
         <div class="card-header bg-transparent border-bottom-0 px-4 pt-4">
             <h2 class="h5 mb-0" id="store-catalog-shortcuts-title">میان‌برهای کاتالوگ</h2>
         </div>
         <div class="card-body pt-0 px-4 pb-4">
             <div class="list-group list-group-horizontal flex-wrap">
-                <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Products" data-admin-nav>کالاها و پیش‌نویس‌ها <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
-                <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Categories" data-admin-nav>دسته‌بندی‌ها <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
-                <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Brands" data-admin-nav>برندها <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
-                <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Attributes" data-admin-nav>ویژگی‌های کالا <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
-                <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="PaymentInstitutions" data-admin-nav>مؤسسه‌های پرداخت <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
+                @if (Can("Store:Catalog:Products"))
+                {
+                    <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Products" data-admin-nav>کالاها و پیش‌نویس‌ها <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
+                }
+                @if (Can("Store:Catalog:Categories"))
+                {
+                    <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Categories" data-admin-nav>دسته‌بندی‌ها <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
+                }
+                @if (Can("Store:Catalog:Brands"))
+                {
+                    <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Brands" data-admin-nav>برندها <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
+                }
+                @if (Can("Store:Catalog:Attributes"))
+                {
+                    <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="Attributes" data-admin-nav>ویژگی‌های کالا <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
+                }
+                @if (User.IsInRole("system.full-access"))
+                {
+                    <a class="list-group-item list-group-item-action" asp-area="Store" asp-controller="Catalog" asp-action="PaymentInstitutions" data-admin-nav>مؤسسه‌های پرداخت <i class="fa fa-arrow-left ms-2" aria-hidden="true"></i></a>
+                }
             </div>
         </div>
     </section>
+    }
 </div>

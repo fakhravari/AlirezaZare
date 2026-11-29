@@ -1,11 +1,14 @@
 @{
     ViewData["Title"] = "نمای کلی انبار";
     ViewData["AreaTitle"] = "مدیریت انبار";
+    bool Can(string permission) => User.IsInRole("system.full-access") || User.HasClaim("admin_permission", permission);
 }
 
 <div class="admin-page" data-admin-page="warehouse-dashboard">
     @await Html.PartialAsync("_AdminPageIntro", ("نمای کلی انبار", "مرور انبارها، موجودی و گردش کالا از مسیرهای اصلی عملیات."))
     <div class="row g-3 g-xl-4">
+        @if (Can("Warehouse:Warehouses:Index"))
+        {
         <div class="col-md-6 col-xxl-4">
             <a class="card border-0 shadow-sm h-100 text-decoration-none" asp-area="Warehouse" asp-controller="Warehouses" asp-action="Index" data-admin-nav>
                 <span class="card-body d-flex flex-column align-items-start p-4">
@@ -18,6 +21,9 @@
                 </span>
             </a>
         </div>
+        }
+        @if (Can("Warehouse:Stock:Index"))
+        {
         <div class="col-md-6 col-xxl-4">
             <a class="card border-0 shadow-sm h-100 text-decoration-none" asp-area="Warehouse" asp-controller="Stock" asp-action="Index" data-admin-nav>
                 <span class="card-body d-flex flex-column align-items-start p-4">
@@ -30,6 +36,9 @@
                 </span>
             </a>
         </div>
+        }
+        @if (Can("Warehouse:Features:Index:movements"))
+        {
         <div class="col-md-6 col-xxl-4">
             <a class="card border-0 shadow-sm h-100 text-decoration-none" asp-area="Warehouse" asp-controller="Features" asp-action="Index" asp-route-feature="movements" data-admin-nav>
                 <span class="card-body d-flex flex-column align-items-start p-4">
@@ -42,6 +51,7 @@
                 </span>
             </a>
         </div>
+        }
     </div>
     <div class="alert alert-info d-flex align-items-start gap-2 mt-4 mb-0" role="note">
         <i class="fa fa-circle-info mt-1" aria-hidden="true"></i>

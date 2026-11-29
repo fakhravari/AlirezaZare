@@ -35,6 +35,8 @@ public sealed class CatalogController : Controller
 
     public IActionResult PaymentInstitutions()
     {
+        if (!User.IsInRole("system.full-access")) return Forbid();
+
         ViewData["Title"] = "مؤسسه‌های پرداخت";
         ViewData["AreaTitle"] = "مدیریت فروشگاه";
         ViewData["FeatureId"] = "payment-institutions";

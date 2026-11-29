@@ -3,9 +3,76 @@
     const ui = window.AdminUI, initialized = new WeakSet(), requests = new WeakMap(), number = new Intl.NumberFormat("fa-IR"), factor = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 9 });
     if (!ui) return;
     const auditLabels = { Created: "ایجاد", Updated: "ویرایش", Deleted: "حذف" };
+    const snapshotLabels = {
+        Id: "شناسهٔ سند", VoucherNumber: "شمارهٔ سند", IdWarehouse: "انبار", IdVoucherType: "نوع سند",
+        IdParty: "طرف حساب", IdSalesPlanReference: "طرح فروش", VoucherDate: "تاریخ سند", Status: "وضعیت",
+        CustomerOrderKey: "سفارش مرتبط", ExternalReference: "شمارهٔ مرجع", Reason: "دلیل",
+        CreatedByUserKey: "ایجادکننده", CreatedAtUtc: "زمان ایجاد", UpdatedByUserKey: "آخرین ویرایشگر",
+        UpdatedAtUtc: "زمان آخرین ویرایش", Lines: "اقلام", IdInventoryItem: "شناسهٔ کالا",
+        IdUnit: "واحد", Quantity: "مقدار", ConversionFactor: "ضریب تبدیل",
+        BaseQuantity: "مقدار به واحد اصلی", ProductNameSnapshot: "نام کالا", VariantNameSnapshot: "تنوع",
+        UnitNameSnapshot: "نام واحد"
+    };
+    const snapshotMetadata = new Set(["CreatedByUserKey", "CreatedAtUtc", "UpdatedByUserKey", "UpdatedAtUtc"]);
     const el = (tag, text) => { const item = document.createElement(tag); if (text != null) item.textContent = text; return item; };
     async function get(url) { return ui.getJson(url, { cache: "no-store" }); }
     function status(page, message, error = false) { const node = page.querySelector("[data-movement-status]"); node.textContent = message; node.classList.toggle("text-danger", error); node.classList.toggle("text-muted", !error); node.classList.add("small"); node.classList.toggle("d-none", !message); }
+    function parseSnapshot(json) {
+        if (!json) return {};
+        try { return JSON.parse(json); } catch { return { "محتوای ثبت‌شده": json }; }
+    }
+    function displaySnapshotValue(value) {
+        if (value === null || value === undefined || value === "") return "—";
+        if (typeof value === "boolean") return value ? "بله" : "خیر";
+        if (typeof value === "object") return JSON.stringify(value);
+        return String(value);
+    }
+    function collectChanges(before, after, path = "", changes = []) {
+        if (before === after) return changes;
+        if (before && after && typeof before === "object" && typeof after === "object") {
+            const beforeArray = Array.isArray(before), afterArray = Array.isArray(after);
+            if (beforeArray !== afterArray) {
+                changes.push({ path, before, after });
+                return changes;
+            }
+            const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+            for (const key of keys) {
+                if (snapshotMetadata.has(key)) continue;
+                const label = snapshotLabels[key] || key;
+                const childPath = beforeArray ? `${path} / ردیف ${number.format(Number(key) + 1)}` : path ? `${path} / ${label}` : label;
+                collectChanges(before[key], after[key], childPath, changes);
+            }
+            return changes;
+        }
+        changes.push({ path, before, after });
+        return changes;
+    }
+    function renderAuditChanges(beforeJson, afterJson) {
+        const before = parseSnapshot(beforeJson), after = parseSnapshot(afterJson);
+        const changes = collectChanges(before, after);
+        const panel = el("div"); panel.className = "mt-2 border rounded p-2 bg-light";
+        if (!changes.length) {
+            panel.append(el("p", "در این تغییر، فیلد قابل‌نمایشی عوض نشده است."));
+            return panel;
+        }
+        const table = document.createElement("table"); table.className = "table table-sm table-bordered align-middle mb-0 bg-white";
+        const head = document.createElement("thead"), header = document.createElement("tr");
+        ["فیلد تغییرکرده", "قبل", "بعد"].forEach((title, index) => {
+            const th = el("th", title); th.scope = "col";
+            if (index === 1) th.className = "text-danger";
+            if (index === 2) th.className = "text-success";
+            header.append(th);
+        });
+        head.append(header); table.append(head);
+        const body = document.createElement("tbody");
+        for (const change of changes) {
+            const row = document.createElement("tr");
+            row.append(el("th", change.path || "مقدار"), el("td", displaySnapshotValue(change.before)), el("td", displaySnapshotValue(change.after)));
+            body.append(row);
+        }
+        table.append(body); panel.append(table);
+        return panel;
+    }
     function render(page, rows) {
         const body = page.querySelector("[data-movement-rows]"); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
         for (const item of rows) {
@@ -26,13 +93,7 @@
                 auditLabels[item.action] || item.action, item.warehouse, item.actorUserKey, item.reason || "—"].forEach(value => row.append(el("td", value)));
             const detailsCell = el("td"), details = document.createElement("details"), summary = el("summary", "نمایش قبل و بعد");
             details.append(summary);
-            for (const [label, json] of [["قبل", item.beforeJson], ["بعد", item.afterJson]]) {
-                if (!json) continue;
-                const heading = el("strong", label), pre = document.createElement("pre");
-                pre.className = "small text-wrap mt-2";
-                try { pre.textContent = JSON.stringify(JSON.parse(json), null, 2); } catch { pre.textContent = json; }
-                details.append(heading, pre);
-            }
+            details.append(renderAuditChanges(item.beforeJson, item.afterJson));
             detailsCell.append(details); row.append(detailsCell); body.append(row);
         }
         ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
