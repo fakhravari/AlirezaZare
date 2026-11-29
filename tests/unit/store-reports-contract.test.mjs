@@ -10,18 +10,19 @@ async function source(relativePath) {
     return readFile(path.join(root, relativePath), "utf8");
 }
 
-test("store report routes and role permissions share one inherited tree", async () => {
-    const migration = await source("Shop/Features/Store/Database/Migrations/091-store-reports-permissions.sql");
+test("store report page, data and export routes use the current permission filter", async () => {
     const controller = await source("Admin/Areas/Store/Controllers/Api/StoreReportsAdminApiController.cs");
+    const pageCatalog = await source("Admin/Areas/Store/Features/StoreAdminFeatureCatalog.cs");
+    const permissionFilter = await source("Admin/Security/AdminAuthentication.cs");
 
-    assert.match(migration, /store\.features\.reports[\s\S]*?store\.manager/);
-    assert.match(migration, /store\.reports\.read[\s\S]*?StoreReportsAdminApi[\s\S]*?GetReport/);
-    assert.match(migration, /store\.reports\.export[\s\S]*?StoreReportsAdminApi[\s\S]*?Export/);
-    assert.match(migration, /system\.full-access-store[\s\S]*?store\.manager/);
+    assert.match(pageCatalog, /\["reports"\]/);
     assert.match(controller, /\[Route\("api\/admin\/store\/reports"\)\]/);
+    assert.match(controller, /Task<IActionResult> GetReport/);
     assert.match(controller, /\[HttpGet\("export"\)\][\s\S]*?Task<IActionResult> Export/);
     assert.match(controller, /const int exportPageSize = AdminListQuery\.ExportBatchSize/);
     assert.match(controller, /while \(\(long\)\(page - 1\) \* exportPageSize < total\)/);
+    assert.match(permissionFilter, /string required = AdminAuthentication\.RoutePermission\(area, controller, action, feature\)/);
+    assert.match(permissionFilter, /claim\.Value, required, StringComparison\.OrdinalIgnoreCase/);
 });
 
 test("store reports cover four views and restrict inventory to allowed warehouses", async () => {
@@ -31,7 +32,7 @@ test("store reports cover four views and restrict inventory to allowed warehouse
 
     for (const reportType of ["sales", "products", "inventory", "customers"]) {
         assert.match(controller, new RegExp(`"${reportType}"`));
-        assert.match(view, new RegExp(`data-report-tab="${reportType}"`));
+        assert.match(view, /data-report-type="@reportType"/);
         assert.match(client, new RegExp(`${reportType}: \\{`));
     }
     assert.match(controller, /AllowedWarehouseIds\(\)/);

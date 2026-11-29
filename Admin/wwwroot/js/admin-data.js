@@ -1060,6 +1060,8 @@
         const form = document.querySelector("[data-slider-form]");
         form.reset(); form.elements.id.value = slide?.id || ""; form.elements.device.value = device;
         form.elements.title.value = slide?.title || ""; form.elements.url.value = slide?.url || "";
+        form.elements.showOnMobile.value = String(slide?.showOnMobile ?? device === "mobile");
+        form.elements.showOnDesktop.value = String(slide?.showOnDesktop ?? device === "desktop");
         form.elements.isActive.value = String(slide?.isActive ?? true);
         form.querySelector("[data-slider-active]").checked = slide?.isActive ?? true;
         form.querySelector("[data-slider-active-field]").hidden = !slide;
@@ -1104,7 +1106,10 @@
         const root = document.querySelector('[data-media-library-kind="slider"]'), token = root.querySelector('[data-media-library-token] [name="__RequestVerificationToken"]').value;
         const save = form.querySelector('[type="submit"]'), result = form.querySelector("[data-media-upload-result]"), id = form.elements.id.value;
         const device = form.elements.device.value;
-        form.elements.showOnMobile.value = String(device === "mobile"); form.elements.showOnDesktop.value = String(device === "desktop");
+        if (!id) {
+            form.elements.showOnMobile.value = String(device === "mobile");
+            form.elements.showOnDesktop.value = String(device === "desktop");
+        }
         form.elements.isActive.value = String(form.querySelector("[data-slider-active]").checked);
         const body = new FormData(form); body.set("__RequestVerificationToken", token);
         save.disabled = true; form.dataset.saving = "true"; result.textContent = "در حال ذخیره…";

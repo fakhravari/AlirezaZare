@@ -274,6 +274,27 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
             feature = null;
         }
 
+        if (string.Equals(area, "Warehouse", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(controller, "WarehouseAdminApi", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(action, "ExportStock", StringComparison.OrdinalIgnoreCase))
+        {
+            action = "GetStock";
+        }
+
+        if (string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(controller, "StoreReportsAdminApi", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(action, "Export", StringComparison.OrdinalIgnoreCase))
+        {
+            action = "GetReport";
+        }
+
+        if (string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(controller, "StoreNewsletterSubscribersAdminApi", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(action, "Export", StringComparison.OrdinalIgnoreCase))
+        {
+            action = "List";
+        }
+
         if (string.Equals(controller, "Auth", StringComparison.OrdinalIgnoreCase)
             || (string.IsNullOrEmpty(area)
                 && string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)))

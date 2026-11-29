@@ -87,7 +87,8 @@ test("warehouse movements return the paged contract consumed by the movement UI"
 
 test("Admin list endpoints share bounded paging, search, response, and Excel export helpers", async () => {
     const helper = await source("Data/Helpers/AdminListQuery.cs");
-    const excel = await source("Admin/Infrastructure/AdminExcelFileResult.cs");
+    const excel = await source("Data/Infrastructure/Export/DataTableExcelExportService.cs");
+    const excelContract = await source("Data/Application/Export/Contracts/IExcelExportService.cs");
     const newsletter = await source("Admin/Areas/Store/Controllers/Api/StoreNewsletterSubscribersAdminApiController.cs");
     const reports = await source("Admin/Areas/Store/Controllers/Api/StoreReportsAdminApiController.cs");
     const warehouse = await source("Admin/Areas/Warehouse/Controllers/Api/WarehouseAdminApiController.cs");
@@ -97,17 +98,22 @@ test("Admin list endpoints share bounded paging, search, response, and Excel exp
     assert.match(helper, /MaximumPage = 100_000/);
     assert.match(helper, /MaximumSearchLength = 100/);
     assert.match(helper, /ExportBatchSize = 1_000/);
-    assert.match(excel, /AdminExcelFileResult/);
-    assert.match(excel, /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/);
+    assert.match(excel, /DataTableExcelExportService\s*:\s*IExcelExportService/);
+    assert.match(excelContract, /interface IExcelExportService/);
     assert.match(excel, /MaximumRowsPerSheet = 1_048_576/);
+    assert.match(excel, /package\.SaveAs\(stream\)/);
     assert.match(newsletter, /AdminListQuery\.TryCreate\(page, pageSize, q/);
     assert.match(newsletter, /AdminListQuery\.CreateResult/);
-    assert.match(newsletter, /AdminExcelFileResult/);
-    assert.match(newsletter, /WriteRowAsync/);
+    assert.match(newsletter, /IExcelExportService excelExport/);
+    assert.match(newsletter, /ReadExportBatchAsync/);
+    assert.match(newsletter, /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/);
     assert.match(reports, /AdminListQuery\.ExportBatchSize/);
-    assert.match(reports, /AdminExcelFileResult/);
-    assert.match(reports, /WriteRowAsync/);
+    assert.match(reports, /IExcelExportService excelExport/);
+    assert.match(reports, /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/);
     assert.match(warehouse, /AdminListQuery\.CreateLookaheadResult/);
+    assert.match(warehouse, /\[HttpGet\("stock\/export"\)\]/);
+    assert.match(warehouse, /IExcelExportService excelExport/);
+    assert.match(warehouse, /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/);
 });
 
 test("admin list clients send page parameters and consume paged response items", async () => {
