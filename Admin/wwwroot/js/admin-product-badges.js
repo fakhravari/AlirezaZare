@@ -24,7 +24,7 @@
         filter.replaceChildren(new Option("همهٔ نشان‌ها", ""), new Option("بدون نشان", "none"), ...badges.map(badge => new Option(badge.title, String(badge.id))));
         filter.value = selectedFilter;
         if (filter.value !== selectedFilter) { filter.value = ""; badgeFilter = ""; page = 1; }
-        ui.destroyDataTable(root.querySelector("[data-badge-rows]")?.closest("table"));
+        ui.destroyDataTable?.(root.querySelector("[data-badge-rows]")?.closest("table"));
         const body = root.querySelector("[data-badge-rows]"); body.replaceChildren();
         for (const badge of badges) {
             const row = body.insertRow(); cell(row, badge.title);
@@ -42,7 +42,7 @@
             });
             remove.disabled = badge.productCount > 0; remove.title = badge.productCount > 0 ? "ابتدا تخصیص نشان را از کالاها بردارید." : "حذف نشان"; actions.append(remove);
         }
-        ui.refreshDataTable(root.querySelector("[data-badge-rows]")?.closest("table"));
+        ui.refreshDataTable?.(root.querySelector("[data-badge-rows]")?.closest("table"));
     }
     async function loadProducts() {
         const serial = ++request, url = new URL(`${api}/products`, window.location.origin);
@@ -50,7 +50,7 @@
         if (badgeFilter === "none") url.searchParams.set("withoutBadge", "true");
         else if (badgeFilter) url.searchParams.set("badgeId", badgeFilter);
         const result = await ui.getJson(url); if (serial !== request) return;
-        total = result.total; const table = root.querySelector("[data-badge-products]")?.closest("table"); ui.destroyDataTable(table); const body = root.querySelector("[data-badge-products]"); body.replaceChildren();
+        total = result.total; const table = root.querySelector("[data-badge-products]")?.closest("table"); ui.destroyDataTable?.(table); const body = root.querySelector("[data-badge-products]"); body.replaceChildren();
         for (const product of result.items) {
             const row = body.insertRow(); cell(row, product.code); cell(row, product.name);
             const select = document.createElement("select"); select.className = "form-select"; select.setAttribute("aria-label", `نشان ${product.name}`);
@@ -72,7 +72,7 @@
                 try { await ui.getJson(`${api}/products/${product.id}`, opts); await refresh(); ui.notify("نشان از کالا حذف شد.", "success"); } catch (e) { error(e); }
             }));
         }
-        ui.refreshDataTable(root.querySelector("[data-badge-products]")?.closest("table"));
+        ui.refreshDataTable?.(root.querySelector("[data-badge-products]")?.closest("table"));
         root.querySelector("[data-badge-status]").textContent = `${total.toLocaleString("fa-IR")} کالا`;
         root.querySelector("[data-badge-page]").textContent = `صفحه ${page.toLocaleString("fa-IR")}`;
         root.querySelector("[data-badge-prev]").disabled = page <= 1;

@@ -20,7 +20,7 @@
                 row.append(body);
                 rows.append(row);
             }
-            ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
+            ui.refreshDataTable?.(page.querySelector("[data-admin-datatable]"));
             page.querySelector("[data-account-message-count]").textContent = `${number.format(data.total || 0)} پیام`;
             status(page, data.items?.length ? "" : "پیامی ثبت نشده است.");
             ui.renderNumberedPagination(page.querySelector("[data-account-message-pagination]"), pageNumber,

@@ -76,7 +76,7 @@
                 }
                 actions.append(actionGroup); row.append(actions); body.append(row);
             }
-            ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
+            ui.refreshDataTable?.(page.querySelector("[data-admin-datatable]"));
         }
 
         function cell(value) { const node = document.createElement("td"); node.textContent = value ?? ""; return node; }

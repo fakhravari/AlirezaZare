@@ -27,7 +27,7 @@
                 update.addEventListener("click", async () => { update.disabled = true; try { const result = await ui.getJson(`${page.dataset.api}/${item.id}/status`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token() }, body: JSON.stringify({ status: next }) }); ui.notify(result.message, "success"); await load(page); } catch (error) { ui.notify(error.message || "ذخیرهٔ وضعیت ناموفق بود.", "danger"); update.disabled = false; } });
                 actions.append(detail, update); row.append(actions); body.append(row);
             }
-            ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
+            ui.refreshDataTable?.(page.querySelector("[data-admin-datatable]"));
             page.querySelector("[data-contact-count]").textContent = `${number.format(result.total || 0)} پیام`;
             page.querySelector("[data-contact-empty]").classList.toggle("d-none", Boolean(result.items?.length));
             message(page, result.items?.length ? "" : "پیامی با این فیلتر پیدا نشد.");
