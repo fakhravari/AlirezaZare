@@ -402,11 +402,13 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
             if (!string.IsNullOrWhiteSpace(salesPlan))
             {
                 string planFilter = salesPlan.Trim();
-                if (!long.TryParse(planFilter, out long planId))
-                    return Validation("طرح انتخاب‌شده معتبر نیست.");
-                voucherLines = voucherLines.Where(line => line.IdSalesPlanReference == planId ||
-                    (line.IdSalesPlanReference == null && db.Vouchers.Any(voucher =>
-                        voucher.Id == line.IdVoucher && voucher.IdSalesPlanReference == planId)));
+                long[] planIds = await db.SalesPlanReferences.AsNoTracking()
+                    .Where(plan => plan.StoreSalesPlanKey == planFilter || plan.DisplayName == planFilter)
+                    .Select(plan => plan.Id).ToArrayAsync(cancellationToken);
+                voucherLines = voucherLines.Where(line =>
+                    (line.IdSalesPlanReference.HasValue && planIds.Contains(line.IdSalesPlanReference.Value)) ||
+                    (!line.IdSalesPlanReference.HasValue && db.Vouchers.Any(voucher =>
+                        voucher.Id == line.IdVoucher && planIds.Contains(voucher.IdSalesPlanReference))));
             }
             var voucherIds = voucherLines.Select(line => line.IdVoucher);
             query = query.Where(x => voucherIds.Contains(x.audit.VoucherId));

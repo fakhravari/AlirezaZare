@@ -1630,7 +1630,7 @@
             if (planSelect && plans) {
                 const selected = planSelect.value;
                 const options = [new Option("همهٔ طرح‌ها", "")];
-                plans.forEach(plan => options.push(new Option(plan.name, plan.id)));
+                plans.forEach(plan => { const option = new Option(plan.name, plan.id); option.dataset.isRegular = String(plan.isRegular); options.push(option); });
                 planSelect.replaceChildren(...options);
                 if (plans.some(plan => String(plan.id) === selected)) planSelect.value = selected;
                 else planSelect.value = plans.find(plan => plan.isRegular)?.id || "";
@@ -3047,7 +3047,27 @@
         if (page?.dataset.adminPage === "catalog") void loadCatalog(page, 1);
         else if (page?.dataset.adminPage === "product-drafts") void loadProductDrafts(page, 1);
         else if (page?.dataset.adminPage === "warehouses") void loadWarehouses(page);
-        else if (page?.dataset.adminPage === "stock") void loadStock(page, 1);
+        else if (page?.dataset.adminPage === "stock") {
+            const regular = page.querySelector('[data-admin-plan-options] option[data-is-regular="true"]');
+            if (regular) page.querySelector('[data-admin-plan-options]').value = regular.value;
+            void loadStock(page, 1);
+        }
+    });
+
+    document.addEventListener("click", event => {
+        const exportLink = event.target.closest("[data-stock-export]");
+        if (!exportLink) return;
+        const page = exportLink.closest('[data-admin-page="stock"]');
+        const form = page?.querySelector("[data-admin-filter]");
+        if (!form) return;
+        event.preventDefault();
+        const url = new URL(exportLink.href, window.location.origin);
+        for (const [key, value] of new FormData(form).entries()) {
+            if (!value) continue;
+            if (key === "productId") url.searchParams.append(key, String(value));
+            else url.searchParams.set(key, String(value));
+        }
+        window.location.assign(url);
     });
 
     window.AdminPages = Object.freeze({ initialize });

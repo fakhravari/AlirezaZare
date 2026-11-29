@@ -16,7 +16,7 @@
             }
             <form class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-movement-filter>
                 <label class="visually-hidden" for="movement-product">کالا</label>
-                <select class="form-select" id="movement-product" name="productId" data-remote-product-url="@ViewData["ApiUrl"]/products" multiple="@((string?)ViewData["MovementSection"] == "audit")" data-checkbox-filter="@((string?)ViewData["MovementSection"] == "audit" ? "true" : null)">
+                <select class="form-select" id="movement-product" name="productId" data-remote-product-url="@ViewData["ApiUrl"]/products" @(((string?)ViewData["MovementSection"] == "audit") ? "multiple data-checkbox-filter" : null)>
                     <option value="">همهٔ کالاها</option>
                 </select>@if ((string?)ViewData["MovementSection"] is not ("summary" or "audit"))
                 {

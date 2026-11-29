@@ -787,6 +787,18 @@
         table.dir = "rtl";
         const instance = new window.DataTable(table, {
             language: persianTableLanguage,
+            layout: {
+                topStart: { buttons: [{
+                    extend: "excelHtml5",
+                    text: externallyPaged ? "Excel · صفحهٔ جاری" : "خروجی Excel",
+                    className: "btn btn-default btn-sm",
+                    title: document.title,
+                    exportOptions: { modifier: { page: "all" } }
+                }] },
+                topEnd: "search",
+                bottomStart: "info",
+                bottomEnd: "paging"
+            },
             paging: !externallyPaged && rowCount > pageLength,
             pageLength,
             lengthChange: !externallyPaged && rowCount > pageLength,

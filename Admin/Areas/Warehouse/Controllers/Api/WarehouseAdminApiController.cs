@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Data;
+using Shop.Data.Application.Export.Contracts;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Warehouse.Contracts;
 using Shop.Data.Application.Warehouse.Models;
@@ -10,7 +12,7 @@ namespace Shop.Admin.Areas.Warehouse.Controllers.Api;
 [ApiController]
 [Route("api/admin/warehouse")]
 public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseReadService,
-    IWarehouseInventoryAdminService inventoryAdmin)
+    IWarehouseInventoryAdminService inventoryAdmin, IExcelExportService excelExport)
     : ControllerBase
 {
     [HttpGet("warehouses")]
@@ -87,6 +89,39 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         bool hasNext = items.Count == paging.PageSize && (await ReadPage(paging.Page + 1, 1)).Count > 0;
 
         return Ok(AdminListQuery.CreateLookaheadResult(items, hasNext, paging));
+    }
+
+    [HttpGet("stock/export")]
+    public async Task<IActionResult> ExportStock([FromQuery] long? warehouseId, [FromQuery] string? salesPlanKey,
+        [FromQuery] bool lowStockOnly = false, [FromQuery] long[]? productId = null,
+        CancellationToken cancellationToken = default)
+    {
+        bool fullAccess = User.IsInRole("system.full-access");
+        HashSet<long> allowed = GetAllowedWarehouseIds();
+        if (!fullAccess && warehouseId.HasValue && !allowed.Contains(warehouseId.Value)) return Forbid();
+
+        var table = new DataTable("موجودی انبار");
+        foreach (string column in new[] { "شرکت / انبار", "کد کالا", "نام کالا", "طرح فروش", "واحد اصلی", "موجودی", "حداقل", "حداکثر تعداد در سبد", "وضعیت" })
+            table.Columns.Add(column, typeof(object));
+
+        const int batchSize = 100;
+        for (int page = 1; ; page++)
+        {
+            IReadOnlyList<WarehouseStockItem> rows = fullAccess || warehouseId.HasValue
+                ? await warehouseReadService.GetStockAsync(warehouseId, salesPlanKey, null, lowStockOnly,
+                    page, batchSize, cancellationToken, productId)
+                : await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, null,
+                    lowStockOnly, page, batchSize, cancellationToken, productId);
+            foreach (WarehouseStockItem item in rows)
+                table.Rows.Add($"{item.CompanyName} / {item.WarehouseName} ({item.WarehouseCode})", item.StoreProductKey,
+                    item.VariantName is null ? item.ProductName : $"{item.ProductName} — {item.VariantName}",
+                    item.SalesPlanName, item.UnitName, item.Quantity, item.MinimumQuantity, item.MaxPurchaseQuantity,
+                    item.IsLowStock ? "کمتر از حداقل" : "مناسب");
+            if (rows.Count < batchSize) break;
+        }
+
+        Stream stream = excelExport.CreateExcel(table, "موجودی انبار", cancellationToken);
+        return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "warehouse-stock.xlsx");
     }
 
     private HashSet<long> GetAllowedWarehouseIds() => User.FindAll("admin_warehouse")
