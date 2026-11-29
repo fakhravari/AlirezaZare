@@ -72,7 +72,9 @@
             const nextContent = documentFragment.querySelector("#coupon-content");
             const currentContent = root.querySelector("#coupon-content");
             if (!nextContent || !currentContent || currentRequest !== requestNumber) throw new Error("پاسخ فهرست معتبر نیست.");
+            currentContent.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.destroyDataTable(table));
             currentContent.replaceWith(nextContent);
+            nextContent.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
             if (updateHistory) history.pushState({}, "", url);
             else if (replaceHistory) history.replaceState({}, "", url);
             if (message) showMessage(message);
@@ -121,6 +123,7 @@
             const report = documentFragment.querySelector("#coupon-report-content");
             if (!report) throw new Error("پاسخ گزارش معتبر نیست.");
             body.replaceChildren(report);
+            report.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
             const title = modalElement.querySelector("#coupon-report-title");
             if (title) title.textContent = `گزارش مصرف کد تخفیف ${report.dataset.couponReportCode || ""}`;
         } catch (error) {

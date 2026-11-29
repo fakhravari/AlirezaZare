@@ -1050,6 +1050,7 @@
                 const count = root.querySelector(`[data-slider-items="${key}"]`).querySelectorAll("tr").length;
                 const countLabel = root.querySelector(`[data-slider-count="${key}"]`); countLabel.textContent = `${ui.formatNumber(count)} بنر`;
                 root.querySelector(`[data-slider-empty="${key}"]`).hidden = count > 0;
+                ui.refreshDataTable(root.querySelector(`[data-slider-table="${key}"]`));
             }
             status.textContent = `${ui.formatNumber(slides.length)} بنر، شامل فعال و غیرفعال`;
         } catch (error) { status.textContent = error.message || "دریافت اسلایدها ناموفق بود."; }

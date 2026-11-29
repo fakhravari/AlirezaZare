@@ -43,6 +43,8 @@
         });
         const item = link?.closest(".menu-item");
         item?.classList.add("active");
+        const section = item?.closest("details.admin-sidebar-group");
+        if (section) section.open = true;
         const group = item?.parentElement?.closest(".menu-item.has-sub");
         if (group) {
             group.classList.add("active", "expand");
@@ -95,6 +97,8 @@
             window.AdminVariantPrices?.initialize(content);
             window.AdminGeography?.initialize(content);
             window.AdminCoupons?.initialize(content);
+            content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+                content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
             const heading = content.querySelector("h1");
             if (heading) {
                 heading.tabIndex = -1;
@@ -152,6 +156,8 @@
             window.AdminVariantPrices?.initialize(content);
             window.AdminGeography?.initialize(content);
             window.AdminCoupons?.initialize(content);
+            content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
+                content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
         }, { once: true });
     } else {
         window.AdminPages?.initialize(content);
@@ -170,5 +176,6 @@
         window.AdminVariantPrices?.initialize(content);
         window.AdminGeography?.initialize(content);
         window.AdminCoupons?.initialize(content);
+            content.querySelectorAll("[data-admin-datatable]").forEach(table => window.AdminUI?.refreshDataTable(table));
     }
 })();

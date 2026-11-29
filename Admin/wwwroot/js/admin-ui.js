@@ -793,7 +793,7 @@
                     text: externallyPaged ? "Excel · صفحهٔ جاری" : "خروجی Excel",
                     className: "btn btn-default btn-sm",
                     title: document.title,
-                    exportOptions: { modifier: { page: "all" } }
+                    exportOptions: { columns: ":not(.admin-datatable-actions)", modifier: { page: "all" } }
                 }] },
                 topEnd: "search",
                 bottomStart: "info",

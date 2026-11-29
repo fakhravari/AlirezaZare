@@ -213,7 +213,7 @@
     </div>
 
 </details>
-<details class="admin-sidebar-group" open="@(storeReportsOpen ? "open" : null)" hidden="@(!canStore)">
+<details class="admin-sidebar-group" open="@(inStore ? "open" : null)" hidden="@(!canStore)">
 <summary class="menu-header">مدیریت فروشگاه</summary>
 <div class="menu-item @(inStore && controller == "Dashboard" ? "active" : "")" hidden="@(!Can("Store:Dashboard:Index"))">
     <a class="menu-link" asp-area="Store" asp-controller="Dashboard" asp-action="Index" data-admin-nav>
@@ -441,7 +441,7 @@
     </div>
 </div>
 </details>
-<details class="admin-sidebar-group" hidden="@(!User.IsInRole("system.full-access"))">
+<details class="admin-sidebar-group" open="@(IsFeature("content") || sliderOpen ? "open" : null)" hidden="@(!User.IsInRole("system.full-access"))">
     <summary class="menu-header">محتوا</summary>
     @if (User.IsInRole("system.full-access"))
     {
@@ -485,7 +485,7 @@
     }
 
 </details>
-<details class="admin-sidebar-group" hidden="@(!canWarehouse)">
+<details class="admin-sidebar-group" open="@(inWarehouse ? "open" : null)" hidden="@(!canWarehouse)">
     <summary class="menu-header">مدیریت انبار</summary>
     <div class="menu-item @(inWarehouse && controller == "Dashboard" ? "active" : "")" hidden="@(!Can("Warehouse:Dashboard:Index"))">
         <a class="menu-link" asp-area="Warehouse" asp-controller="Dashboard" asp-action="Index" data-admin-nav>

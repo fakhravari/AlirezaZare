@@ -25,7 +25,7 @@
         </form>
         <p class="small text-muted">@Model.Total.ToString("N0") کد · @Model.Uses.ToString("N0") مصرف · @Model.Discount.ToString("N0") تومان تخفیف ثبت‌شده در همهٔ وضعیت‌های سفارش</p>
         <div class="table-responsive admin-table-wrap">
-            <table class="table table-striped table-hover align-middle mb-0 admin-styled-table">
+            <table class="table table-striped table-hover align-middle mb-0 admin-styled-table" data-admin-datatable data-admin-table-mode="server">
                 <thead><tr><th scope="col">کد تخفیف</th><th scope="col">مخاطب</th><th scope="col">ایمیل</th><th scope="col">درصد</th><th scope="col">مصرف / سقف</th><th scope="col">تاریخ انقضا</th><th scope="col">وضعیت</th><th scope="col">تخفیف ثبت‌شده</th><th scope="col">عملیات</th></tr></thead>
                 <tbody>
                 @foreach (var coupon in Model.Coupons)

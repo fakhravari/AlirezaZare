@@ -42,5 +42,9 @@ test('system sidebar opens for its active section', async () => {
   const groups = [...sidebar.matchAll(/<details class="admin-sidebar-group"([^>]*)>\s*<summary class="menu-header">([^<]+)<\/summary>/g)];
   assert.deepEqual(groups.map(group => group[2]), ['مدیریت سامانه', 'مدیریت فروشگاه', 'محتوا', 'مدیریت انبار']);
   assert.match(groups[0][1], /\sopen="@systemMenuOpen"/);
-  for (const group of groups.slice(1)) assert.doesNotMatch(group[1], /\sopen(?:\s|=|$)/);
+  assert.match(groups[1][1], /\sopen="@\(inStore \? "open" : null\)"/);
+  assert.match(groups[2][1], /\sopen="@\(IsFeature\("content"\) \|\| sliderOpen \? "open" : null\)"/);
+  assert.match(groups[3][1], /\sopen="@\(inWarehouse \? "open" : null\)"/);
+  const shell = await readFile('Admin/wwwroot/js/admin-shell.js', 'utf8');
+  assert.match(shell, /const section = item\?\.closest\("details\.admin-sidebar-group"\);\s*if \(section\) section\.open = true;/);
 });
