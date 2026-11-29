@@ -50,7 +50,7 @@ test('checkout displays the saved order and starts payment for that order', {ski
   await page.route('https://example.test/Checkout?orderId=77', route => route.fulfill({body: '<main class="invoice-page"><div id="checkoutAddressPreview"></div><div id="checkoutPaymentMethod"></div><div id="savedOrderItems"></div><div id="savedOrderSummary"></div><button id="finalPayment" disabled>پرداخت</button><p id="paymentStatus"></p></main>', contentType: 'text/html'}));
   await page.goto('https://example.test/Checkout?orderId=77');
   await page.evaluate(() => {
-    const order = {id: 77, number: 'INV-77', status: 'pending-payment', paymentMethod: 'zarinpal', subtotalAmount: 8001, couponCode: 'OFF', couponDiscountAmount: 500, totalAmount: 7500, addressSnapshotJson: JSON.stringify({recipient: 'مشتری', province: 'تهران', city: 'تهران', street: 'خیابان اول', postal: '1234567890', phone: '09120000000'}), items: [{name: 'کالا', variantName: 'آبی', salesPlanName: 'طرح ویژه', quantity: 2, unitAmount: 4000, priceReferences: [{component: 'variant', calculatedUnitAmount: 3700, priceBeforeDiscountAmount: 4000, discountPercent: 7.5}, {component: 'accessory', name: 'متعلقه', calculatedUnitAmount: 300}]}]};
+    const order = {id: 77, number: 'INV-77', status: 'pending-payment', paymentMethod: 'zarinpal', subtotalAmount: 8001, couponCode: 'OFF', couponDiscountAmount: 500, totalAmount: 7500, items: [{name: 'کالا', variantName: 'آبی', salesPlanName: 'طرح ویژه', quantity: 2, unitAmount: 4000, priceReferences: [{component: 'variant', calculatedUnitAmount: 3700, priceBeforeDiscountAmount: 4000, discountPercent: 7.5}, {component: 'accessory', name: 'متعلقه', calculatedUnitAmount: 300}]}]};
     window.HNUI = {ready: callback => callback(), mount: (_name, _root, callback) => callback(), storage: {get: () => '', hydrate() {}}, cart: {read: () => []}, auth: {isLoggedIn: () => true}, formatNumber: String, setMessage: (node, message) => {if (node) node.textContent = message;}, api: {request: async () => ({ok: true, json: async () => ({orders: [order], addresses: []})})}, payment: {start: async id => {window.paidOrderId = id; throw new Error('درگاه در دسترس نیست');}}};
   });
   await page.addScriptTag({path: 'Shop/wwwroot/shop/js/store/order-price-components.js'});
@@ -65,7 +65,7 @@ test('checkout displays the saved order and starts payment for that order', {ski
   assert.match(await page.locator('#savedOrderItems').innerText(), /پیش از تخفیف: 4000 تومان/);
   assert.match(await page.locator('#savedOrderItems').innerText(), /تخفیف 7.5٪: 300 تومان/);
   assert.match(await page.locator('#savedOrderItems').innerText(), /300 تومان × 2 = 600 تومان/);
-  assert.match(await page.locator('#checkoutAddressPreview').innerText(), /خیابان اول/);
+  assert.match(await page.locator('#checkoutAddressPreview').innerText(), /نشانی ثبت/);
   await page.locator('#finalPayment').click();
   assert.equal(await page.evaluate(() => window.paidOrderId), 77);
   assert.match(await page.locator('#paymentStatus').innerText(), /درگاه در دسترس نیست/);

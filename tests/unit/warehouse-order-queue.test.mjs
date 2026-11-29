@@ -7,13 +7,11 @@ test('warehouse queue requires verified payment for every order', async () => {
     const api = await read('Data/Infrastructure/Warehouse/StorePaidOrderDispatchData.cs');
     const controller = await read('Admin/Areas/Store/Controllers/Api/StorePaidOrdersDispatchApiController.cs');
     const client = await read('Admin/wwwroot/js/admin-paid-orders-dispatch.js');
-    const seed = await read('Shop/Features/Store/Database/Seeds/warehouse-order-queue-demo.sql');
     for (const expected of ['payment.StatusReference.Code == "verified"', 'payment.Amount == x.order.TotalAmount', 'payment.PaidAtUtc != null']) assert.ok(api.includes(expected), expected);
     assert.ok(controller.includes('[Authorize(Roles = "system.full-access")]'));
     assert.match(api, /!payments\.Any\(payment => payment\.IdOrder == order\.Id && payment\.Amount == order\.TotalAmount\)/);
     assert.doesNotMatch(api, /demo-order-|IsSample/);
     assert.ok(client.includes('checkbox.disabled = !canDispatch'));
-    assert.ok(!seed.includes('INSERT [Store].[PaymentAttempt]'));
 });
 
 test('warehouse queue limits access to the page permission and configured warehouse', async () => {

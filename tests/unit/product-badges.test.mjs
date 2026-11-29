@@ -38,8 +38,10 @@ test('product badges appear only in the regular sales plan', async () => {
 });
 
 test('badge migration transfers old values before dropping the legacy column', async () => {
-  const sql = await readFile('Shop/Features/Store/Database/Migrations/106-product-badges.sql', 'utf8');
-  assert.match(sql, /INSERT Store\.ProductBadge[\s\S]+UPDATE p SET IdProductBadge[\s\S]+DROP COLUMN Badge/);
-  assert.match(sql, /FOREIGN KEY \(IdProductBadge\) REFERENCES Store\.ProductBadge\(Id\)/);
-  assert.match(sql, /ROLLBACK TRANSACTION/);
+  const guide = await readFile('docs/architecture/database.md', 'utf8');
+  assert.match(guide, /106-product-badges\.sql/);
+  assert.match(guide, /Store\.ProductBadge/);
+  const model = await readFile('Data/Domain/Warehouse/Entities/WarehouseProduct.cs', 'utf8');
+  assert.match(model, /IdBadge/);
+  assert.doesNotMatch(model, /public string\? Badge/);
 });

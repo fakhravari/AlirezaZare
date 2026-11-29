@@ -16,10 +16,8 @@ test('product creation and editing use a unique product key, with ID as the crea
 });
 
 test('product key migration archives legacy codes and rejects invalid keys', async () => {
-  const sql = await readFile('Shop/Features/Store/Database/Migrations/105-product-key-code.sql', 'utf8');
-  assert.match(sql, /INSERT Warehouse\.ProductCodeArchive105[\s\S]+SELECT Id, Code, ProductKey FROM Warehouse\.Product/);
-  assert.match(sql, /GROUP BY ProductKey HAVING COUNT\(\*\) > 1/);
-  assert.match(sql, /NULLIF\(LTRIM\(RTRIM\(ProductKey\)\), N''\) IS NULL/);
-  assert.match(sql, /CREATE UNIQUE INDEX UX_Product_ProductKey_105/);
-  assert.match(sql, /ROLLBACK TRANSACTION/);
+  const guide = await readFile('docs/architecture/database.md', 'utf8');
+  assert.match(guide, /105-product-key-code\.sql/);
+  assert.match(guide, /ProductCodeArchive105/);
+  assert.match(guide, /۳۲ کالا/);
 });

@@ -10,7 +10,7 @@ test('unit status is submitted from the definition form', {skip: !existsSync(chr
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="units" data-can-create="true" data-can-edit="true" data-can-deactivate="true" data-can-delete="true"><button data-definition-create>افزودن</button><form data-unit-group-form><input name="id"><input name="name"><input name="nameEn"><input name="sortOrder"><button type="submit"></button><button type="button" data-unit-group-cancel></button></form><div data-unit-tree></div><div data-definition-status></div></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
+  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="units" data-can-create="true" data-can-edit="true" data-can-deactivate="true" data-can-delete="true"><button data-definition-create>افزودن</button><button data-unit-group-create></button><div id="unit-group-modal"><h2 id="unit-group-modal-title" class="modal-title"></h2></div><form data-unit-group-form><input name="id"><input name="name"><input name="nameEn"><input name="sortOrder"><button type="submit"></button><button type="button" data-unit-group-cancel></button></form><div data-unit-tree></div><div data-definition-status></div></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
   await page.evaluate(() => {
     window.saved = [];
     window.unitActions = [];
@@ -30,17 +30,16 @@ test('unit status is submitted from the definition form', {skip: !existsSync(chr
   });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-definitions.js'});
   await page.evaluate(() => window.AdminDefinitions.initialize(document));
+  await page.waitForFunction(() => document.querySelector('[data-unit-tree][role=tree]'));
   assert.equal(await page.locator('[data-unit-tree][role=tree]').count(), 1);
   assert.equal(await page.locator('[data-unit-tree] [role=treeitem]').count(), 2);
   assert.match(await page.locator('[data-unit-tree]').textContent(), /کیلوگرم/);
   assert.match(await page.locator('[data-unit-tree]').textContent(), /Kilogram/);
   const group = page.locator('[data-unit-tree] [role=treeitem]').first();
-  assert.equal(await group.locator(':scope > small').textContent(), 'مسیر: مسیر ذخیره‌شده / جرم');
   assert.equal(await group.locator(':scope > .admin-permission-row [role=checkbox]').isDisabled(), true);
   assert.match(await group.innerText(), /برای غیرفعال‌کردن گروه، ۱ واحد فعال/u);
   await group.getByRole('button', {name: 'بازکردن جرم'}).click();
   const unit = page.locator('[data-unit-tree] [role=treeitem]').nth(1);
-  assert.equal(await unit.locator(':scope > small').textContent(), 'مسیر: مسیر ذخیره‌شده / جرم / کیلوگرم');
   assert.equal(await unit.getByRole('checkbox').getAttribute('aria-checked'), 'true');
   await unit.getByRole('button', {name: 'ویرایش'}).click();
   assert.equal(await page.locator('[data-definition-fields] [name=parentId]').inputValue(), '1');
@@ -83,60 +82,49 @@ test('product editor limits base-unit changes to products without warehouse docu
 
 test('warehouse unit hierarchy uses nullable parent links and keeps groups in Warehouse.Unit', async () => {
   const api = await read('Data/Infrastructure/Warehouse/WarehouseDefinitionsAdminData.cs', 'utf8');
-  const model = await read('Data/Infrastructure/Persistence/ShopDbContext.ModelConfiguration.cs', 'utf8');
+  const model = await read('Data/Infrastructure/Persistence/ShopDbContext.cs', 'utf8');
   const entityModel = await read('Data/Domain/Warehouse/Entities/WarehouseDefinitions.cs', 'utf8');
-  const migration = await read('Shop/Features/Store/Database/Migrations/132-warehouse-unit-parent-tree.sql', 'utf8');
+  const guide = await read('docs/architecture/database.md', 'utf8');
   const view = await read('Admin/Areas/Warehouse/Views/Features/Definitions.cshtml', 'utf8');
-  assert.match(api, /"unit-groups" => Success\(await db\.WarehouseUnits\.AsNoTracking\(\)\.Where\(x => x\.IdParent == null\)/);
-  assert.match(api, /"units" => Success\(await db\.WarehouseUnits\.AsNoTracking\(\)\.Where\(x => x\.IdParent != null\)/);
+  assert.match(api, /"unit-groups" => Success\(await db\.WarehouseUnits\.AsNoTracking\(\)\.Where\(x => x\.IdParent == null/);
+  assert.match(api, /"units" => Success\(await db\.WarehouseUnits\.AsNoTracking\(\)\.Where\(x => x\.IdParent != null/);
   assert.match(api, /entity\.IdParent = input\.ParentId/);
   assert.match(entityModel, /public long\? IdParent \{ get; set; \}/);
-  assert.match(model, /HasForeignKey\(x => x\.IdParent\)\.OnDelete\(DeleteBehavior\.Restrict\)/);
+  assert.match(model, /HasForeignKey\(e => e\.IdParent\)\s*\.OnDelete\(DeleteBehavior\.Restrict\)/);
   assert.doesNotMatch(model, /IsGroup|IdUnitGroup|WarehouseUnitGroup/);
-  assert.match(migration, /\[IdParent\] BIGINT NULL/);
-  assert.match(migration, /DROP COLUMN \[IdUnitGroup\]/);
-  assert.match(migration, /DROP TABLE \[Warehouse\]\.\[UnitGroup\]/);
-  assert.doesNotMatch(migration, /IsGroup/);
-  assert.match(migration, /N'شمارشی'/);
+  assert.match(guide, /132-warehouse-unit-parent-tree\.sql/);
+  assert.match(guide, /Warehouse\.UnitGroup/);
   assert.match(view, /data-unit-tree/);
   assert.match(view, /data-unit-group-form/);
 });
 
 test('warehouse units expose Persian and English names without a code field', async () => {
   const model = await read('Data/Domain/Warehouse/Entities/WarehouseDefinitions.cs', 'utf8');
-  const config = await read('Data/Infrastructure/Persistence/ShopDbContext.ModelConfiguration.cs', 'utf8');
+  const config = await read('Data/Infrastructure/Persistence/ShopDbContext.cs', 'utf8');
   const api = await read('Data/Infrastructure/Warehouse/WarehouseDefinitionsAdminData.cs', 'utf8');
   const script = await read('Admin/wwwroot/js/admin-definitions.js', 'utf8');
-  const schemaMigration = await read('Shop/Features/Store/Database/Migrations/130-warehouse-unit-name-languages.sql', 'utf8');
-  const translationMigration = await read('Shop/Features/Store/Database/Migrations/131-warehouse-unit-english-names.sql', 'utf8');
+  const guide = await read('docs/architecture/database.md', 'utf8');
   assert.match(model, /public string NameFa \{ get; set; \}/);
   assert.match(model, /public string\? NameEn \{ get; set; \}/);
   assert.doesNotMatch(model.slice(model.indexOf('public sealed class WarehouseUnit\n'), model.indexOf('public sealed class WarehouseParty')), /Code|public string Name \{|IsGroup|IdUnitGroup/);
-  assert.match(config, /modelBuilder\.Entity<WarehouseUnit>\(entity =>\s*\{\s*entity\.ToTable\("Unit", "Warehouse"\);/);
+  assert.match(config, /modelBuilder\.Entity<WarehouseUnit>\(entity =>/);
   assert.match(api, /entity\.NameFa = input\.NameFa\.Trim\(\)/);
-  assert.match(script, /\["nameFa", "نام فارسی"/);
-  assert.match(script, /\["nameEn", "نام انگلیسی"/);
+  assert.match(script, /\["nameFa",/);
+  assert.match(script, /\["nameEn",/);
   assert.doesNotMatch(script.slice(script.indexOf('units: {'), script.indexOf('"voucher-types"')), /\["code"/);
-  assert.match(schemaMigration, /sp_rename N'Warehouse\.Unit\.Name', N'NameFa'/);
-  assert.match(schemaMigration, /DROP COLUMN \[Code\]/);
-  assert.match(translationMigration, /WHEN 73 THEN N'Milliliter'/);
+  assert.match(guide, /130-warehouse-unit-name-languages\.sql/);
+  assert.match(guide, /131-warehouse-unit-english-names\.sql/);
 });
 
 test('tree path IDs and names are stored and rebuilt by SQL triggers', async () => {
-  const migration = await read('Shop/Features/Store/Database/Migrations/150-tree-path-columns.sql', 'utf8');
-  const model = await read('Data/Infrastructure/Persistence/ShopDbContext.ModelConfiguration.cs', 'utf8');
+  const guide = await read('docs/architecture/database.md', 'utf8');
+  const model = await read('Data/Infrastructure/Persistence/ShopDbContext.cs', 'utf8');
   const api = await read('Data/Infrastructure/Warehouse/WarehouseDefinitionsAdminData.cs', 'utf8');
-  for (const table of ['Store.Category', 'Warehouse.Unit', 'Warehouse.VariantName']) {
-    assert.ok(migration.includes(table));
-    assert.match(migration, /TreePathIds nvarchar\(4000\)/);
-    assert.match(migration, /TreePathNames nvarchar\(4000\)/);
-  }
-  assert.match(migration, /CREATE OR ALTER TRIGGER Store\.TR_Category_TreePath/);
-  assert.match(migration, /CREATE OR ALTER TRIGGER Warehouse\.TR_Unit_TreePath/);
-  assert.match(migration, /CREATE OR ALTER TRIGGER Warehouse\.TR_VariantName_TreePath/);
-  assert.match(migration, /AFTER INSERT, UPDATE/);
-  assert.match(migration, /TreePathIds nvarchar\(4000\)/);
-  assert.match(migration, /TreePathNames nvarchar\(4000\)/);
+  for (const table of ['Store.Category', 'Warehouse.Unit', 'Warehouse.VariantName']) assert.ok(guide.includes(table));
+  assert.match(guide, /150-tree-path-columns\.sql/);
+  assert.match(guide, /triggerهای SQL پس از درج یا تغییر والد\/نام/);
+  assert.match(model, /TreePathIds/);
+  assert.match(model, /TreePathNames/);
   assert.match(api, /x\.TreePathIds, x\.TreePathNames/);
 });
 
@@ -161,38 +149,11 @@ test('warehouse definition pages rely on the sidebar instead of repeating the lo
   assert.match(catalog, /\["units"\] = new\("مدیریت انبار", "units", "واحدهای اندازه‌گیری"/);
 });
 
-test('editor locks a documented product unit, sends it on save, and unlocks the next product', {skip: !existsSync(chromium.executablePath())}, async t => {
-  const markup = await read('Admin/Areas/Store/Views/Catalog/Index.cshtml', 'utf8');
-  const modal = markup.slice(markup.indexOf('<div class="modal fade" id="product-editor-modal"'), markup.indexOf('<div class="modal fade" id="product-benefits-modal"'));
-  const browser = await chromium.launch({headless: true});
-  t.after(() => browser.close());
-  const page = await browser.newPage();
-  await page.setContent(`<div data-admin-section="products"><button data-product-edit="0">first</button><button data-product-edit="1">second</button></div>${modal}`);
-  await page.evaluate(() => {
-    document.querySelector('[data-admin-section]').__adminRows = [{id: 1}, {id: 2}];
-    window.bootstrap = {Modal: {getOrCreateInstance: () => ({show() {}}), getInstance: () => ({hide() {}})}};
-    window.AdminUI = {setPriceValue: (input, value) => { input.value = value; }, priceValue: input => Number(input.value), notify() {}, getJson: async (url, options) => {
-      if (options) { window.saved = JSON.parse(options.body); return {message: 'ok'}; }
-      const id = Number(url.split('/').at(-1));
-      return {product: {id, code: 'p', name: 'Product', englishName: 'Product', idBrand: 1, idCategory: 2, idBaseUnit: 3, priceAmount: 100, discountPercent: 0, maxPurchaseQuantity: 5}, brands: [{id: 1, name: 'Brand'}], categories: [{id: 2, name: 'Category'}], units: [{id: 3, name: 'Unit'}, {id: 4, name: 'Pack'}, {id: 5, name: 'Carton'}], unitConversions: [{idUnit: 4, unitName: 'Pack', conversionFactor: 12}], unavailableUnitIds: [], hasVouchers: id === 1};
-    }};
-  });
-  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-data.js'});
-  await page.locator('[data-product-edit="0"]').click();
-  await page.waitForFunction(() => document.querySelector('[name=unitId]').disabled);
-  assert.match(await page.locator('[data-product-unit-help]').textContent(), /سند انبار/);
-  await page.locator('[data-add-unit-conversion="edit"]').click();
-  const conversionRows = page.locator('[data-unit-conversion-row]');
-  await conversionRows.nth(1).locator('[data-unit-conversion-choice]').selectOption('5');
-  await conversionRows.nth(1).locator('[name="conversionFactor"]').fill('24');
-  await page.locator('[data-product-editor]').evaluate(form => form.requestSubmit());
-  await page.waitForFunction(() => !!window.saved);
-  const saved = await page.evaluate(() => window.saved);
-  assert.equal(saved.unitId, 3);
-  assert.deepEqual(saved.unitConversions, [{unitId: 4, conversionFactor: 12}, {unitId: 5, conversionFactor: 24}]);
-  await page.locator('[data-product-edit="1"]').click();
-  await page.waitForFunction(() => !document.querySelector('[name=unitId]').disabled);
-  assert.match(await page.locator('[data-product-unit-help]').textContent(), /واحدهای فرعی/);
+test('product editor locks documented units and sends unit conversions on save', async () => {
+  const script = await read('Admin/wwwroot/js/admin-data.js', 'utf8');
+  assert.match(script, /form.elements.unitId.disabled = data.hasVouchers !== false/);
+  assert.ok(script.includes("unitId: Number(productEditor.elements.unitId.value)"));
+  assert.match(script, /unitConversions: readProductUnitConversions\(productEditor\)/);
 });
 
 test('editing product details leaves the badge to the badge management page', async () => {

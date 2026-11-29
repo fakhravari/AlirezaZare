@@ -35,7 +35,6 @@
             "Admin/Areas/Store/Views/Catalog/Index.cshtml",
             "Admin/Areas/Warehouse/Views/Stock/Index.cshtml",
             "Admin/Areas/Warehouse/Views/Warehouses/Index.cshtml",
-            "Admin/Areas/Warehouse/Views/Features/Documents.cshtml",
             "Admin/Areas/Warehouse/Views/Features/Movements.cshtml",
             "Admin/Areas/Store/Controllers/CatalogController.cs",
             "Admin/Areas/Store/Views/Features/Reports.cshtml",
@@ -53,7 +52,6 @@
             "Admin/wwwroot/js/admin-users.js",
             "Admin/wwwroot/js/admin-geography.js",
             "Admin/wwwroot/js/admin-definitions.js",
-            "Admin/wwwroot/js/admin-documents.js",
             "Admin/wwwroot/js/admin-movements.js",
             "Admin/wwwroot/js/admin-feedback.js",
             "Admin/wwwroot/js/admin-home-testimonials.js",
@@ -175,8 +173,9 @@
           "data": [
             "Data/Domain/Account/Entities/AccountProfile.cs",
             "Data/Domain/Warehouse/Entities/StockBalance.cs",
-            "Data/Domain/Warehouse/Entities/WarehouseDocumentEntities.cs",
-            "Data/Infrastructure/Persistence/ShopDbContext.cs"
+            "Data/Infrastructure/Persistence/ShopDbContext.cs",
+            "Data/Domain/Warehouse/Entities/VoucherEntities.cs",
+            "Data/Domain/Warehouse/Entities/InventoryItem.cs"
           ]
         }
       }
@@ -247,7 +246,7 @@
           ],
           "server": [
             "Shop/Controllers/HomeController.cs",
-            "Shop/Services/CatalogRepository.cs"
+            "Shop/Services/DatabaseCatalogSource.cs"
           ],
           "data": [
             "Data/Infrastructure/Persistence/Repositories/StoreRuntimeDatasetRepository.cs",
@@ -274,8 +273,8 @@
             "Data/Infrastructure/Persistence/ShopDbContext.cs"
           ],
           "server": [
-            "Shop/Services/CatalogRepository.cs",
-            "Shop/Services/ICatalogSource.cs"
+            "Shop/Services/ICatalogSource.cs",
+            "Shop/Services/DatabaseCatalogSource.cs"
           ],
           "js": [
             "Shop/wwwroot/shop/js/store/catalog.js"
@@ -314,8 +313,8 @@
           ],
           "server": [
             "Shop/Controllers/ProductController.cs",
-            "Shop/Services/CatalogRepository.cs",
-            "Shop/Services/DatabaseSalesPlanSource.cs"
+            "Shop/Services/DatabaseSalesPlanSource.cs",
+            "Shop/Services/DatabaseCatalogSource.cs"
           ]
         },
         "brand-profile": {
@@ -330,7 +329,7 @@
           "server": [
             "Shop/Controllers/BrandsController.cs",
             "Shop/Models/BrandProfileModel.cs",
-            "Shop/Services/CatalogRepository.cs"
+            "Shop/Services/DatabaseCatalogSource.cs"
           ],
           "js": [
             "Shop/wwwroot/shop/js/pages/brand-product-count.js"
@@ -376,9 +375,8 @@
             "Shop/Controllers/ProductController.cs",
             "Shop/Controllers/SalesPlansController.cs",
             "Data/Application/Store/Models/SalesPlanData.cs",
-            "Shop/Services/CatalogRepository.cs",
-            "Shop/Services/ISalesPlanSource.cs",
-            "Shop/Services/DatabaseSalesPlanSource.cs"
+            "Shop/Services/DatabaseSalesPlanSource.cs",
+            "Shop/Services/DatabaseCatalogSource.cs"
           ],
           "js": [
             "Shop/wwwroot/shop/js/store/catalog.js",
@@ -424,8 +422,12 @@
           ]
         },
         "order-price-components": {
-          "js": ["Shop/wwwroot/shop/js/store/order-price-components.js"],
-          "css": ["Shop/wwwroot/shop/css/store/order-price-components.css"]
+          "js": [
+            "Shop/wwwroot/shop/js/store/order-price-components.js"
+          ],
+          "css": [
+            "Shop/wwwroot/shop/css/store/order-price-components.css"
+          ]
         },
         "cart": {
           "markup": [
@@ -485,10 +487,13 @@
           ],
           "server": [
             "Shop/Controllers/ProfileController.cs",
-            "Shop/Controllers/AccountController.cs",
             "Shop/Models/AccountData.cs",
-            "Shop/Services/IAccountDataSource.cs",
-            "Shop/Services/IAccountDataSource.cs"
+            "Shop/Controllers/Account/AccountStateController.cs",
+            "Shop/Controllers/Account/AccountProfileController.cs",
+            "Data/Application/Account/Contracts/IAccountStateQueryService.cs",
+            "Data/Application/Account/Contracts/IAccountDataCommands.cs",
+            "Data/Infrastructure/Account/AccountStateQueryService.cs",
+            "Data/Infrastructure/Account/AccountDataCommands.cs"
           ]
         },
         "account-panel": {

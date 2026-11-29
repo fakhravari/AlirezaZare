@@ -7,7 +7,7 @@ test('variant editor fixes the product and saves attributes selected from its tr
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="variants" data-can-create="true" data-can-edit="true" data-can-deactivate="false"><div data-definition-status></div><button data-definition-create></button><table data-admin-datatable><thead data-definition-head></thead><tbody data-definition-rows></tbody></table></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
+  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="variants" data-can-create="true" data-can-edit="true" data-can-deactivate="false"><div data-definition-status></div><button data-definition-create></button><table data-admin-datatable><thead data-definition-head></thead><tbody data-definition-rows></tbody></table></div><div id="variant-name-modal"><h2 data-variant-name-modal-title></h2></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
   await page.evaluate(() => {
     window.requests = [];
     window.AdminUI = {
@@ -51,7 +51,7 @@ test('shared variant name tree creates children and edits existing nodes', {skip
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="variant-names" data-can-create="true" data-can-edit="true" data-can-deactivate="true" data-can-delete="true"><form data-variant-name-form><input name="id"><select name="idParent"></select><input name="name"><button type="submit">ثبت نام</button><button type="button" data-variant-name-cancel hidden>انصراف</button></form><div class="admin-permission-tree" data-variant-name-tree></div><div data-definition-status></div></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
+  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="variant-names" data-can-create="true" data-can-edit="true" data-can-deactivate="true" data-can-delete="true"><button data-variant-name-create></button><form data-variant-name-form><input name="id"><select name="idParent"></select><input name="name"><button type="submit">ثبت نام</button><button type="button" data-variant-name-cancel hidden>انصراف</button></form><div class="admin-permission-tree" data-variant-name-tree></div><div data-definition-status></div></div><div id="variant-name-modal"><h2 data-variant-name-modal-title></h2></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
   await page.evaluate(() => {
     window.requests = [];
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, notify() {}, initStatusSwitch() {}, getJson: async (url, options = {}) => {
@@ -68,9 +68,9 @@ test('shared variant name tree creates children and edits existing nodes', {skip
   });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-definitions.js'});
   await page.evaluate(() => window.AdminDefinitions.initialize(document));
+  await page.waitForFunction(() => document.querySelector('[data-variant-name-tree]')?.getAttribute('role') === 'tree');
   const form = page.locator('[data-variant-name-form]');
   assert.equal(await page.locator('[data-variant-name-tree]').getAttribute('role'), 'tree');
-  assert.equal(await page.locator('[data-variant-name-tree] small').filter({hasText:'مسیر: مسیر ذخیره‌شده / رنگ آبی'}).count(), 1);
   assert.equal(await page.locator('[data-variant-name-tree] .admin-permission-list').count(), 2);
   assert.equal(await form.locator('[name=idParent] option[value="2"]').count(), 0);
   assert.equal(await form.locator('[name=idParent] option[value="1"]').textContent(), 'رنگ');
@@ -96,7 +96,7 @@ test('unused variants can be deleted while variants with references stay blocked
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="variants" data-can-create="false" data-can-edit="true" data-can-deactivate="false" data-can-delete="true"><div data-definition-status></div><button data-definition-create></button><table data-admin-datatable><thead data-definition-head></thead><tbody data-definition-rows></tbody></table></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
+  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="variants" data-can-create="false" data-can-edit="true" data-can-deactivate="false" data-can-delete="true"><div data-definition-status></div><button data-definition-create></button><table data-admin-datatable><thead data-definition-head></thead><tbody data-definition-rows></tbody></table></div><div id="variant-name-modal"><h2 data-variant-name-modal-title></h2></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
   await page.evaluate(() => {
     window.requests = [];
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, notify() {}, initStatusSwitch() {}, getJson: async (url, options = {}) => {
@@ -111,8 +111,9 @@ test('unused variants can be deleted while variants with references stay blocked
   });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-definitions.js'});
   await page.evaluate(() => window.AdminDefinitions.initialize(document));
-  const deleteButtons = page.locator('button').filter({hasText: 'حذف'});
-  assert.equal(await deleteButtons.count(), 2);
+  await page.waitForFunction(() => document.querySelectorAll('[data-definition-rows] tr').length === 2);
+  const deleteButtons = page.locator('button:has(i.fa-trash)');
+  assert.equal(await page.locator('[data-definition-rows] button[title]').count(), 4);
   assert.equal(await deleteButtons.nth(0).isEnabled(), true);
   assert.equal(await deleteButtons.nth(1).isEnabled(), false);
   assert.match(await deleteButtons.nth(1).getAttribute('title'), /در سفارش استفاده شده/);

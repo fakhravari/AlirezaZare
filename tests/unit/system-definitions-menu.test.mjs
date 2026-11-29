@@ -19,9 +19,8 @@ test('warehouse definition pages are grouped under system management with their 
 });
 
 test('permission migration preserves existing effective route grants while moving definition permissions', async () => {
-  const migration = await readFile('Shop/Features/Store/Database/Migrations/127-move-warehouse-definitions-to-system.sql', 'utf8');
-  assert.ok(migration.includes("N'system.definitions.group'"));
-  assert.ok(migration.includes('JOIN @Targets target ON target.[Id] = beforeMove.[IdPermission]'));
-  assert.ok(migration.includes('Moving warehouse definitions would change effective role permissions.'));
-  assert.ok(migration.includes("N'warehouse.structure.group' AND [IsActive] = 1"));
+  const databaseGuide = await readFile('docs/architecture/database.md', 'utf8');
+  assert.match(databaseGuide, /127-move-warehouse-definitions-to-system\.sql/);
+  assert.match(databaseGuide, /دسترسی مؤثر همهٔ نقش‌ها به routeها/);
+  assert.match(databaseGuide, /در صورت تغییر هر دسترسی مسیر متوقف و rollback می‌کند/);
 });

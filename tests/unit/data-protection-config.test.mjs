@@ -7,7 +7,7 @@ test('Shop and Admin keep separate data protection keys under App_Data', async (
     const program = await readFile(`${app}/Program.cs`, 'utf8');
     const project = await readFile(`${app}/${app}.csproj`, 'utf8');
     const profile = await readFile(`${app}/Properties/PublishProfiles/FolderProfile.pubxml`, 'utf8');
-    assert.ok(program.includes('AddPersistentDataProtection(builder.Configuration, builder.Environment.ContentRootPath, builder.Environment.EnvironmentName)'));
+    assert.match(program.replace(/\s+/g, ' '), /AddPersistentDataProtection\(builder\.Configuration, builder\.Environment\.ContentRootPath, builder\.Environment\.EnvironmentName\)/);
     assert.match(project, /<Content Remove="keys\/\*\*\/\*"\s*\/>/);
     assert.match(project, /<None Remove="keys\/\*\*\/\*"\s*\/>/);
     assert.match(project, /<Content Remove="App_Data\/keys\/\*\*\/\*"\s*\/>/);

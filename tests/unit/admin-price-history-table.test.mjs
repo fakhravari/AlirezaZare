@@ -24,6 +24,10 @@ test('price history uses the shared table without DataTables paging after refres
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/js/vendor.min.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/js/dataTables.bootstrap5.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/jszip/dist/jszip.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/dataTables.buttons.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/buttons.html5.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons-bs5/js/buttons.bootstrap5.min.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-variant-prices.js'});
   await page.evaluate(() => window.AdminVariantPrices.initialize(document));

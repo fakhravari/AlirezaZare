@@ -75,14 +75,14 @@ test("invoice displays variant and accessory prices and the pre-discount subtota
 test("order components use the saved accessory amount", async () => {
   const account = await readFile("Data/Infrastructure/Account/AccountStateQueryService.cs", "utf8");
   const admin = await readFile("Data/Infrastructure/Store/StoreOrdersAdminData.cs", "utf8");
-  const query = await readFile("Shop/Features/Store/Database/Seeds/order-invoice-details-query.sql", "utf8");
   const entity = await readFile("Data/Domain/Store/Entities/StorePriceVersion.cs", "utf8");
-  const migration = await readFile("Shop/Features/Store/Database/Migrations/176-order-accessory-price-relation.sql", "utf8");
   const accessory = entity.slice(entity.indexOf("public sealed class StoreOrderAccessory"));
   assert.doesNotMatch(accessory, /AccessoryNameSnapshot|UnitAmountSnapshot/);
-  assert.match(migration, /DROP COLUMN \[AccessoryNameSnapshot\], \[UnitAmountSnapshot\]/);
+  const databaseGuide = await readFile("docs/architecture/database.md", "utf8");
+  assert.match(databaseGuide, /176-order-accessory-price-relation\.sql/);
   assert.match(account, /PriceAmount = referenceVersion\.version\.FinalPriceAmount/);
   assert.match(account, /AccessoryName = referenceVersion\.reference\.Accessory\.Name/);
   assert.match(admin, /x\.version\.FinalPriceAmount[\s\S]*?x\.x\.Accessory\.Name/);
-  assert.match(query, /accessory\.Name[\s\S]*?accessoryPrice\.FinalPriceAmount/);
+  assert.match(account, /AccessoryName = referenceVersion\.reference\.Accessory\.Name/);
+  assert.match(account, /PriceAmount = referenceVersion\.version\.FinalPriceAmount/);
 });

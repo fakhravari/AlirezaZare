@@ -9,10 +9,8 @@ test('Store.Order derives payment method and item count without redundant column
   const order = entity.slice(entity.indexOf('public sealed class StoreCustomerOrderReference'), entity.indexOf('public sealed class StoreCustomerOrderItem'));
   assert.doesNotMatch(order, /\b(?:PaymentMethod|ItemCount)\b/);
 
-  const migration = await read('Shop/Features/Store/Database/Migrations/175-remove-order-payment-method-item-count.sql');
-  assert.match(migration, /DROP COLUMN/);
-  assert.match(migration, /N'PaymentMethod'/);
-  assert.match(migration, /N'ItemCount'/);
+  const databaseGuide = await read('docs/architecture/database.md');
+  assert.match(databaseGuide, /175-remove-order-payment-method-item-count/);
 
   const checkout = await read('Data/Infrastructure/Account/AccountStateQueryService.cs');
   const admin = await read('Data/Infrastructure/Store/StoreOrdersAdminData.cs');

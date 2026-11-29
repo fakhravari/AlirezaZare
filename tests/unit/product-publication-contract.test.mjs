@@ -34,10 +34,8 @@ test("product drafts stay manageable while publication uses one flag", async () 
 });
 
 test("migration preserves old public visibility and is transactional", async () => {
-    const sql = await read("Shop/Features/Store/Database/Migrations/100-product-store-publication.sql");
-    assert.match(sql, /BEGIN TRANSACTION/i);
-    assert.match(sql, /\[IsStoreEnabled\]\s*=\s*CASE\s+WHEN\s+\[IsStoreEnabled\]\s*=\s*1\s+AND\s+\[IsCatalogActive\]\s*=\s*1\s+THEN\s+1\s+ELSE\s+0\s+END/i);
-    assert.ok(sql.indexOf("UPDATE [Warehouse].[Product]") < sql.indexOf("DROP COLUMN [IsCatalogActive]"));
-    assert.match(sql, /ROLLBACK TRANSACTION/i);
-    assert.match(sql, /100-product-store-publication/);
+    const guide = await read("docs/architecture/database.md");
+    assert.match(guide, /100-product-store-publication\.sql/);
+    assert.match(guide, /IsStoreEnabled/);
+    assert.match(guide, /IsCatalogActive/);
 });

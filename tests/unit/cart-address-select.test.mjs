@@ -52,8 +52,8 @@ test('selecting an address enables checkout and sends the selected address', {sk
     window.confirmFormSubmission = async options => { window.confirmOptions = options; return window.confirmCheckout; };
     window.HNUI = {
       ready: callback => callback(), mount: (_name, _root, callback) => callback(),
-      storage: {get: key => key === 'hn-delivery-addresses' ? JSON.stringify(addresses) : '', hydrate() {}},
-      cart: {read: () => [{id: '1', quantity: 1, price: 100}]},
+      storage: {get: key => key === 'hn-delivery-addresses' ? JSON.stringify(addresses) : '', hydrate() {}, remove() {}},
+      cart: {read: () => [{id: '1', quantity: 1, price: 100}], syncAccount: async () => ({ok: true, json: async () => ({})}), write() {}},
       auth: {isLoggedIn: () => true}, setMessage(node, message) { if (node) node.textContent = message; }, setMessageType() {},
       api: {request: async (url, options) => {
         if (url === 'account/state') return {ok: true, json: async () => ({addresses})};

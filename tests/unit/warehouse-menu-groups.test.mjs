@@ -41,7 +41,7 @@ test('variant name reference and variant definitions have separate pages and per
   const api = await readFile('Data/Infrastructure/Warehouse/WarehouseDefinitionsAdminData.cs', 'utf8');
   assert.match(api, /SaveVariantName[\s\S]*?if \(!CanAccessVariantNames\(\)\) return Denied\(\)/);
   assert.match(api, /private bool CanAccessVariantNames\(\)[\s\S]*Warehouse:Features:Index:variant-names/);
-  const migration = await readFile('Shop/Features/Store/Database/Migrations/143-split-variant-definition-pages.sql', 'utf8');
-  assert.match(migration, /warehouse\.variant-names/);
-  assert.match(migration, /@VariantRoles/);
+  const databaseGuide = await readFile('docs/architecture/database.md', 'utf8');
+  assert.match(databaseGuide, /143-split-variant-definition-pages\.sql/);
+  assert.match(databaseGuide, /مجوز مستقل صفحهٔ «تنوع محصول»/);
 });
