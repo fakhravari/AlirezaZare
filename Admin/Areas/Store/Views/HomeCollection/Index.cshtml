@@ -91,7 +91,7 @@
                 <table class="table table-striped align-middle" data-admin-datatable>
                     <thead>
                     <tr>
-                        <th>کالا</th><th>کد</th><th>تنظیمات</th>
+                        <th>کالا</th><th>دسته</th><th>کد</th><th>ترتیب</th><th>عملیات</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -104,12 +104,15 @@
                                 {
                                     <span class="text-danger">(غیرفعال در فروشگاه)</span>
                                 }
-                            </td><td>@product.Code</td>
+                            </td><td>@product.Category</td><td>@product.Code</td>
                             <td>
-                                <form asp-action="Product" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                                <input type="hidden" form="home-collection-product-order" name="itemIds" value="@product.Id"/>
+                                <input id="product-order-@product.Id" type="number" form="home-collection-product-order" name="sortOrders" min="0" value="@product.SortOrder" class="form-control w-auto" required/>
+                            </td>
+                            <td>
+                                <form asp-action="Product" method="post" class="d-inline-flex">
                                     <input type="hidden" name="id" value="@product.Id"/>
-                                    <label for="product-order-@product.Id">ترتیب</label><input id="product-order-@product.Id" type="number" name="sortOrder" min="0" value="@product.SortOrder" class="form-control w-auto" required/>
-                                    <button type="submit" name="operation" value="save" class="btn btn-primary btn-sm">ذخیره</button>
+                                    <input type="hidden" name="sortOrder" value="@product.SortOrder"/>
                                     <button type="submit" name="operation" value="remove" class="btn btn-danger btn-sm">حذف از منتخب</button>
                                 </form>
                             </td>
@@ -118,12 +121,15 @@
                     @if (Model.Products.Count == 0)
                     {
                         <tr>
-                            <td colspan="3">کالایی انتخاب نشده است.</td>
+                            <td colspan="5">کالایی انتخاب نشده است.</td>
                         </tr>
                     }
                     </tbody>
                 </table>
             </div>
+            <form id="home-collection-product-order" asp-action="ProductOrder" method="post" class="mt-3">
+                <button type="submit" class="btn btn-primary" disabled="@(Model.Products.Count == 0)">ذخیرهٔ گروهی ترتیب کالاها</button>
+            </form>
         </div>
     </section>
 </div>

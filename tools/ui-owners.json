@@ -96,6 +96,10 @@
             "Admin/Areas/Store/Controllers/Api/StoreCatalogFeaturesApiController.cs",
             "Admin/Areas/Warehouse/Controllers/Api/WarehouseDefinitionsApiController.cs",
             "Admin/Areas/Admin/Controllers/SystemProblemsController.cs"
+          ],
+          "data": [
+            "Data/Application/Store/Contracts/IStoreHomeCollectionAdminData.cs",
+            "Data/Infrastructure/Store/StoreHomeCollectionAdminData.cs"
           ]
         },
         "admin-dashboards": {

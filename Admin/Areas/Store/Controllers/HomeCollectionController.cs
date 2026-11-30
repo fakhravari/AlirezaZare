@@ -18,7 +18,7 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         return View(new HomeCollectionModel(
             result.Products.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionProductData x)
             {
-                return new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Code, x.SortOrder, x.IsStoreEnabled);
+                return new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Category, x.Code, x.SortOrder, x.IsStoreEnabled);
             }).ToList(),
             result.Tabs.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionTabData x)
             {
@@ -63,6 +63,16 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProductOrder(decimal[]? itemIds, int[]? sortOrders, CancellationToken cancellationToken)
+    {
+        if (itemIds is null || sortOrders is null) return BadRequest();
+        var result = await data.UpdateProductsOrderAsync(itemIds, sortOrders, cancellationToken);
+        if (result != HomeCollectionMutationResult.Saved) return BadRequest();
+        TempData["HomeCollectionMessage"] = "ترتیب همهٔ کالاهای منتخب ذخیره شد.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddCategories(long[]? categoryIds, CancellationToken cancellationToken)
     {
         if (categoryIds is null || categoryIds.Length is < 1 or > 50) return BadRequest();
@@ -88,6 +98,7 @@ public sealed record HomeCollectionProduct(
     decimal Id,
     decimal ProductId,
     string Name,
+    string Category,
     string Code,
     int SortOrder,
     bool IsStoreEnabled);

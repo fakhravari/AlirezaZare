@@ -17,9 +17,12 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             : await db.StoreProductCollectionItems.AsNoTracking()
                 .Join(db.Products.AsNoTracking(), item => item.IdProduct, product => product.Id,
                     (item, product) => new { item, product })
+                .GroupJoin(db.StoreCategories.AsNoTracking(), row => row.product.IdCategory, category => (long?)category.Id,
+                    (row, categories) => new { row.item, row.product, categories })
+                .SelectMany(row => row.categories.DefaultIfEmpty(), (row, category) => new { row.item, row.product, category })
                 .Where(row => row.item.IdCollection == collection.Id)
                 .OrderBy(row => row.item.SortOrder).ThenBy(row => row.item.Id)
-                .Select(row => new HomeCollectionProductData(row.item.Id, row.product.Id, row.product.NameFa,
+                .Select(row => new HomeCollectionProductData(row.item.Id, row.product.Id, row.product.NameFa, row.category == null ? "بدون دسته" : row.category.TreePathNames,
                     row.product.ProductKey, row.item.SortOrder, row.product.IsStoreEnabled))
                 .ToListAsync(cancellationToken);
         var categoryTree = await ReadCategoryTreeAsync(cancellationToken);
@@ -177,6 +180,24 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
         if (operation == "remove") db.StoreProductCollectionItems.Remove(item);
         else if (operation == "save" && sortOrder >= 0) item.SortOrder = sortOrder;
         else return HomeCollectionMutationResult.InvalidOperation;
+        await db.SaveChangesAsync(cancellationToken);
+        return HomeCollectionMutationResult.Saved;
+    }
+
+    public async Task<HomeCollectionMutationResult> UpdateProductsOrderAsync(IReadOnlyList<decimal> itemIds,
+        IReadOnlyList<int> sortOrders, CancellationToken cancellationToken)
+    {
+        if (itemIds.Count == 0 || itemIds.Count > 500 || itemIds.Count != sortOrders.Count || sortOrders.Any(order => order < 0))
+            return HomeCollectionMutationResult.InvalidOperation;
+        decimal[] ids = itemIds.Distinct().ToArray();
+        if (ids.Length != itemIds.Count) return HomeCollectionMutationResult.InvalidOperation;
+        var items = await db.StoreProductCollectionItems.Join(db.StoreProductCollections,
+                entry => entry.IdCollection, collection => collection.Id, (entry, collection) => new { entry, collection })
+            .Where(row => ids.Contains(row.entry.Id) && row.collection.CollectionKey == "selected")
+            .Select(row => row.entry).ToListAsync(cancellationToken);
+        if (items.Count != ids.Length) return HomeCollectionMutationResult.NotFound;
+        var ordersById = ids.Select((id, index) => new { id, order = sortOrders[index] }).ToDictionary(x => x.id, x => x.order);
+        foreach (var item in items) item.SortOrder = ordersById[item.Id];
         await db.SaveChangesAsync(cancellationToken);
         return HomeCollectionMutationResult.Saved;
     }
