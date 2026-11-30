@@ -13,6 +13,28 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     [HttpGet("references")]
     public async Task<IActionResult> References(CancellationToken ct) => Ok(await data.ReadReferencesAsync(ct));
 
+    [HttpPost("references/{kind}"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddReference(string kind, [FromBody] ReferenceInput input, CancellationToken ct)
+    {
+        if (!ValidReferenceKind(kind) || string.IsNullOrWhiteSpace(input.Value) || input.Value.Trim().Length > ReferenceLimit(kind))
+            return BadRequest(new { title = "نوع مرجع یا مقدار واردشده معتبر نیست." });
+        if (!await data.AddReferenceAsync(kind, input.Value.Trim(), ct)) return Conflict(new { title = "این مقدار در مرجع وجود دارد." });
+        return Ok(new { message = "مقدار مرجع افزوده شد." });
+    }
+
+    [HttpDelete("references/{kind}/{value}"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteReference(string kind, string value, CancellationToken ct)
+    {
+        var result = await data.DeleteReferenceAsync(kind, value, ct);
+        return result switch
+        {
+            MagazineReferenceDeleteResult.Deleted => Ok(new { message = "مقدار مرجع حذف شد." }),
+            MagazineReferenceDeleteResult.NotFound => NotFound(),
+            MagazineReferenceDeleteResult.InUse => Conflict(new { title = "این مقدار به مقاله متصل است و قابل حذف نیست." }),
+            _ => BadRequest(new { title = "نوع مرجع معتبر نیست." })
+        };
+    }
+
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct)
     {
@@ -81,6 +103,8 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
         var result = await data.SaveArticleAsync(id, update, ct);
         if (result.Kind == MagazineArticleSaveResultKind.DuplicateKey)
             return Conflict(new { title = "این نشانی مقاله قبلاً استفاده شده است." });
+        if (result.Kind == MagazineArticleSaveResultKind.InvalidReference)
+            return BadRequest(new { title = "دسته، شاخه، موضوع و حوزه را از مراجع تعریف‌شده انتخاب کنید." });
         if (result.Kind == MagazineArticleSaveResultKind.NotFound) return NotFound();
         return Ok(new { message = "مقاله ذخیره شد.", id = result.Id });
     }
@@ -100,7 +124,12 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
+    private static bool ValidReferenceKind(string kind) => kind is "category" or "branch" or "topic" or "area";
+
+    private static int ReferenceLimit(string kind) => kind switch { "category" => 300, "branch" => 160, _ => 240 };
+
     public sealed record SectionInput(string Heading, string Body);
+    public sealed record ReferenceInput(string? Value);
 
     public sealed record ArticleInput(
         string? ArticleKey,

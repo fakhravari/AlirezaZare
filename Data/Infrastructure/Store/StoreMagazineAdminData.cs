@@ -7,6 +7,67 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreMagazineAdminData(ShopDbContext db) : IStoreMagazineAdminData
 {
+    public async Task<bool> HasReferenceAsync(string kind, string value, CancellationToken cancellationToken)
+    {
+        return kind switch
+        {
+            "category" => await db.MagazineArticleCategories.AnyAsync(item => item.CategoryKey == value, cancellationToken),
+            "branch" => await db.MagazineArticleBranches.AnyAsync(item => item.BranchKey == value, cancellationToken),
+            "topic" => await db.MagazineArticleTopics.AnyAsync(item => item.TopicKey == value, cancellationToken),
+            "area" => await db.MagazineArticleAreas.AnyAsync(item => item.AreaKey == value, cancellationToken),
+            _ => false
+        };
+    }
+
+    public async Task<bool> AddReferenceAsync(string kind, string value, CancellationToken cancellationToken)
+    {
+        if (await HasReferenceAsync(kind, value, cancellationToken)) return false;
+        switch (kind)
+        {
+            case "category": db.MagazineArticleCategories.Add(new MagazineArticleCategory { CategoryKey = value }); break;
+            case "branch": db.MagazineArticleBranches.Add(new MagazineArticleBranch { BranchKey = value }); break;
+            case "topic": db.MagazineArticleTopics.Add(new MagazineArticleTopic { TopicKey = value }); break;
+            case "area": db.MagazineArticleAreas.Add(new MagazineArticleArea { AreaKey = value }); break;
+            default: return false;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<MagazineReferenceDeleteResult> DeleteReferenceAsync(string kind, string value, CancellationToken cancellationToken)
+    {
+        switch (kind)
+        {
+            case "category":
+                var category = await db.MagazineArticleCategories.SingleOrDefaultAsync(item => item.CategoryKey == value, cancellationToken);
+                if (category is null) return MagazineReferenceDeleteResult.NotFound;
+                if (await db.MagazineArticles.AnyAsync(item => item.IdCategory == category.Id, cancellationToken)) return MagazineReferenceDeleteResult.InUse;
+                db.MagazineArticleCategories.Remove(category);
+                break;
+            case "branch":
+                var branch = await db.MagazineArticleBranches.SingleOrDefaultAsync(item => item.BranchKey == value, cancellationToken);
+                if (branch is null) return MagazineReferenceDeleteResult.NotFound;
+                if (await db.MagazineArticles.AnyAsync(item => item.IdBranch == branch.Id, cancellationToken)) return MagazineReferenceDeleteResult.InUse;
+                db.MagazineArticleBranches.Remove(branch);
+                break;
+            case "topic":
+                var topic = await db.MagazineArticleTopics.SingleOrDefaultAsync(item => item.TopicKey == value, cancellationToken);
+                if (topic is null) return MagazineReferenceDeleteResult.NotFound;
+                if (await db.MagazineArticles.AnyAsync(item => item.IdTopic == topic.Id, cancellationToken)) return MagazineReferenceDeleteResult.InUse;
+                db.MagazineArticleTopics.Remove(topic);
+                break;
+            case "area":
+                var area = await db.MagazineArticleAreas.SingleOrDefaultAsync(item => item.AreaKey == value, cancellationToken);
+                if (area is null) return MagazineReferenceDeleteResult.NotFound;
+                if (await db.MagazineArticles.AnyAsync(item => item.IdArea == area.Id, cancellationToken)) return MagazineReferenceDeleteResult.InUse;
+                db.MagazineArticleAreas.Remove(area);
+                break;
+            default: return MagazineReferenceDeleteResult.InvalidKind;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        return MagazineReferenceDeleteResult.Deleted;
+    }
+
     public async Task<MagazineArticleReferenceData> ReadReferencesAsync(CancellationToken cancellationToken)
     {
         return new(
@@ -42,19 +103,11 @@ public sealed class StoreMagazineAdminData(ShopDbContext db) : IStoreMagazineAdm
         if (await db.MagazineArticles.AnyAsync(article => article.ArticleKey == update.ArticleKey &&
                 article.Id != (id ?? 0), cancellationToken))
             return new(MagazineArticleSaveResultKind.DuplicateKey);
-        var category = await db.MagazineArticleCategories.SingleOrDefaultAsync(item =>
-            item.CategoryKey == update.Category, cancellationToken) ?? new MagazineArticleCategory
-            { CategoryKey = update.Category };
-        var branch = await db.MagazineArticleBranches.SingleOrDefaultAsync(item => item.BranchKey == update.Branch,
-            cancellationToken) ?? new MagazineArticleBranch { BranchKey = update.Branch };
-        var topic = await db.MagazineArticleTopics.SingleOrDefaultAsync(item => item.TopicKey == update.Topic,
-            cancellationToken) ?? new MagazineArticleTopic { TopicKey = update.Topic };
-        var area = await db.MagazineArticleAreas.SingleOrDefaultAsync(item => item.AreaKey == update.Area,
-            cancellationToken) ?? new MagazineArticleArea { AreaKey = update.Area };
-        if (category.Id == 0) db.MagazineArticleCategories.Add(category);
-        if (branch.Id == 0) db.MagazineArticleBranches.Add(branch);
-        if (topic.Id == 0) db.MagazineArticleTopics.Add(topic);
-        if (area.Id == 0) db.MagazineArticleAreas.Add(area);
+        var category = await db.MagazineArticleCategories.SingleOrDefaultAsync(item => item.CategoryKey == update.Category, cancellationToken);
+        var branch = await db.MagazineArticleBranches.SingleOrDefaultAsync(item => item.BranchKey == update.Branch, cancellationToken);
+        var topic = await db.MagazineArticleTopics.SingleOrDefaultAsync(item => item.TopicKey == update.Topic, cancellationToken);
+        var area = await db.MagazineArticleAreas.SingleOrDefaultAsync(item => item.AreaKey == update.Area, cancellationToken);
+        if (category is null || branch is null || topic is null || area is null) return new(MagazineArticleSaveResultKind.InvalidReference);
         var article = id is null
             ? new MagazineArticle { CreatedAtUtc = DateTime.UtcNow }
             : await db.MagazineArticles.Include(item => item.Sections)
