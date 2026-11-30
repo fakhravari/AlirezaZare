@@ -40,7 +40,7 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
     public async Task<IActionResult> Candidates(string? q, int page = 1, CancellationToken cancellationToken = default)
     {
         string search = (q ?? "").Trim();
-        if (search.Length > 100 || page is < 1 or > 10000) return BadRequest();
+        if (search.Length > 100 || page is < 1 or > 10000) return BadRequest(new { items = Array.Empty<object>(), more = false, success = false, message = "جست‌وجو یا شمارهٔ صفحه معتبر نیست." });
         var result = await data.ReadCandidatesAsync(search, page, cancellationToken);
         return Json(new
         {

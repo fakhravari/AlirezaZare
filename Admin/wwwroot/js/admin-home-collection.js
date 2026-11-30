@@ -64,7 +64,7 @@
             }
             if (response.redirected && /\/login(?:\/|$)/i.test(new URL(response.url).pathname)) throw new Error("نشست شما منقضی شده است؛ دوباره وارد شوید.");
             if (!response.ok) throw new Error(result?.message || `ذخیرهٔ تغییر انجام نشد (کد ${response.status}).`);
-            if (result && result.success === false) throw new Error(result.message || "ذخیرهٔ تغییر انجام نشد.");
+            if (result && result.success !== true) throw new Error(result.message || "پاسخ سرور برای ذخیره معتبر نیست؛ وضعیت تغییر مشخص نیست.");
             await refresh(root, result?.message || "تغییر ذخیره شد.");
         } catch (error) {
             showMessage(root.isConnected ? root : document.querySelector("[data-home-collection]"), error.message || "ارتباط با سرور برقرار نشد.", true);
