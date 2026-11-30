@@ -1766,6 +1766,10 @@
             text.textContent = value; remove.type = "button"; remove.className = "btn btn-sm btn-danger"; remove.dataset.magReferenceDelete = value; remove.dataset.magReferenceDeleteKind = kind; remove.textContent = "حذف"; ui.withIcon(remove, "fa-trash-can"); actions.append(remove); row.append(text, actions); rows.append(row);
         }
         page.querySelector("[data-mag-reference-form] label").textContent = `مقدار تازه برای ${label}`;
+        const articleSelect = page.querySelector("[name=articleId]"), selectedArticleId = articleSelect.value;
+        articleSelect.replaceChildren(new Option("انتخاب مقاله", ""), ...(page.__magArticles || []).map(article => new Option(`${article.title} · ${article.articleKey}`, article.id)));
+        if ([...articleSelect.options].some(option => option.value === selectedArticleId)) articleSelect.value = selectedArticleId;
+        page.querySelector("[data-mag-reference-submit]").disabled = !(page.__magArticles || []).length;
         for (const button of page.querySelectorAll("[data-mag-reference-kind]")) { const active = button.dataset.magReferenceKind === kind; button.classList.toggle("btn-primary", active); button.classList.toggle("btn-default", !active); button.setAttribute("aria-pressed", String(active)); }
         const fields = { category: "categories", branch: "branches", topic: "topics", area: "areas" };
         for (const [field, referenceKey] of Object.entries(fields)) {
@@ -1778,8 +1782,8 @@
         const page = document.querySelector("[data-magazine-admin]"); if (!page) return;
         const statusNode = page.querySelector("[data-mag-status]"), body = page.querySelector("[data-mag-rows]");
         try {
-            page.__magReferences = await ui.getJson(`${page.dataset.api}/references`); renderMagazineReferences(page);
-            const rows = await ui.getJson(page.dataset.api); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
+            page.__magReferences = await ui.getJson(`${page.dataset.api}/references`);
+            const rows = await ui.getJson(page.dataset.api); page.__magArticles = rows; renderMagazineReferences(page); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
             rows.forEach(item => {
                 const tr = document.createElement("tr");
                 for (const text of [item.title, item.articleKey, ui.formatNumber(item.count), item.isPublished ? "منتشرشده" : "پیش‌نویس"]) { const td = document.createElement("td"); td.textContent = text; tr.append(td); }
@@ -2091,9 +2095,9 @@
     document.addEventListener("submit", event => {
         const referenceForm = event.target.closest("[data-mag-reference-form]");
         if (referenceForm) {
-            event.preventDefault(); const page = referenceForm.closest("[data-magazine-admin]"), kind = page.__magReferenceKind || "categories", [apiKind] = magazineReferenceKinds[kind], token = referenceForm.querySelector('[name="__RequestVerificationToken"]')?.value || "", value = referenceForm.elements.value.value.trim();
-            if (!value) return;
-            void ui.getJson(`${page.dataset.api}/references/${apiKind}`, { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ value }) })
+            event.preventDefault(); const page = referenceForm.closest("[data-magazine-admin]"), kind = page.__magReferenceKind || "categories", [apiKind] = magazineReferenceKinds[kind], token = referenceForm.querySelector('[name="__RequestVerificationToken"]')?.value || "", value = referenceForm.elements.value.value.trim(), articleId = Number(referenceForm.elements.articleId.value);
+            if (!value || !articleId) return;
+            void ui.getJson(`${page.dataset.api}/references/${apiKind}`, { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ value, articleId }) })
                 .then(result => { ui.notify(result.message, "success"); referenceForm.reset(); return loadMagazine(); })
                 .catch(error => ui.notify(error.message || "ثبت مقدار مرجع ناموفق بود.", "danger"));
             return;

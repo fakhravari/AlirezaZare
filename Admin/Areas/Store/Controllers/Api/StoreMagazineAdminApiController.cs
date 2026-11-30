@@ -18,8 +18,13 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     {
         if (!ValidReferenceKind(kind) || string.IsNullOrWhiteSpace(input.Value) || input.Value.Trim().Length > ReferenceLimit(kind))
             return BadRequest(new { title = "نوع مرجع یا مقدار واردشده معتبر نیست." });
-        if (!await data.AddReferenceAsync(kind, input.Value.Trim(), ct)) return Conflict(new { title = "این مقدار در مرجع وجود دارد." });
-        return Ok(new { message = "مقدار مرجع افزوده شد." });
+        var result = await data.AddReferenceAsync(kind, input.Value.Trim(), input.ArticleId, ct);
+        return result switch
+        {
+            MagazineReferenceAddResult.AddedAndLinked => Ok(new { message = "مقدار مرجع به مقاله متصل شد." }),
+            MagazineReferenceAddResult.ArticleNotFound => NotFound(new { title = "مقالهٔ انتخاب‌شده پیدا نشد." }),
+            _ => BadRequest(new { title = "نوع مرجع معتبر نیست." })
+        };
     }
 
     [HttpDelete("references/{kind}/{value}"), ValidateAntiForgeryToken]
@@ -129,7 +134,7 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     private static int ReferenceLimit(string kind) => kind switch { "category" => 300, "branch" => 160, _ => 240 };
 
     public sealed record SectionInput(string Heading, string Body);
-    public sealed record ReferenceInput(string? Value);
+    public sealed record ReferenceInput(string? Value, decimal ArticleId);
 
     public sealed record ArticleInput(
         string? ArticleKey,

@@ -47,12 +47,12 @@
             <div class="panel-body">
                 <section class="border rounded p-3 mb-4" aria-labelledby="mag-reference-heading">
                     <h3 class="fs-6" id="mag-reference-heading">مراجع مجله</h3>
-                    <p class="admin-editor-help small text-muted">هر مرجع را در بخش خودش تعریف کنید؛ مقاله فقط مقدارهای تعریف‌شده را می‌پذیرد.</p>
+                    <p class="admin-editor-help small text-muted">هر مرجع را در بخش خودش تعریف کنید و هنگام افزودن، مقالهٔ مرتبط را انتخاب کنید؛ مرجع بدون مقاله باقی نمی‌ماند.</p>
                     <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="انتخاب مرجع مجله">
                         <button type="button" class="btn btn-sm btn-primary" data-mag-reference-kind="categories">دسته‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="branches">شاخه‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="topics">موضوع‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="areas">حوزه‌ها</button>
                     </div>
                     <form class="row g-2 align-items-end mb-3" data-mag-reference-form>
-                        @Html.AntiForgeryToken()<div class="col-md-8"><label class="form-label" for="mag-reference-value">مقدار تازه</label><input class="form-control" id="mag-reference-value" name="value" required maxlength="300"/></div><div class="col-md-4"><button class="btn btn-primary" type="submit">افزودن به مرجع انتخاب‌شده</button></div>
+                        @Html.AntiForgeryToken()<div class="col-md-4"><label class="form-label" for="mag-reference-value">مقدار تازه</label><input class="form-control" id="mag-reference-value" name="value" required maxlength="300"/></div><div class="col-md-5"><label class="form-label" for="mag-reference-article">مقالهٔ مرتبط</label><select class="form-select" id="mag-reference-article" name="articleId" required><option value="">انتخاب مقاله</option></select></div><div class="col-md-3"><button class="btn btn-primary" type="submit" data-mag-reference-submit>افزودن و اتصال</button></div>
                     </form>
                     <div class="table-responsive"><table class="table table-sm table-striped mb-0"><thead><tr><th scope="col">مقدار تعریف‌شده</th><th scope="col">عملیات</th></tr></thead><tbody data-mag-reference-rows></tbody></table></div>
                 </section>

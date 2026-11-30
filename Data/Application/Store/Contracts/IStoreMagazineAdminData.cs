@@ -4,9 +4,8 @@ public interface IStoreMagazineAdminData
 {
     Task<IReadOnlyList<MagazineArticleListData>> ReadArticlesAsync(CancellationToken cancellationToken);
     Task<MagazineArticleReferenceData> ReadReferencesAsync(CancellationToken cancellationToken);
-    Task<bool> AddReferenceAsync(string kind, string value, CancellationToken cancellationToken);
+    Task<MagazineReferenceAddResult> AddReferenceAsync(string kind, string value, decimal articleId, CancellationToken cancellationToken);
     Task<MagazineReferenceDeleteResult> DeleteReferenceAsync(string kind, string value, CancellationToken cancellationToken);
-    Task<bool> HasReferenceAsync(string kind, string value, CancellationToken cancellationToken);
     Task<MagazineArticleEditData?> ReadArticleAsync(long id, CancellationToken cancellationToken);
     Task<MagazineArticleSaveResult> SaveArticleAsync(long? id, MagazineArticleUpdate article,
         CancellationToken cancellationToken);
@@ -30,3 +29,4 @@ public enum MagazineArticleSaveResultKind { Saved, DuplicateKey, NotFound, Inval
 public sealed record MagazineArticleSaveResult(MagazineArticleSaveResultKind Kind, decimal? Id = null);
 public enum MagazineArticleDeleteResult { Deleted, NotFound, HasInteractions }
 public enum MagazineReferenceDeleteResult { Deleted, NotFound, InUse, InvalidKind }
+public enum MagazineReferenceAddResult { AddedAndLinked, ArticleNotFound, InvalidKind }
