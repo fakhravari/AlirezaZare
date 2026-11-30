@@ -1757,14 +1757,28 @@
         } finally { finishRequest(page, controller); }
     }
 
+    const magazineReferenceKinds = Object.freeze({ categories: ["category", "دسته‌ها", "categories"], branches: ["branch", "شاخه‌ها", "branches"], topics: ["topic", "موضوع‌ها", "topics"], areas: ["area", "حوزه‌ها", "areas"] });
+    function renderMagazineReferences(page) {
+        const kind = page.__magReferenceKind || "categories", [apiKind, label, key] = magazineReferenceKinds[kind], rows = page.querySelector("[data-mag-reference-rows]");
+        rows.replaceChildren();
+        for (const value of page.__magReferences?.[key] || []) {
+            const row = document.createElement("tr"), text = document.createElement("td"), actions = document.createElement("td"), remove = document.createElement("button");
+            text.textContent = value; remove.type = "button"; remove.className = "btn btn-sm btn-danger"; remove.dataset.magReferenceDelete = value; remove.dataset.magReferenceDeleteKind = kind; remove.textContent = "حذف"; ui.withIcon(remove, "fa-trash-can"); actions.append(remove); row.append(text, actions); rows.append(row);
+        }
+        page.querySelector("[data-mag-reference-form] label").textContent = `مقدار تازه برای ${label}`;
+        for (const button of page.querySelectorAll("[data-mag-reference-kind]")) { const active = button.dataset.magReferenceKind === kind; button.classList.toggle("btn-primary", active); button.classList.toggle("btn-default", !active); button.setAttribute("aria-pressed", String(active)); }
+        const fields = { category: "categories", branch: "branches", topic: "topics", area: "areas" };
+        for (const [field, referenceKey] of Object.entries(fields)) {
+            const select = document.querySelector(`[data-mag-editor] [name="${field}"]`), current = select.value;
+            select.replaceChildren(new Option("انتخاب کنید", ""), ...(page.__magReferences?.[referenceKey] || []).map(value => new Option(value, value)));
+            if ([...select.options].some(option => option.value === current)) select.value = current;
+        }
+    }
     async function loadMagazine() {
         const page = document.querySelector("[data-magazine-admin]"); if (!page) return;
         const statusNode = page.querySelector("[data-mag-status]"), body = page.querySelector("[data-mag-rows]");
         try {
-            const references = await ui.getJson(`${page.dataset.api}/references`);
-            for (const [key, listId] of [["categories", "mag-category-options"], ["branches", "mag-branch-options"], ["topics", "mag-topic-options"], ["areas", "mag-area-options"]]) {
-                const list = document.getElementById(listId); list.replaceChildren(...(references[key] || []).map(value => { const option = document.createElement("option"); option.value = value; return option; }));
-            }
+            page.__magReferences = await ui.getJson(`${page.dataset.api}/references`); renderMagazineReferences(page);
             const rows = await ui.getJson(page.dataset.api); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
             rows.forEach(item => {
                 const tr = document.createElement("tr");
@@ -2075,6 +2089,15 @@
         } catch (error) { ui.notify(error.message || "دریافت مقاله ناموفق بود.", "danger"); }
     });
     document.addEventListener("submit", event => {
+        const referenceForm = event.target.closest("[data-mag-reference-form]");
+        if (referenceForm) {
+            event.preventDefault(); const page = referenceForm.closest("[data-magazine-admin]"), kind = page.__magReferenceKind || "categories", [apiKind] = magazineReferenceKinds[kind], token = referenceForm.querySelector('[name="__RequestVerificationToken"]')?.value || "", value = referenceForm.elements.value.value.trim();
+            if (!value) return;
+            void ui.getJson(`${page.dataset.api}/references/${apiKind}`, { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ value }) })
+                .then(result => { ui.notify(result.message, "success"); referenceForm.reset(); return loadMagazine(); })
+                .catch(error => ui.notify(error.message || "ثبت مقدار مرجع ناموفق بود.", "danger"));
+            return;
+        }
         const form = event.target.closest("[data-mag-editor]"); if (!form) return;
         event.preventDefault(); const button = form.querySelector('[type="submit"]'); if (button.disabled) return;
         const sectionRows = [...form.querySelectorAll("[data-mag-section]")];
@@ -2087,6 +2110,17 @@
         void ui.getJson(`/api/admin/store/magazine${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
             .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("mag-editor-modal"))?.hide(); return loadMagazine(); })
             .catch(error => ui.notify(error.message || "ذخیره مقاله ناموفق بود.", "danger")).finally(() => { button.disabled = false; });
+    });
+    document.addEventListener("click", async event => {
+        const tab = event.target.closest("[data-mag-reference-kind]");
+        if (tab) { const page = tab.closest("[data-magazine-admin]"); page.__magReferenceKind = tab.dataset.magReferenceKind; renderMagazineReferences(page); return; }
+        const remove = event.target.closest("[data-mag-reference-delete]");
+        if (!remove) return;
+        const page = remove.closest("[data-magazine-admin]"), [apiKind] = magazineReferenceKinds[remove.dataset.magReferenceDeleteKind], token = document.querySelector("[data-mag-editor] [name=__RequestVerificationToken]")?.value || "";
+        if (!window.confirm("این مقدار از مرجع حذف شود؟")) return;
+        remove.disabled = true;
+        try { const result = await ui.getJson(`${page.dataset.api}/references/${apiKind}/${encodeURIComponent(remove.dataset.magReferenceDelete)}`, { method: "DELETE", headers: { RequestVerificationToken: token } }); ui.notify(result.message, "success"); await loadMagazine(); }
+        catch (error) { ui.notify(error.message || "حذف مقدار مرجع ناموفق بود.", "danger"); remove.disabled = false; }
     });
 
     function refresh(page, announce = true) {
