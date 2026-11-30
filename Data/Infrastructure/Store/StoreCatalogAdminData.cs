@@ -85,8 +85,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     {
         if (!User.IsInRole("system.full-access")) return Denied();
         if (!ValidAccessory(input)) return Invalid(new { title = "نام، توضیح، ترتیب یا قیمت متعلقه معتبر نیست." });
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         if (!await db.Products.AnyAsync(x => x.Id == id, cancellationToken)) return Missing();
         var accessory = new StoreAccessory
             { Name = input.Name.Trim(), Description = input.Description?.Trim(), IsActive = input.IsActive };
@@ -101,13 +100,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         var offers = await db.StoreProductSalesPlanOffers.Where(x => x.IdProduct == id).ToListAsync(cancellationToken);
         db.StoreProductSalesPlanOfferAccessories.AddRange(offers.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOffer x)
         {
-            return new StoreProductSalesPlanOfferAccessory
-            {
-                IdOffer = x.Id,
-                IdAccessory = accessory.Id,
-                IsAllowed = true,
-                IsIncludedByDefault = input.IsRequired
-            };
+            return new StoreProductSalesPlanOfferAccessory { IdOffer = x.Id, IdAccessory = accessory.Id, IsAllowed = true, IsIncludedByDefault = input.IsRequired };
         }));
         await db.SaveChangesAsync(cancellationToken);
         var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
@@ -124,8 +117,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     {
         if (!User.IsInRole("system.full-access")) return Denied();
         if (!ValidAccessory(input)) return Invalid(new { title = "نام، توضیح، ترتیب یا قیمت متعلقه معتبر نیست." });
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var link = await db.StoreProductAccessories.SingleOrDefaultAsync(x => x.Id == linkId && x.IdProduct == id,
             cancellationToken);
         if (link is null) return Missing();
@@ -163,13 +155,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             var existingIds = overrides.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferAccessory x) { return x.IdOffer; }).ToHashSet();
             db.StoreProductSalesPlanOfferAccessories.AddRange(offerIds.Where(delegate (decimal x) { return !existingIds.Contains(x); }).Select(delegate (decimal x)
             {
-                return new StoreProductSalesPlanOfferAccessory
-                {
-                    IdOffer = x,
-                    IdAccessory = accessory.Id,
-                    IsAllowed = true,
-                    IsIncludedByDefault = true
-                };
+                return new StoreProductSalesPlanOfferAccessory { IdOffer = x, IdAccessory = accessory.Id, IsAllowed = true, IsIncludedByDefault = true };
             }));
             var offerPlans = await db.StoreProductSalesPlanOffers.Where(x => x.IdProduct == id)
                 .Select(x => x.IdSalesPlan).ToListAsync(cancellationToken);
@@ -651,8 +637,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             input.MaxPurchaseQuantity is < 1 or > 99)
             return Invalid(new { title = "نام، دسته، برند، قیمت، تخفیف یا حداکثر خرید معتبر نیست." });
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         bool validCategory = await db.StoreCategories.AnyAsync(c => c.Id == input.CategoryId && c.IsActive &&
                                                                     !db.StoreCategories.Any(child =>
                                                                         child.IsActive &&
@@ -690,8 +675,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 .Select(selectionVariant => selectionVariant.selection.IdFeature)
                 .ToListAsync(cancellationToken);
             if (displayFeatures.Concat(variantFeatures).Any(delegate (long featureId) { return !allowed.Contains(featureId); }))
-                return Conflict(new
-                    { title = "دستهٔ جدید باید همهٔ ویژگی‌های ثبت‌شدهٔ کالا و تنوع‌های آن را داشته باشد." });
+                return Conflict(new { title = "دستهٔ جدید باید همهٔ ویژگی‌های ثبت‌شدهٔ کالا و تنوع‌های آن را داشته باشد." });
         }
 
         var unitLinks = await db.WarehouseProductUnits.Where(x => x.IdProduct == id).ToListAsync(cancellationToken);
@@ -743,8 +727,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         {
             var link = unitLinks.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit x) { return x.IdUnit == conversion.UnitId; });
             if (link is { IsActive: false })
-                return Conflict(new
-                    { title = "واحد غیرفعال‌شدهٔ این کالا فقط در تاریخچه قابل مشاهده است و دوباره فعال نمی‌شود." });
+                return Conflict(new { title = "واحد غیرفعال‌شدهٔ این کالا فقط در تاریخچه قابل مشاهده است و دوباره فعال نمی‌شود." });
             if (link is null)
             {
                 link = new Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit
@@ -817,9 +800,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     private async Task<bool> ActiveUnitsExistAsync(IEnumerable<long> unitIds, CancellationToken cancellationToken)
     {
         long[] ids = unitIds.Distinct().ToArray();
-        return ids.Length == 0 ||
-               await db.WarehouseUnits.CountAsync(x => ids.Contains(x.Id) && x.IdParent != null && x.IsActive,
-                   cancellationToken) == ids.Length;
+        return ids.Length == 0 || await db.WarehouseUnits.CountAsync(x => ids.Contains(x.Id) && x.IdParent != null && x.IsActive, cancellationToken) == ids.Length;
     }
 
     public async Task<AdminOperationResult> CreateProductBadge(ProductBadgeInput input,
@@ -828,8 +809,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         if (!User.IsInRole("system.full-access")) return Denied();
         string title = input.Title?.Trim() ?? "";
         if (title.Length is < 1 or > 100) return Invalid(new { title = "عنوان نشان باید بین ۱ تا ۱۰۰ نویسه باشد." });
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         if (await db.StoreProductBadges.AnyAsync(x => x.Title == title, cancellationToken))
             return Conflict(new { title = "این نشان قبلاً ثبت شده است." });
         var badge = new StoreProductBadge { Title = title };
@@ -884,9 +864,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
         if (!TryNormalizeBenefit(input, out var value, out string error)) return Invalid(new { title = error });
 
-        var benefit =
-            await db.StoreProductBenefits.SingleOrDefaultAsync(x => x.Id == benefitId && x.IdProduct == id,
-                cancellationToken);
+        var benefit = await db.StoreProductBenefits.SingleOrDefaultAsync(x => x.Id == benefitId && x.IdProduct == id, cancellationToken);
         if (benefit is null) return Missing();
 
         benefit.Title = value.Title;
@@ -903,9 +881,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        var benefit =
-            await db.StoreProductBenefits.SingleOrDefaultAsync(x => x.Id == benefitId && x.IdProduct == id,
-                cancellationToken);
+        var benefit = await db.StoreProductBenefits.SingleOrDefaultAsync(x => x.Id == benefitId && x.IdProduct == id, cancellationToken);
         if (benefit is null) return Missing();
 
         db.StoreProductBenefits.Remove(benefit);
@@ -1057,8 +1033,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             input.MaxPurchaseQuantity is < 1 or > 99)
             return Invalid(new { title = "اطلاعات کالا معتبر نیست." });
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         long id = await db.Products.Select(x => (long?)x.Id).MaxAsync(cancellationToken) is long maxId ? maxId + 1 : 1;
         if (id > int.MaxValue) return Conflict(new { title = "ظرفیت شناسهٔ کالا تکمیل شده است." });
         if (key.Length == 0) key = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1312,8 +1287,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             nameFa.Any(char.IsControl) || nameEn.Any(char.IsControl) || input.ParentId is <= 0)
             return Invalid(new { title = "شناسه یا نام دسته معتبر نیست." });
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var nodes = await db.StoreCategories.ToListAsync(cancellationToken);
         var current = key is null ? null : nodes.SingleOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.CategoryKey == categoryKey && x.IsActive; });
         if (key is not null && current is null) return Missing();
@@ -1332,20 +1306,15 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
         if (nodes.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x)
         {
-            return x.IsActive && x.Id != current?.Id && x.IdParentCategory == parentId &&
-                string.Equals(x.NameFa, nameFa, StringComparison.Ordinal);
+            return x.IsActive && x.Id != current?.Id && x.IdParentCategory == parentId && string.Equals(x.NameFa, nameFa, StringComparison.Ordinal);
         }))
             return Conflict(new { title = "دسته‌ای با این نام در همین سطح وجود دارد." });
 
         if (current is null && parent is not null)
         {
-            bool hasPublishedProducts =
-                await db.Products.AnyAsync(x => x.IdCategory == parent.Id && x.IsStoreEnabled, cancellationToken);
+            bool hasPublishedProducts = await db.Products.AnyAsync(x => x.IdCategory == parent.Id && x.IsStoreEnabled, cancellationToken);
             if (hasPublishedProducts)
-                return Conflict(new
-                {
-                    title = "برای دستهٔ دارای کالای منتشرشده نمی‌توان زیردسته ساخت؛ ابتدا دستهٔ کالاها را تغییر دهید."
-                });
+                return Conflict(new { title = "برای دستهٔ دارای کالای منتشرشده نمی‌توان زیردسته ساخت؛ ابتدا دستهٔ کالاها را تغییر دهید." });
         }
 
         try
@@ -1788,9 +1757,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
     private static string Text(JsonElement item, string property, string fallback)
     {
-        return item.TryGetProperty(property, out JsonElement value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? fallback
-            : fallback;
+        return item.TryGetProperty(property, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? fallback : fallback;
     }
 
     private sealed record ProductRow(

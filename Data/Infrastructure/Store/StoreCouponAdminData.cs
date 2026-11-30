@@ -71,9 +71,7 @@ public sealed class StoreCouponAdminData(ShopDbContext db) : IStoreCouponAdminDa
         var rows = rawRows.Select(row => new CouponOrderRowData(row.Id,
             row.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), row.Customer, row.Status,
             row.CreatedAtUtc, row.SubtotalAmount, row.CouponDiscountAmount, row.TotalAmount)).ToList();
-        return new CouponReportData(coupon.Id, coupon.Code, coupon.UsageLimit, total, totals?.Subtotal ?? 0,
-            totals?.Discount ?? 0, totals?.Total ?? 0,
-            page, rows);
+        return new CouponReportData(coupon.Id, coupon.Code, coupon.UsageLimit, total, totals?.Subtotal ?? 0, totals?.Discount ?? 0, totals?.Total ?? 0, page, rows);
     }
 
     public async Task<CouponMutationResult> DeleteAsync(decimal id, CancellationToken ct)

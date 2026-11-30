@@ -4,8 +4,7 @@ public static class StorePriceVersionReference
 {
     public static string GetComponent(long? idProductVariant, decimal? idAccessory)
     {
-        return idAccessory.HasValue ? "accessory" :
-        idProductVariant.HasValue ? "variant" : "product";
+        return idAccessory.HasValue ? "accessory" : idProductVariant.HasValue ? "variant" : "product";
     }
 
     public static bool AppliesDiscount(decimal? idAccessory)

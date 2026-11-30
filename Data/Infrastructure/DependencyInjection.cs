@@ -54,8 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IWarehouseStockLedger, WarehouseStockLedger>();
         services.AddScoped<IVoucherNumberGenerator, VoucherNumberGenerator>();
 
-        string mediaCdnBaseUrl =
-            configuration[$"{MediaCdnOptions.SectionName}:BaseUrl"] ?? MediaCdnOptions.DefaultBaseUrl;
+        string mediaCdnBaseUrl = configuration[$"{MediaCdnOptions.SectionName}:BaseUrl"] ?? MediaCdnOptions.DefaultBaseUrl;
         services.AddOptions<MediaCdnOptions>().Configure(delegate (global::Shop.Data.Application.Store.MediaCdnOptions options) { options.BaseUrl = mediaCdnBaseUrl; })
             .Validate(delegate (global::Shop.Data.Application.Store.MediaCdnOptions options)
             {

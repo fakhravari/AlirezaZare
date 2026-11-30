@@ -14,14 +14,7 @@ public sealed class StoreCategoryContentApiController(IStoreContentAdminData dat
     {
         var category = await data.ReadCategoryContentAsync(key, cancellationToken);
 
-        return category is null
-            ? NotFound()
-            : Ok(new
-            {
-                intro = category.Intro,
-                highlights = category.Highlights,
-                specs = category.Specs
-            });
+        return category is null ? NotFound() : Ok(new { intro = category.Intro, highlights = category.Highlights, specs = category.Specs });
     }
 
     [HttpPut("{key}")]
@@ -50,10 +43,7 @@ public sealed class StoreCategoryContentApiController(IStoreContentAdminData dat
             return doc.RootElement.ValueKind == JsonValueKind.Array && doc.RootElement.GetArrayLength() <= 100 &&
                    doc.RootElement.EnumerateArray().All(delegate (global::System.Text.Json.JsonElement x)
                    {
-                       return pairs
-                       ? x.ValueKind == JsonValueKind.Array && x.GetArrayLength() == 2 &&
-                         x.EnumerateArray().All(ValidText)
-                       : ValidText(x);
+                       return pairs ? x.ValueKind == JsonValueKind.Array && x.GetArrayLength() == 2 && x.EnumerateArray().All(ValidText) : ValidText(x);
                    });
         }
         catch (JsonException)
@@ -64,9 +54,7 @@ public sealed class StoreCategoryContentApiController(IStoreContentAdminData dat
 
     private static bool ValidText(JsonElement value)
     {
-        return value.ValueKind == JsonValueKind.String &&
-                                                        value.GetString() is { Length: > 0 and <= 1000 } text &&
-                                                        !string.IsNullOrWhiteSpace(text);
+        return value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 and <= 1000 } text && !string.IsNullOrWhiteSpace(text);
     }
 }
 

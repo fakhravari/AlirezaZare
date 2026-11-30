@@ -28,8 +28,7 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
         var result = await data.ReadAsync(q, status, page, DateOnly.FromDateTime(DateTime.UtcNow), ct);
         return new CouponIndexModel(result.Coupons.Select(delegate (global::Shop.Data.Application.Store.Contracts.CouponRowData x)
         {
-            return new CouponRow(x.Id, x.Code, x.DiscountPercent,
-            x.UsageLimit, x.Enabled, x.ExpiresOn, x.Uses, x.Discount, x.HasOrders, x.IdProfile, x.CustomerEmail);
+            return new CouponRow(x.Id, x.Code, x.DiscountPercent, x.UsageLimit, x.Enabled, x.ExpiresOn, x.Uses, x.Discount, x.HasOrders, x.IdProfile, x.CustomerEmail);
         }).ToList(),
             result.Query, result.Status, result.Page, result.Total, result.Uses, result.Discount, result.Today);
     }
@@ -56,8 +55,7 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
             report.Discount, report.Total, report.Page,
             report.Orders.Select(delegate (global::Shop.Data.Application.Store.Contracts.CouponOrderRowData x)
             {
-                return new CouponOrderRow(x.Id, x.OrderNumber, x.Customer, x.Status, x.CreatedAtUtc,
-                x.Subtotal, x.Discount, x.Total);
+                return new CouponOrderRow(x.Id, x.OrderNumber, x.Customer, x.Status, x.CreatedAtUtc, x.Subtotal, x.Discount, x.Total);
             }).ToList());
         return IsAjaxRequest() ? PartialView("_CouponReport", model) : View(model);
     }

@@ -153,8 +153,7 @@ public sealed class StoreGeographyAdminData(ShopDbContext db) : IStoreGeographyA
                 "cities" => await DeleteOneAsync(db.GeoCities, id, ct),
                 _ => -1
             };
-            return changed switch { -1 => GeographyDeleteResult.InvalidKind, 0 => GeographyDeleteResult.NotFound,
-                _ => GeographyDeleteResult.Deleted };
+            return changed switch { -1 => GeographyDeleteResult.InvalidKind, 0 => GeographyDeleteResult.NotFound, _ => GeographyDeleteResult.Deleted };
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
         { return GeographyDeleteResult.InUse; }

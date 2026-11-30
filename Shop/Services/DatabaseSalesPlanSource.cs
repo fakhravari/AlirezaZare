@@ -17,8 +17,7 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
         return requestSnapshot = new SalesPlanCatalog(1, "IRT",
             snapshot.Plans.Select(delegate (global::Shop.Data.Application.Store.Models.StoreSalesPlanRow plan)
             {
-                return new SalesPlan(plan.Id, plan.Code, plan.Name, plan.Type,
-                    plan.IsDefault, plan.IsEnabled, plan.StartsAtUtc, plan.EndsAtUtc, plan.Label, plan.ShowCountdown);
+                return new SalesPlan(plan.Id, plan.Code, plan.Name, plan.Type, plan.IsDefault, plan.IsEnabled, plan.StartsAtUtc, plan.EndsAtUtc, plan.Label, plan.ShowCountdown);
             })
                 .ToArray(),
             snapshot.Offers.Select(delegate (global::Shop.Data.Application.Store.Models.StoreSalesOfferRow offer)

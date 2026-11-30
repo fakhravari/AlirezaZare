@@ -50,8 +50,7 @@ public sealed class AccountProfileController : AccountApiControllerBase
     {
         if (string.IsNullOrEmpty(request.NewPassword) ||
             !string.Equals(request.NewPassword, request.NewPasswordConfirmation, StringComparison.Ordinal))
-            return BadRequest(new
-                { code = "invalid-new-password", message = "رمز جدید را وارد کنید و تکرار آن را مطابق بنویسید." });
+            return BadRequest(new { code = "invalid-new-password", message = "رمز جدید را وارد کنید و تکرار آن را مطابق بنویسید." });
 
         string email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
         if (string.IsNullOrWhiteSpace(email)) return Unauthorized();

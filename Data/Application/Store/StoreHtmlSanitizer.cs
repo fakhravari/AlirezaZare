@@ -36,9 +36,7 @@ public static partial class StoreHtmlSanitizer
                        href.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) ||
                        href.StartsWith("/", StringComparison.Ordinal) || href.StartsWith("#", StringComparison.Ordinal);
 
-        return safeHref
-            ? $"<a href=\"{System.Net.WebUtility.HtmlEncode(href)}\" target=\"_blank\" rel=\"noopener noreferrer\">"
-            : "<a>";
+        return safeHref ? $"<a href=\"{System.Net.WebUtility.HtmlEncode(href)}\" target=\"_blank\" rel=\"noopener noreferrer\">" : "<a>";
     }
 
     [GeneratedRegex("<\\s*(script|style)\\b[^>]*>.*?<\\s*/\\s*\\1\\s*>",

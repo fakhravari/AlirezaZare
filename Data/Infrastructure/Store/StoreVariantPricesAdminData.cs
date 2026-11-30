@@ -155,8 +155,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             .ToListAsync(cancellationToken);
         db.WarehouseStockOwners.AddRange(salesWarehouseIds.Select(delegate (long warehouseId)
         {
-            return new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner
-            { IdWarehouse = warehouseId, IdStockOwner = plan.Id };
+            return new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner { IdWarehouse = warehouseId, IdStockOwner = plan.Id };
         }));
         await db.SaveChangesAsync(cancellationToken);
 
@@ -236,8 +235,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         if (referenced)
             return Conflict(new { message = "این طرح سابقه یا اتصال دارد؛ برای حفظ سابقه آن را غیرفعال کنید." });
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var warehouseIds = await db.Warehouses.Where(x => x.IsSalesWarehouse).Select(x => x.Id)
             .ToListAsync(cancellationToken);
         var links = await db.WarehouseStockOwners
@@ -429,8 +427,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             decimal.Round(input.DiscountPercent, 2) != input.DiscountPercent)
             return Validation("قیمت باید تومان صحیح و تخفیف بین صفر تا کمتر از صد درصد با حداکثر دو رقم اعشار باشد.");
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(
             x => x.StoreSalesPlanKey == salesPlanId && x.IsActive && x.IdStockOwnerType == 1, cancellationToken);
         if (plan is null) return Missing(new { code = "variant-or-plan-not-found" });
@@ -479,8 +476,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
     private bool CanManage()
     {
-        return User.IsInRole("system.full-access") ||
-                                User.HasClaim("admin_permission", "Store:Features:Index:promotions");
+        return User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Store:Features:Index:promotions");
     }
 
     public sealed class VariantPlanPriceRow
@@ -580,12 +576,10 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             input.MaxPurchaseQuantity is < 1 or > 99)
             return Validation("قیمت، تخفیف یا حداکثر خرید معتبر نیست.");
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(
             x => x.StoreSalesPlanKey == salesPlanId && x.IdStockOwnerType == 1 && !x.IsRegular, cancellationToken);
-        var product =
-            await db.Products.SingleOrDefaultAsync(x => x.Id == productId && x.IsStoreEnabled, cancellationToken);
+        var product = await db.Products.SingleOrDefaultAsync(x => x.Id == productId && x.IsStoreEnabled, cancellationToken);
         if (plan is null || product is null) return Missing(new { code = "product-or-plan-not-found" });
 
         var offer = await db.StoreProductSalesPlanOffers.SingleOrDefaultAsync(
@@ -760,8 +754,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             input.PriceAmount != decimal.Truncate(input.PriceAmount))
             return Validation("قیمت متعلقه باید مبلغ صحیح و غیرمنفی باشد.");
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var offer = await FindOffer(productId, salesPlanId, cancellationToken);
         var productAccessory = await db.StoreProductAccessories
             .Where(link => link.IdProduct == productId && link.IdAccessory == accessoryId)
@@ -846,19 +839,16 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
         var specs = input.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
         {
-            return new OfferSpecification
-            { Key = x.Key?.Trim() ?? "", Value = x.Value?.Trim() ?? "" };
+            return new OfferSpecification { Key = x.Key?.Trim() ?? "", Value = x.Value?.Trim() ?? "" };
         }).ToList();
         if (specs.Any(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
         {
-            return x.Key.Length is < 1 or > 80 || x.Value.Length is < 1 or > 240 || x.Key.Contains('|') ||
-                x.Key.Any(char.IsControl) || x.Value.Any(char.IsControl);
+            return x.Key.Length is < 1 or > 80 || x.Value.Length is < 1 or > 240 || x.Key.Contains('|') || x.Key.Any(char.IsControl) || x.Value.Any(char.IsControl);
         }) ||
             specs.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x) { return x.Key; }).Distinct(StringComparer.OrdinalIgnoreCase).Count() != specs.Count)
             return Invalid(new { title = "عنوان‌ها باید یکتا و مقدارها در محدودهٔ مجاز باشند." });
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var offer = await FindOffer(productId, salesPlanId, cancellationToken);
         if (offer is null) return Missing(new { title = "پیشنهاد کالا و طرح یافت نشد." });
 
@@ -867,8 +857,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         db.StoreProductSalesPlanOfferSpecificationOverrides.RemoveRange(oldRows);
         db.StoreProductSalesPlanOfferSpecificationOverrides.AddRange(specs.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
         {
-            return new Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferSpecificationOverride
-            { IdOffer = offer.OfferId, SpecificationKey = x.Key, Value = x.Value };
+            return new Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferSpecificationOverride { IdOffer = offer.OfferId, SpecificationKey = x.Key, Value = x.Value };
         }));
         try
         {

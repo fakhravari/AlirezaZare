@@ -122,8 +122,7 @@ public sealed class StoreReportsAdminApiController(
             page++;
         } while ((long)(page - 1) * exportPageSize < total);
 
-        return File(excelExport.CreateExcel(table, "گزارش", cancellationToken),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"store-{type}-report.xlsx");
+        return File(excelExport.CreateExcel(table, "گزارش", cancellationToken), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"store-{type}-report.xlsx");
     }
 
     private HashSet<long> AllowedWarehouseIds()

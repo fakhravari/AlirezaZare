@@ -69,8 +69,7 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
     public async Task<int?> ImportLegacyAsync(int productId, long? profileId, string type,
         IReadOnlyList<ProductFeedbackLegacyItem> items, CancellationToken cancellationToken)
     {
-        await using var transaction =
-            await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         long? idProduct = await ActiveProductIdAsync(productId, cancellationToken);
         if (idProduct is null)
         {
@@ -123,8 +122,7 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
 
     public Task<bool> StatusExistsAsync(int statusId, CancellationToken cancellationToken)
     {
-        return dbContext.ProductFeedbackStatuses.AsNoTracking().AnyAsync(status => status.Id == statusId,
-            cancellationToken);
+        return dbContext.ProductFeedbackStatuses.AsNoTracking().AnyAsync(status => status.Id == statusId, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ProductFeedbackStatusData>> ReadStatusesAsync(
@@ -174,8 +172,7 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
 
     private Task<long?> ActiveProductIdAsync(int productId, CancellationToken cancellationToken)
     {
-        return dbContext.Products.AsNoTracking().Where(x => x.Id == productId && x.IsStoreEnabled).Select(x => (long?)x.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+        return dbContext.Products.AsNoTracking().Where(x => x.Id == productId && x.IsStoreEnabled).Select(x => (long?)x.Id) .SingleOrDefaultAsync(cancellationToken);
     }
 
     private static DateTime TruncateToMilliseconds(DateTime value)

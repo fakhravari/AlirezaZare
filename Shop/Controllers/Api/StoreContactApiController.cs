@@ -37,8 +37,7 @@ public sealed class StoreContactApiController(
             phone.Length != 11 || !phone.StartsWith("09", StringComparison.Ordinal) ||
             !Subjects.Contains(subject) || message.Length is < 10 or > 3000 ||
             message.Any(delegate (char character) { return character == '\0'; }))
-            return BadRequest(new
-                { code = "invalid-contact-request", message = "اطلاعات فرم تماس را بررسی و کامل کنید." });
+            return BadRequest(new { code = "invalid-contact-request", message = "اطلاعات فرم تماس را بررسی و کامل کنید." });
 
         decimal contactMessageId = await pageData.SaveContactMessageAsync(name, phone,
             string.IsNullOrWhiteSpace(email) ? null : email, subject, message, ct);
@@ -51,8 +50,7 @@ public sealed class StoreContactApiController(
             "business" => "همکاری سازمانی",
             _ => "سایر درخواست‌ها"
         };
-        string body =
-            $"درخواست جدید از فرم تماس سایت\n\nنام: {name}\nشماره همراه: {phone}\nموضوع: {subjectLabel}\n\nمتن پیام:\n{message}";
+        string body = $"درخواست جدید از فرم تماس سایت\n\nنام: {name}\nشماره همراه: {phone}\nموضوع: {subjectLabel}\n\nمتن پیام:\n{message}";
         SiteIdentityOptions siteIdentity = await siteIdentitySource.ReadAsync(ct);
         string recipient = siteIdentity.PublicEmail?.Trim() ?? string.Empty;
         bool notificationSent = false;
@@ -75,12 +73,10 @@ public sealed class StoreContactApiController(
         }
         catch (Exception exception)
         {
-            logger.LogWarning(exception, "Contact message {ContactMessageId} was saved, but email notification failed.",
-                contactMessageId);
+            logger.LogWarning(exception, "Contact message {ContactMessageId} was saved, but email notification failed.", contactMessageId);
         }
 
-        return Ok(new
-            { saved = true, notificationSent, message = "پیام شما ثبت شد و برای پیگیری در پنل پشتیبانی قرار گرفت." });
+        return Ok(new { saved = true, notificationSent, message = "پیام شما ثبت شد و برای پیگیری در پنل پشتیبانی قرار گرفت." });
     }
 
     private static string NormalizePhone(string? value)

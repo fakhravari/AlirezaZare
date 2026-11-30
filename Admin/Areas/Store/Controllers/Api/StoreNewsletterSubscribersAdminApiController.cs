@@ -62,15 +62,13 @@ public sealed class StoreNewsletterSubscribersAdminApiController(
             if (rows.Count == 0) break;
 
             foreach (var row in rows)
-                table.Rows.Add(row.Email, row.SubscribedAtUtc.ToString("O"),
-                    row.UnsubscribedAtUtc?.ToString("O") ?? (object)DBNull.Value);
+                table.Rows.Add(row.Email, row.SubscribedAtUtc.ToString("O"), row.UnsubscribedAtUtc?.ToString("O") ?? (object)DBNull.Value);
 
             lastId = rows[^1].Id;
             if (rows.Count < AdminListQuery.ExportBatchSize) break;
         }
 
-        return File(excelExport.CreateExcel(table, "اعضا", cancellationToken),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "newsletter-subscribers.xlsx");
+        return File(excelExport.CreateExcel(table, "اعضا", cancellationToken), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "newsletter-subscribers.xlsx");
     }
 }
 

@@ -25,9 +25,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         IReadOnlyCollection<long>? productIds = null)
 
     {
-        return await GetStockCoreAsync(warehouseId, null, salesPlanKey, search, lowStockOnly, page, pageSize,
-            productIds,
-            cancellationToken);
+        return await GetStockCoreAsync(warehouseId, null, salesPlanKey, search, lowStockOnly, page, pageSize, productIds, cancellationToken);
     }
 
     public async Task<IReadOnlyList<WarehouseStockItem>> GetStockForWarehousesAsync(
@@ -40,9 +38,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         CancellationToken cancellationToken,
         IReadOnlyCollection<long>? productIds = null)
     {
-        return await GetStockCoreAsync(null, warehouseIds, salesPlanKey, search, lowStockOnly, page, pageSize,
-            productIds,
-            cancellationToken);
+        return await GetStockCoreAsync(null, warehouseIds, salesPlanKey, search, lowStockOnly, page, pageSize, productIds, cancellationToken);
     }
 
     private async Task<IReadOnlyList<WarehouseStockItem>> GetStockCoreAsync(

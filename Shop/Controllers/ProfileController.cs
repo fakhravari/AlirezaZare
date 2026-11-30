@@ -18,8 +18,7 @@ public sealed class ProfileController(Shop.Services.IProfilePageDataSource accou
     [HttpGet("")]
     public Task<IActionResult> Index()
     {
-        return ProfilePage("profile", "پروفایل من",
-        "جزئیات پروفایل، نشانی‌ها و کالاهای ذخیره‌شده را مدیریت کنید.", "bi-person");
+        return ProfilePage("profile", "پروفایل من", "جزئیات پروفایل، نشانی‌ها و کالاهای ذخیره‌شده را مدیریت کنید.", "bi-person");
     }
 
     [HttpGet("Edit")]
@@ -31,43 +30,37 @@ public sealed class ProfileController(Shop.Services.IProfilePageDataSource accou
     [HttpGet("Orders")]
     public Task<IActionResult> Orders()
     {
-        return ProfilePage("orders", "سفارش‌های من",
-        "وضعیت سفارش‌ها و سوابق خریدتان را یک‌جا دنبال کنید.", "bi-bag-check");
+        return ProfilePage("orders", "سفارش‌های من", "وضعیت سفارش‌ها و سوابق خریدتان را یک‌جا دنبال کنید.", "bi-bag-check");
     }
 
     [HttpGet("Addresses")]
     public Task<IActionResult> Addresses()
     {
-        return ProfilePage("addresses", "آدرس‌های من",
-        "نشانی‌های تحویل را مدیریت کنید تا خرید بعدی ساده‌تر باشد.", "bi-geo-alt");
+        return ProfilePage("addresses", "آدرس‌های من", "نشانی‌های تحویل را مدیریت کنید تا خرید بعدی ساده‌تر باشد.", "bi-geo-alt");
     }
 
     [HttpGet("Favorites")]
     public Task<IActionResult> Favorites()
     {
-        return ProfilePage("favorites", "علاقه‌مندی‌ها",
-        "محصول‌های ذخیره‌شده را مرور کنید و برای خرید مقایسه‌شان کنید.", "bi-heart");
+        return ProfilePage("favorites", "علاقه‌مندی‌ها", "محصول‌های ذخیره‌شده را مرور کنید و برای خرید مقایسه‌شان کنید.", "bi-heart");
     }
 
     [HttpGet("Coupons")]
     public Task<IActionResult> Coupons()
     {
-        return ProfilePage("coupons", "کدهای تخفیف من",
-        "وضعیت کدها، تعداد استفاده و فاکتورهای مرتبط را ببینید.", "bi-ticket-perforated");
+        return ProfilePage("coupons", "کدهای تخفیف من", "وضعیت کدها، تعداد استفاده و فاکتورهای مرتبط را ببینید.", "bi-ticket-perforated");
     }
 
     [HttpGet("PriceAlerts")]
     public Task<IActionResult> PriceAlerts()
     {
-        return ProfilePage("pricealerts", "به من اطلاع بده",
-        "پیگیری‌های قیمت و موجودی کالاهای منتخب را مدیریت کنید.", "bi-bell");
+        return ProfilePage("pricealerts", "به من اطلاع بده", "پیگیری‌های قیمت و موجودی کالاهای منتخب را مدیریت کنید.", "bi-bell");
     }
 
     [HttpGet("Messages")]
     public Task<IActionResult> Messages()
     {
-        return ProfilePage("messages", "پیام‌ها",
-        "پیام‌ها و اطلاعیه‌های ارسال‌شده از طرف فروشگاه را بخوانید.", "bi-envelope");
+        return ProfilePage("messages", "پیام‌ها", "پیام‌ها و اطلاعیه‌های ارسال‌شده از طرف فروشگاه را بخوانید.", "bi-envelope");
     }
 
     private async Task<IActionResult> ProfilePage(string section, string title, string description, string icon)
@@ -84,8 +77,7 @@ public sealed class ProfileController(Shop.Services.IProfilePageDataSource accou
             DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
             var accountCoupons = account.Coupons.Concat(assignedCoupons.Select(delegate (global::Shop.Data.Application.Store.Contracts.AssignedCouponData coupon)
             {
-                return new Shop.Models.AccountCoupon(coupon.Id, coupon.Code, coupon.DiscountPercent, coupon.Enabled,
-                    coupon.ExpiresOn, coupon.UsageLimit, Array.Empty<string>());
+                return new Shop.Models.AccountCoupon(coupon.Id, coupon.Code, coupon.DiscountPercent, coupon.Enabled, coupon.ExpiresOn, coupon.UsageLimit, Array.Empty<string>());
             }));
             coupons = accountCoupons.Select(delegate (global::Shop.Models.AccountCoupon coupon)
             {
@@ -98,10 +90,7 @@ public sealed class ProfileController(Shop.Services.IProfilePageDataSource accou
                 AccountDisplay.Date(coupon.ExpiresOn),
                 coupon.OrderIds.Where(ordersById.ContainsKey).Select(delegate (string id) { return ordersById[id]; }).Select(delegate (global::Shop.Models.AccountOrder order)
                 {
-                    return new ProfileCouponUseViewModel(
-                            order.Number,
-                            order.DateLabel,
-                            order.OrderedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+                    return new ProfileCouponUseViewModel( order.Number, order.DateLabel, order.OrderedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
                 })
                     .ToArray());
             }).ToArray();

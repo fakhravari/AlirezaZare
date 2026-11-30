@@ -48,8 +48,7 @@ public sealed class StoreProductBadgeAdminData(ShopDbContext db) : IStoreProduct
         if (!id.HasValue) db.StoreProductBadges.Add(badge);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new(ProductBadgeSaveResultKind.Saved, new(badge.Id, badge.Title, badge.BackgroundColor,
-            badge.TextColor, badge.BorderColor));
+        return new(ProductBadgeSaveResultKind.Saved, new(badge.Id, badge.Title, badge.BackgroundColor, badge.TextColor, badge.BorderColor));
     }
 
     public async Task<ProductBadgeDeleteResult> DeleteBadgeAsync(long id, CancellationToken cancellationToken)

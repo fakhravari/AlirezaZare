@@ -9,8 +9,7 @@ public abstract class PageController : Controller
 {
     protected async Task<IActionResult> PageAsync(PageModel model)
     {
-        SiteIdentityOptions identity =
-            HttpContext.RequestServices.GetRequiredService<IOptions<SiteIdentityOptions>>().Value;
+        SiteIdentityOptions identity = HttpContext.RequestServices.GetRequiredService<IOptions<SiteIdentityOptions>>().Value;
 
         string StoreName(string value)
         {

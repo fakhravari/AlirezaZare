@@ -136,8 +136,7 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
         ViewData["Warehouses"] = (await data.ReadSalesWarehousesAsync(cancellationToken))
             .Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreSalesWarehouseData w)
             {
-                return new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
-                { Value = w.Id.ToString(), Text = w.Text };
+                return new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = w.Id.ToString(), Text = w.Text };
             }).ToList();
     }
 

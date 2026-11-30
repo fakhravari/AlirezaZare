@@ -23,8 +23,7 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
     {
         var statuses = await db.OrderStatuses.AsNoTracking().OrderBy(x => x.Id)
             .Select(x => new { x.Id, x.NameFa, x.NameEn }).ToListAsync(ct);
-        return statuses.Select(x => new OrderStatusData(x.Id,
-            StoreOrderStatusNames.CodeFromNameEn(x.NameEn), x.NameFa, x.NameEn)).ToArray();
+        return statuses.Select(x => new OrderStatusData(x.Id, StoreOrderStatusNames.CodeFromNameEn(x.NameEn), x.NameFa, x.NameEn)).ToArray();
     }
 
     public async Task<ShippingStatusUpdateStatus> UpdateShippingStatusAsync(decimal id, string expectedStatus,
@@ -165,8 +164,7 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
         {
             var matching = itemRows.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.OrderItemRow x)
             {
-                return x.IdProduct == group.Key.IdProduct &&
-                x.IdSalesPlan == group.Key.IdSalesPlan;
+                return x.IdProduct == group.Key.IdProduct && x.IdSalesPlan == group.Key.IdSalesPlan;
             }).ToArray();
             var reference = group.First();
             bool hasRequirement = requirementMap.TryGetValue((group.Key.IdProduct, group.Key.IdAccessory),
@@ -192,23 +190,20 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
                 quantity = item.Quantity,
                 unitAmount = item.FinalPriceAmount + references.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
                 {
-                    return x.IdOrder == item.IdOrder &&
-                    x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan;
+                    return x.IdOrder == item.IdOrder && x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan;
                 }).Sum(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x) { return x.PriceAmount; }),
                 salesPlan = item.SalesPlanName,
                 options = new
                 {
                     accessories = references.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
                     {
-                        return x.IdOrder == item.IdOrder &&
-                    x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan;
+                        return x.IdOrder == item.IdOrder && x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan;
                     })
                 .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x) { return new { id = x.IdAccessory.ToString(), selected = true }; }).ToArray()
                 },
                 priceReferences = references.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
                 {
-                    return x.IdOrder == item.IdOrder && x.IdProduct == item.IdProduct &&
-                    x.IdSalesPlan == item.IdSalesPlan;
+                    return x.IdOrder == item.IdOrder && x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan;
                 }).Select(delegate (global::Shop.Data.Infrastructure.Store.StoreOrdersAdminData.AccessoryReferenceRow x)
                 {
                     return new

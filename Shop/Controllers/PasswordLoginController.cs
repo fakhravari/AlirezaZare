@@ -45,8 +45,7 @@ public sealed class PasswordLoginController(
     {
         try
         {
-            return email.Length <= 254 &&
-                   new MailAddress(email).Address.Equals(email, StringComparison.OrdinalIgnoreCase);
+            return email.Length <= 254 && new MailAddress(email).Address.Equals(email, StringComparison.OrdinalIgnoreCase);
         }
         catch (FormatException)
         {

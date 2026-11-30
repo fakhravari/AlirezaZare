@@ -35,8 +35,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         if (audit) return await GetAuditAsync(warehouseId, productId, search, salesPlan, from, to, paging, cancellationToken);
 
         if (summary)
-            return await GetSummaryAsync(warehouseId, productId, search, salesPlan, from, to, paging,
-                cancellationToken);
+            return await GetSummaryAsync(warehouseId, productId, search, salesPlan, from, to, paging, cancellationToken);
 
         var query = db.VoucherLines
             .AsNoTracking()

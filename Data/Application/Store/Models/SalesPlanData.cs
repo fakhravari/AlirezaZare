@@ -46,8 +46,7 @@ public sealed record SalesPlanCatalog(
             int id = product.GetProperty("id").GetInt32();
             decimal currentAmount = product.GetProperty("price").GetDecimal() * 1_000_000m;
             decimal discount = product.GetProperty("discountPercent").GetDecimal();
-            decimal listAmount =
-                decimal.Round(currentAmount * 100m / (100m - discount), 0, MidpointRounding.AwayFromZero);
+            decimal listAmount = decimal.Round(currentAmount * 100m / (100m - discount), 0, MidpointRounding.AwayFromZero);
             productIds.Add(id);
             HashSet<string> ids = [];
             HashSet<string> requiredIds = [];
@@ -87,10 +86,8 @@ public sealed record SalesPlanCatalog(
             if (!accessoryIds.TryGetValue(offer.ProductId, out HashSet<string>? productAccessoryIds) ||
                 productAccessoryIds is null)
                 throw new InvalidDataException("An offer references an unknown product.");
-            Dictionary<string, decimal> resolvedPrices =
-                new(accessoryPricesByProduct[offer.ProductId], StringComparer.Ordinal);
-            IReadOnlyDictionary<string, decimal> overrides =
-                offer.AccessoryPriceAmounts ?? new Dictionary<string, decimal>();
+            Dictionary<string, decimal> resolvedPrices = new(accessoryPricesByProduct[offer.ProductId], StringComparer.Ordinal);
+            IReadOnlyDictionary<string, decimal> overrides = offer.AccessoryPriceAmounts ?? new Dictionary<string, decimal>();
             if (overrides.Keys.Any(delegate (string key) { return !productAccessoryIds.Contains(key); }))
                 throw new InvalidDataException("An offer references an unknown accessory.");
             foreach ((string accessoryId, decimal amount) in overrides)
@@ -151,16 +148,14 @@ public sealed record SalesPlanCatalog(
                 offer.PriceAmount < 0 || offer.PriceAmount != decimal.Truncate(offer.PriceAmount) ||
                 offer.AccessoryPriceAmounts is null || offer.AccessoryPriceAmounts.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> price)
                 {
-                    return string.IsNullOrWhiteSpace(price.Key) || price.Value < 0 ||
-                    price.Value != decimal.Truncate(price.Value);
+                    return string.IsNullOrWhiteSpace(price.Key) || price.Value < 0 || price.Value != decimal.Truncate(price.Value);
                 }) ||
                 offer.AccessoryIds is { } configuredAccessoryIds &&
                 (configuredAccessoryIds.Any(string.IsNullOrWhiteSpace) ||
                  configuredAccessoryIds.Distinct(StringComparer.Ordinal).Count() != configuredAccessoryIds.Count) ||
                 offer.SpecificationOverrides is null || offer.SpecificationOverrides.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, string> specification)
                 {
-                    return string.IsNullOrWhiteSpace(specification.Key) || specification.Key.Length > 80 ||
-                    string.IsNullOrWhiteSpace(specification.Value) || specification.Value.Length > 240;
+                    return string.IsNullOrWhiteSpace(specification.Key) || specification.Key.Length > 80 || string.IsNullOrWhiteSpace(specification.Value) || specification.Value.Length > 240;
                 }) ||
                 offer.DiscountPercent is < 0 or >= 100 ||
                 offer.StockQuantity < 0 || offer.MaxPurchaseQuantity is < 1 or > 99)
@@ -178,8 +173,7 @@ public sealed record SalesPlanCatalog(
                 variant.DisabledSalesPlanIds.Any(delegate (string planId) { return !planIds.Contains(planId); }) ||
                 variant.StockBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> stock)
                 {
-                    return !planIds.Contains(stock.Key) || stock.Value < 0 ||
-                    stock.Value != decimal.Truncate(stock.Value * 1000m) / 1000m;
+                    return !planIds.Contains(stock.Key) || stock.Value < 0 || stock.Value != decimal.Truncate(stock.Value * 1000m) / 1000m;
                 }) ||
                 variant.PriceBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> price) { return !planIds.Contains(price.Key) || price.Value < 0 || price.Value != decimal.Truncate(price.Value); }) ||
                 variant.DiscountBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> discount) { return !planIds.Contains(discount.Key) || discount.Value is < 0 or >= 100; }))
@@ -235,8 +229,7 @@ public sealed record SalesPlanCatalog(
 
         decimal unitPrice = offer.FinalPriceAmount;
 
-        return new(productId, plan.Id, plan.Code, quantity, offer.PriceAmount, offer.DiscountPercent, unitPrice,
-            checked(unitPrice * quantity), Currency, nowUtc);
+        return new(productId, plan.Id, plan.Code, quantity, offer.PriceAmount, offer.DiscountPercent, unitPrice, checked(unitPrice * quantity), Currency, nowUtc);
     }
 
     private static bool IsUtc(DateTimeOffset value)
@@ -246,14 +239,12 @@ public sealed record SalesPlanCatalog(
 
     private static bool IsIdentifier(string? value)
     {
-        return !string.IsNullOrWhiteSpace(value) && value.Length <= 64 &&
-        Regex.IsMatch(value, "^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
+        return !string.IsNullOrWhiteSpace(value) && value.Length <= 64 && Regex.IsMatch(value, "^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
     }
 
     private static bool IsCode(string? value)
     {
-        return !string.IsNullOrWhiteSpace(value) && value.Length <= 64 &&
-        Regex.IsMatch(value, "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$", RegexOptions.CultureInvariant);
+        return !string.IsNullOrWhiteSpace(value) && value.Length <= 64 && Regex.IsMatch(value, "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$", RegexOptions.CultureInvariant);
     }
 }
 

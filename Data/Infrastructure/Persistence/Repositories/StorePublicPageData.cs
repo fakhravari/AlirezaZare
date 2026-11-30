@@ -43,9 +43,7 @@ public sealed class StorePublicPageData(ShopDbContext dbContext) : IStorePublicP
                         section.Body, section.SortOrder)).ToArray()
             })
             .SingleOrDefaultAsync(cancellationToken);
-        return page is null
-            ? null
-            : new ManagedPageData(page.Id, page.PageKey, page.RoutePath, page.Title, page.Description, page.Sections);
+        return page is null ? null : new ManagedPageData(page.Id, page.PageKey, page.RoutePath, page.Title, page.Description, page.Sections);
     }
 
     public async Task<IReadOnlyList<OrderTrackingData>> FindOrderTrackingCandidatesAsync(decimal orderId,

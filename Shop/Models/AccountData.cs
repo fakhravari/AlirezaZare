@@ -75,9 +75,7 @@ public static class AccountOrderStatus
 
     public static bool IsKnown(string status)
     {
-        return status is
-        PendingPayment or PaymentConfirmed or WarehouseConfirmed or InTransit or
-        ShippedToPost or Delivered or Cancelled;
+        return status is PendingPayment or PaymentConfirmed or WarehouseConfirmed or InTransit or ShippedToPost or Delivered or Cancelled;
     }
 
     public static string Label(string status)

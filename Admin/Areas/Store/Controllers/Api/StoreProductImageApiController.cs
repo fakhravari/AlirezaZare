@@ -32,9 +32,7 @@ public sealed class StoreProductImageApiController(
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(cancellationToken);
         var items = images.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductImageData image)
         {
-            return new ProductImageItem(image.Id, image.Path,
-            ContentCdn.ToUrl(image.Path, cdnBaseUrl), ContentCdn.ToUrl(image.ThumbnailPath, cdnBaseUrl),
-            image.IsDefault, image.SortOrder);
+            return new ProductImageItem(image.Id, image.Path, ContentCdn.ToUrl(image.Path, cdnBaseUrl), ContentCdn.ToUrl(image.ThumbnailPath, cdnBaseUrl), image.IsDefault, image.SortOrder);
         }).ToArray();
 
         return Ok(new { images = items });
@@ -88,8 +86,7 @@ public sealed class StoreProductImageApiController(
 
             var uploads = preparedImages.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreProductImageApiController.PreparedImage image)
             {
-                return new ProductImageUploadData(image.MainPath,
-                GetVariantPath(image.MainPath, "card"), image.ThumbnailPath);
+                return new ProductImageUploadData(image.MainPath, GetVariantPath(image.MainPath, "card"), image.ThumbnailPath);
             }).ToArray();
             if (!await data.AddImagesAsync(productId, productName, uploads, cancellationToken)) return NotFound();
 
@@ -157,8 +154,7 @@ public sealed class StoreProductImageApiController(
         {
             logger.LogWarning(exception, "Product image files could not be deleted for product {ProductId}", productId);
 
-            return Problem(statusCode: 502,
-                title: "تصویر از FTP حذف نشد؛ رکورد گالری حفظ شد. اتصال FTP را بررسی کنید.");
+            return Problem(statusCode: 502, title: "تصویر از FTP حذف نشد؛ رکورد گالری حفظ شد. اتصال FTP را بررسی کنید.");
         }
 
         if (!await data.DeleteImageRecordAsync(productId, path, cancellationToken)) return NotFound();

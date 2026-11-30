@@ -242,14 +242,12 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         if (!CanAccessVariantNames()) return Denied();
         if (!User.IsInRole("system.full-access")) return Denied();
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var node = await db.VariantNames.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (node is null) return Missing();
         if (await db.VariantNames.AnyAsync(x => x.IdParent == id, cancellationToken) ||
             await db.ProductVariants.AnyAsync(x => x.IdVariantName == id, cancellationToken))
-            return Conflict(new
-                { detail = "نامی که فرزند یا اتصال تنوع کالا دارد قابل حذف نیست؛ در صورت نیاز آن را غیرفعال کنید." });
+            return Conflict(new { detail = "نامی که فرزند یا اتصال تنوع کالا دارد قابل حذف نیست؛ در صورت نیاز آن را غیرفعال کنید." });
         db.VariantNames.Remove(node);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -263,8 +261,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         string name = input.Name?.Trim() ?? "";
         if (name.Length is < 1 or > 300 || input.IdParent == id && id.HasValue)
             return Validation("نام و والد مرجع تنوع معتبر نیست.");
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         VariantName? node = id.HasValue
             ? await db.VariantNames.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             : new VariantName { IsActive = true };
@@ -380,8 +377,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         if (!User.IsInRole("system.full-access")) return Denied();
         if (section is not ("units" or "unit-groups")) return Missing();
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         WarehouseUnit? unit = await db.WarehouseUnits.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (unit is null || (section == "units") != unit.IdParent.HasValue) return Missing();
 
@@ -391,11 +387,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                          await db.WarehouseProductUnits.AnyAsync(x => x.IdUnit == id, cancellationToken) ||
                          await db.VoucherLines.AnyAsync(x => x.IdUnit == id, cancellationToken);
             if (inUse)
-                return Conflict(new
-                {
-                    detail =
-                        "واحدی که زیرواحد، اتصال کالا یا سابقهٔ سند انبار دارد قابل حذف نیست؛ در صورت نیاز آن را غیرفعال کنید."
-                });
+                return Conflict(new { detail = "واحدی که زیرواحد، اتصال کالا یا سابقهٔ سند انبار دارد قابل حذف نیست؛ در صورت نیاز آن را غیرفعال کنید." });
         }
         else if (await db.WarehouseUnits.AnyAsync(x => x.IdParent == id, cancellationToken))
             return Conflict(new { detail = "گروه دارای واحد یا زیرگروه است و قابل حذف نیست." });
@@ -411,14 +403,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         if (!CanAccessVariants("variants")) return Denied();
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var variant = await db.ProductVariants.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (variant is null) return Missing();
 
-        bool hasOtherActiveVariant =
-            await db.ProductVariants.AnyAsync(x => x.IdProduct == variant.IdProduct && x.Id != id && x.IsActive,
-                cancellationToken);
+        bool hasOtherActiveVariant = await db.ProductVariants.AnyAsync(x => x.IdProduct == variant.IdProduct && x.Id != id && x.IsActive, cancellationToken);
         bool hasNonZeroStock = await db.InventoryItems
             .Where(item => item.IdVariant == id)
             .AnyAsync(item => db.StockBalances.Any(balance =>
@@ -446,8 +435,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     : "تنوع در قیمت، پیشنهاد فروش، سبد یا سفارش استفاده شده و قابل حذف نیست."
             });
 
-        var inventoryItems =
-            await db.InventoryItems.Where(x => x.IdVariant == id).ToListAsync(cancellationToken);
+        var inventoryItems = await db.InventoryItems.Where(x => x.IdVariant == id).ToListAsync(cancellationToken);
         if (inventoryItems.Count > 0)
         {
             var inventoryItemIds = inventoryItems.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.Id; }).ToArray();
@@ -485,8 +473,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         if (!await db.SalesPlanReferences.AnyAsync(x => x.Id == input.SalesPlanId && x.IsActive, cancellationToken))
             return Validation("طرح فروش انتخاب‌شده فعال نیست.");
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var links = await db.WarehouseStockOwners.Where(x => x.IdWarehouse == input.WarehouseId)
             .ToListAsync(cancellationToken);
         var selected = links.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IdStockOwner == input.SalesPlanId; });
@@ -512,8 +499,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var link = await db.WarehouseStockOwners.SingleOrDefaultAsync(
             x => x.IdWarehouse == warehouseId && x.IdStockOwner == ownerId, cancellationToken);
         if (link is null) return Missing();
@@ -528,8 +514,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                                                        document.IdWarehouse == warehouseId), cancellationToken)
             || await db.WarehouseStockMovements.AnyAsync(
                 x => x.IdWarehouse == warehouseId && x.IdSalesPlanReference == ownerId, cancellationToken))
-            return Conflict(new
-                { detail = "آخرین اتصال، مالک پیش‌فرض یا مالکی که سند یا گردش انبار دارد قابل حذف نیست." });
+            return Conflict(new { detail = "آخرین اتصال، مالک پیش‌فرض یا مالکی که سند یا گردش انبار دارد قابل حذف نیست." });
 
         var balances = await db.StockBalances
             .Where(x => x.IdWarehouse == warehouseId && x.IdSalesPlanReference == ownerId)
@@ -551,11 +536,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         CancellationToken cancellationToken)
     {
         if (!User.IsInRole("system.full-access")) return Denied();
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
-        var target =
-            await db.WarehouseStockOwners.SingleOrDefaultAsync(
-                x => x.IdWarehouse == warehouseId && x.IdStockOwner == ownerId, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        var target = await db.WarehouseStockOwners.SingleOrDefaultAsync(x => x.IdWarehouse == warehouseId && x.IdStockOwner == ownerId, cancellationToken);
         if (target is null) return Missing();
         await db.WarehouseStockOwners.Where(x => x.IdWarehouse == warehouseId && x.IsDefault)
             .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner> update) { update.SetProperty(x => x.IsDefault, false); }, cancellationToken);
@@ -580,19 +562,14 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 company.IsActive = false;
                 break;
             case "warehouses":
-                WarehouseEntity? warehouse =
-                    await db.Warehouses.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+                WarehouseEntity? warehouse = await db.Warehouses.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
                 if (warehouse is null) return Missing();
                 if (!await CanAccessWarehouseAsync(id, cancellationToken)) return Denied();
                 if (await IsSiteWarehouseAsync(id, cancellationToken))
                     return Conflict(new { detail = "ابتدا انبار پیش‌فرض سایت را به انبار دیگری منتقل کنید." });
                 if (warehouse.IsSalesWarehouse &&
                     await db.Companies.AnyAsync(x => x.Id == warehouse.IdCompany && x.IsActive, cancellationToken))
-                    return Conflict(new
-                    {
-                        detail =
-                            "شرکت فعال باید یک انبار فروش داشته باشد؛ ابتدا انبار فروش دیگری برای همین شرکت تعیین کنید."
-                    });
+                    return Conflict(new { detail = "شرکت فعال باید یک انبار فروش داشته باشد؛ ابتدا انبار فروش دیگری برای همین شرکت تعیین کنید." });
                 warehouse.IsActive = false;
                 break;
             case "voucher-types":
@@ -602,8 +579,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 type.UpdatedAtUtc = DateTime.UtcNow;
                 break;
             case "references":
-                WarehouseParty? party =
-                    await db.WarehouseParties.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+                WarehouseParty? party = await db.WarehouseParties.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
                 if (party is null) return Missing();
                 if (party.IdWarehouse.HasValue &&
                     !await CanAccessWarehouseAsync(party.IdWarehouse.Value, cancellationToken)) return Denied();
@@ -614,32 +590,21 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 WarehouseUnit? unit = await db.WarehouseUnits.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
                 if (unit is null) return Missing();
                 if (await db.WarehouseProductUnits.AnyAsync(x => x.IdUnit == id && x.IsActive, cancellationToken))
-                    return Conflict(new
-                    {
-                        detail =
-                            "این واحد هنوز در تعریف واحدهای کالا استفاده می‌شود؛ ابتدا آن اتصال‌ها را غیرفعال کنید."
-                    });
+                    return Conflict(new { detail = "این واحد هنوز در تعریف واحدهای کالا استفاده می‌شود؛ ابتدا آن اتصال‌ها را غیرفعال کنید." });
                 unit.IsActive = false;
                 break;
             case "unit-groups":
-                WarehouseUnit? group =
-                    await db.WarehouseUnits.SingleOrDefaultAsync(x => x.Id == id && x.IdParent == null,
-                        cancellationToken);
+                WarehouseUnit? group = await db.WarehouseUnits.SingleOrDefaultAsync(x => x.Id == id && x.IdParent == null, cancellationToken);
                 if (group is null) return Missing();
                 if (await db.WarehouseUnits.AnyAsync(x => x.IdParent == id && x.IsActive, cancellationToken))
-                    return Conflict(new
-                    {
-                        detail = "برای غیرفعال‌کردن گروه، ابتدا واحدهای فعال آن را به گروه دیگری منتقل یا غیرفعال کنید."
-                    });
+                    return Conflict(new { detail = "برای غیرفعال‌کردن گروه، ابتدا واحدهای فعال آن را به گروه دیگری منتقل یا غیرفعال کنید." });
                 group.IsActive = false;
                 break;
             case "product-units":
-                WarehouseProductUnit? productUnit =
-                    await db.WarehouseProductUnits.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+                WarehouseProductUnit? productUnit = await db.WarehouseProductUnits.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
                 if (productUnit is null) return Missing();
                 if (productUnit.IsBaseUnit)
-                    return Conflict(new
-                        { detail = "واحد اصلی کالا را غیرفعال نکنید؛ ابتدا واحد اصلی دیگری انتخاب کنید." });
+                    return Conflict(new { detail = "واحد اصلی کالا را غیرفعال نکنید؛ ابتدا واحد اصلی دیگری انتخاب کنید." });
                 productUnit.IsActive = false;
                 break;
             case "variant-names":
@@ -668,34 +633,23 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 {
                     if (!User.IsInRole("system.full-access") &&
                         !User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Deactivate")) return Denied();
-                    ProductVariant? variant =
-                        await db.ProductVariants.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+                    ProductVariant? variant = await db.ProductVariants.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
                     if (variant is null) return Missing();
                     if (variant.IsActive && !await db.ProductVariants.AnyAsync(
                             x => x.IdProduct == variant.IdProduct && x.Id != variant.Id && x.IsActive,
                             cancellationToken))
-                        return Conflict(new
-                        {
-                            detail =
-                                "کالای دارای تنوع باید حداقل یک تنوع فعال داشته باشد؛ آخرین تنوع فعال را نمی‌توان غیرفعال کرد."
-                        });
+                        return Conflict(new { detail = "کالای دارای تنوع باید حداقل یک تنوع فعال داشته باشد؛ آخرین تنوع فعال را نمی‌توان غیرفعال کرد." });
                     if (variant.IsDefault)
-                        return Conflict(new
-                            { detail = "تنوع پیش‌فرض قابل غیرفعال‌سازی نیست؛ ابتدا تنوع فعال دیگری را پیش‌فرض کنید." });
+                        return Conflict(new { detail = "تنوع پیش‌فرض قابل غیرفعال‌سازی نیست؛ ابتدا تنوع فعال دیگری را پیش‌فرض کنید." });
                     bool hasStock = await db.InventoryItems
                         .Where(item => item.IdVariant == id)
                         .AnyAsync(item => db.StockBalances.Any(balance =>
                             balance.IdInventoryItem == item.Id && balance.Quantity != 0), cancellationToken);
                     if (hasStock)
-                        return Conflict(new
-                        {
-                            detail =
-                                "این تنوع موجودی دارد؛ ابتدا از بخش گردش انبار موجودی آن را صفر کنید، سپس دوباره برای غیرفعال‌سازی اقدام کنید."
-                        });
+                        return Conflict(new { detail = "این تنوع موجودی دارد؛ ابتدا از بخش گردش انبار موجودی آن را صفر کنید، سپس دوباره برای غیرفعال‌سازی اقدام کنید." });
                     variant.IsActive = false;
                     variant.UpdatedAtUtc = DateTime.UtcNow;
-                    var inventoryItem =
-                        await db.InventoryItems.SingleOrDefaultAsync(x => x.IdVariant == id, cancellationToken);
+                    var inventoryItem = await db.InventoryItems.SingleOrDefaultAsync(x => x.IdVariant == id, cancellationToken);
                     if (inventoryItem is not null) inventoryItem.IsActive = false;
                     await db.SaveChangesAsync(cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
@@ -715,8 +669,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         if (!CanAccessVariants("variants")) return Denied();
         if (!User.IsInRole("system.full-access") &&
             !User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Save")) return Denied();
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         ProductVariant? variant = await db.ProductVariants.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (variant is null) return Missing();
         if (variant.IsActive) return Success(new { message = "تنوع از قبل فعال است." });
@@ -724,9 +677,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             return Conflict(new { detail = "نام مرجع این تنوع غیرفعال است؛ ابتدا نام مرجع را فعال کنید." });
         if (!await db.Products.AnyAsync(x => x.Id == variant.IdProduct && x.IsWarehouseEnabled, cancellationToken))
             return Conflict(new { detail = "کالای فعال پیدا نشد." });
-        bool hasOtherActive =
-            await db.ProductVariants.AnyAsync(x => x.IdProduct == variant.IdProduct && x.Id != id && x.IsActive,
-                cancellationToken);
+        bool hasOtherActive = await db.ProductVariants.AnyAsync(x => x.IdProduct == variant.IdProduct && x.Id != id && x.IsActive, cancellationToken);
         if (!hasOtherActive)
         {
             bool hasUnvariedVouchers = await db.VoucherLines
@@ -742,17 +693,12 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     item.Id == balance.IdInventoryItem && item.IdProduct == variant.IdProduct &&
                     item.IdVariant == null) && balance.Quantity != 0, cancellationToken);
             if (hasUnvariedVouchers || hasUnvariedMovements || hasUnvariedBalance)
-                return Conflict(new
-                {
-                    detail =
-                        "برای این کالا سند انبار یا موجودی بدون تنوع ثبت شده است؛ ابتدا اتصال موجودی را بررسی کنید."
-                });
+                return Conflict(new { detail = "برای این کالا سند انبار یا موجودی بدون تنوع ثبت شده است؛ ابتدا اتصال موجودی را بررسی کنید." });
         }
 
         variant.IsActive = true;
         variant.UpdatedAtUtc = DateTime.UtcNow;
-        var inventoryItem =
-            await db.InventoryItems.SingleOrDefaultAsync(x => x.IdVariant == id, cancellationToken);
+        var inventoryItem = await db.InventoryItems.SingleOrDefaultAsync(x => x.IdVariant == id, cancellationToken);
         if (inventoryItem is not null) inventoryItem.IsActive = true;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -881,8 +827,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     return Validation("انبار متصل به سایت باید فعال باشد.");
 
                 if (await IsSiteWarehouseAsync(id ?? 0, cancellationToken) && !input.IsSalesWarehouse)
-                    return Conflict(new
-                        { detail = "انبار متصل به سایت باید تا زمان جابه‌جایی اتصال، انبار فروش بماند." });
+                    return Conflict(new { detail = "انبار متصل به سایت باید تا زمان جابه‌جایی اتصال، انبار فروش بماند." });
 
                 if (input.IsSiteWarehouse && !User.IsInRole("system.full-access")) return Denied();
 
@@ -892,11 +837,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (id.HasValue && entity is null) return Missing();
 
                 if (id.HasValue && entity.IsSalesWarehouse && !input.IsSalesWarehouse)
-                    return Conflict(new
-                    {
-                        detail =
-                            "شرکت فعال باید یک انبار فروش داشته باشد؛ برای انتقال نقش، انبار فروش جایگزین را فعال کنید."
-                    });
+                    return Conflict(new { detail = "شرکت فعال باید یک انبار فروش داشته باشد؛ برای انتقال نقش، انبار فروش جایگزین را فعال کنید." });
 
                 WarehouseEntity? previousSalesWarehouse = input.IsSalesWarehouse
                     ? await db.Warehouses.SingleOrDefaultAsync(
@@ -905,13 +846,9 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     : null;
                 if (previousSalesWarehouse is not null &&
                     await IsSiteWarehouseAsync(previousSalesWarehouse.Id, cancellationToken))
-                    return Conflict(new
-                    {
-                        detail = "انبار فروش فعلی به سایت متصل است؛ ابتدا اتصال سایت را به انبار فروش دیگری منتقل کنید."
-                    });
+                    return Conflict(new { detail = "انبار فروش فعلی به سایت متصل است؛ ابتدا اتصال سایت را به انبار فروش دیگری منتقل کنید." });
 
-                await using var transaction =
-                    await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+                await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
                 if (await db.Warehouses.AnyAsync(
                         x => x.IdCompany == input.CompanyId && x.Name == input.Name.Trim() &&
                              (!id.HasValue || x.Id != id.Value), cancellationToken))
@@ -965,15 +902,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
                 if (id.HasValue && await db.Vouchers.AnyAsync(x => x.IdVoucherType == id)
                                 && (entity.Direction != input.Direction || entity.AffectsStock != input.AffectsStock))
-                    return Conflict(new
-                    {
-                        detail =
-                            "جهت و اثر موجودی سندی که سابقه دارد قابل تغییر نیست؛ آن را غیرفعال و نوع تازه تعریف کنید."
-                    });
+                    return Conflict(new { detail = "جهت و اثر موجودی سندی که سابقه دارد قابل تغییر نیست؛ آن را غیرفعال و نوع تازه تعریف کنید." });
 
                 if (entity.IsSystemSalesDispatch && (input.Direction != "I" || !input.AffectsStock))
-                    return Conflict(new
-                        { detail = "حوالهٔ سیستمی فروش باید خروجی و مؤثر بر موجودی باشد." });
+                    return Conflict(new { detail = "حوالهٔ سیستمی فروش باید خروجی و مؤثر بر موجودی باشد." });
 
                 entity.Name = input.Name.Trim();
                 entity.Direction = input.Direction;
@@ -1058,11 +990,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
                 if (id.HasValue && !input.IsActive &&
                     await db.WarehouseProductUnits.AnyAsync(x => x.IdUnit == id.Value && x.IsActive, cancellationToken))
-                    return Conflict(new
-                    {
-                        detail =
-                            "این واحد برای کالا استفاده می‌شود؛ ابتدا واحدهای وابسته را تغییر دهید یا غیرفعال کنید."
-                    });
+                    return Conflict(new { detail = "این واحد برای کالا استفاده می‌شود؛ ابتدا واحدهای وابسته را تغییر دهید یا غیرفعال کنید." });
 
                 entity.NameFa = input.NameFa.Trim();
                 entity.NameEn = string.IsNullOrWhiteSpace(input.NameEn) ? null : input.NameEn.Trim();
@@ -1092,8 +1020,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (entity is null) return Missing();
                 if (id.HasValue && entity.IsActive && !input.IsActive &&
                     await db.WarehouseUnits.AnyAsync(x => x.IdParent == id.Value && x.IsActive, cancellationToken))
-                    return Conflict(new
-                        { detail = "گروه دارای عضو فعال است؛ ابتدا اعضای آن را جابه‌جا یا غیرفعال کنید." });
+                    return Conflict(new { detail = "گروه دارای عضو فعال است؛ ابتدا اعضای آن را جابه‌جا یا غیرفعال کنید." });
 
                 entity.NameFa = name;
                 entity.NameEn = string.IsNullOrWhiteSpace(input.NameEn) ? null : input.NameEn.Trim();
@@ -1111,9 +1038,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     input.ConversionFactor > 999999999.999999999m)
                     return Validation("کالا، واحد و ضریب تبدیل در محدودهٔ مجاز الزامی است.");
 
-                WarehouseProduct? product =
-                    await db.Products.SingleOrDefaultAsync(x => x.Id == input.ProductId && x.IsWarehouseEnabled,
-                        cancellationToken);
+                WarehouseProduct? product = await db.Products.SingleOrDefaultAsync(x => x.Id == input.ProductId && x.IsWarehouseEnabled, cancellationToken);
                 if (product is null ||
                     !await db.WarehouseUnits.AnyAsync(x => x.Id == input.UnitId && x.IdParent != null && x.IsActive,
                         cancellationToken))
@@ -1133,22 +1058,19 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                         x => x.IdProduct == input.ProductId && x.IdUnit == input.UnitId, cancellationToken);
                 if (id.HasValue && entity is null) return Missing();
                 if (entity is { IsActive: false })
-                    return Conflict(new
-                        { detail = "واحد غیرفعال‌شده فقط در تاریخچه قابل مشاهده است و دوباره فعال نمی‌شود." });
+                    return Conflict(new { detail = "واحد غیرفعال‌شده فقط در تاریخچه قابل مشاهده است و دوباره فعال نمی‌شود." });
 
                 if (entity is not null && entity.IdProduct != input.ProductId && entity.IsBaseUnit)
                     return Conflict(new { detail = "واحد اصلی کالا را نمی‌توان به کالای دیگری منتقل کرد." });
 
                 if (entity?.IsBaseUnit == true && (!input.IsBaseUnit || !input.IsActive))
-                    return Conflict(new
-                        { detail = "واحد اصلی کالا باید فعال بماند؛ ابتدا واحد اصلی جایگزین را تعریف کنید." });
+                    return Conflict(new { detail = "واحد اصلی کالا باید فعال بماند؛ ابتدا واحد اصلی جایگزین را تعریف کنید." });
 
                 if (!input.IsBaseUnit && !await db.WarehouseProductUnits.AnyAsync(
                         x => x.IdProduct == input.ProductId && x.IsBaseUnit && x.IsActive, cancellationToken))
                     return Validation("ابتدا واحد اصلی فعال کالا را تعریف کنید.");
 
-                await using var transaction =
-                    await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+                await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
                 entity ??= new WarehouseProductUnit();
                 if (input.IsBaseUnit)
                 {
@@ -1160,10 +1082,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 else
                 {
                     if (entity.IsBaseUnit && entity.IdProduct == input.ProductId)
-                        return Conflict(new
-                        {
-                            detail = "واحد اصلی کالا قابل تبدیل به واحد فرعی نیست؛ ابتدا واحد اصلی جدید را تعریف کنید."
-                        });
+                        return Conflict(new { detail = "واحد اصلی کالا قابل تبدیل به واحد فرعی نیست؛ ابتدا واحد اصلی جدید را تعریف کنید." });
 
                     entity.ConversionFactor =
                         decimal.Truncate(input.ConversionFactor * 1_000_000_000m) / 1_000_000_000m;
@@ -1187,8 +1106,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (input is null || (!id.HasValue && input.ProductId < 1) || input.VariantNameId < 1)
                     return Validation("نام تنوع را از مرجع انتخاب کنید و برای تنوع جدید، کالا را تعیین کنید.");
 
-                await using var transaction =
-                    await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+                await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
                 ProductVariant entity = id.HasValue
                     ? await db.ProductVariants.SingleOrDefaultAsync(x => x.Id == id, cancellationToken) ?? null!
                     : new ProductVariant();
@@ -1197,9 +1115,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (id.HasValue && entity.IdProduct != input.ProductId)
                     return Conflict(new { detail = "کالای تنوع پس از ایجاد قابل تغییر نیست." });
                 decimal productId = id.HasValue ? entity.IdProduct : input.ProductId;
-                WarehouseProduct? product =
-                    await db.Products.SingleOrDefaultAsync(x => x.Id == productId && x.IsWarehouseEnabled,
-                        cancellationToken);
+                WarehouseProduct? product = await db.Products.SingleOrDefaultAsync(x => x.Id == productId && x.IsWarehouseEnabled, cancellationToken);
                 if (product is null) return Validation("محصول فعال پیدا نشد.");
                 // Activating the first variant would hide the unvaried inventory from the store.
                 if (input.IsActive && !entity.IsActive &&
@@ -1219,11 +1135,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                             item.Id == balance.IdInventoryItem && item.IdProduct == productId &&
                             item.IdVariant == null) && balance.Quantity != 0, cancellationToken);
                     if (hasUnvariedVouchers || hasUnvariedMovements || hasUnvariedBalance)
-                        return Conflict(new
-                        {
-                            detail =
-                                "برای این کالا سند انبار یا موجودی بدون تنوع ثبت شده است؛ امکان فعال‌سازی نخستین تنوع وجود ندارد."
-                        });
+                        return Conflict(new { detail = "برای این کالا سند انبار یا موجودی بدون تنوع ثبت شده است؛ امکان فعال‌سازی نخستین تنوع وجود ندارد." });
                 }
 
                 if (!await db.VariantNames.AnyAsync(x => x.Id == input.VariantNameId && x.IsActive, cancellationToken))
@@ -1234,15 +1146,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (id.HasValue && entity.IsActive && !input.IsActive &&
                     !await db.ProductVariants.AnyAsync(x => x.IdProduct == productId && x.Id != entity.Id && x.IsActive,
                         cancellationToken))
-                    return Conflict(new
-                    {
-                        detail =
-                            "کالای دارای تنوع باید حداقل یک تنوع فعال داشته باشد؛ آخرین تنوع فعال را نمی‌توان غیرفعال کرد."
-                    });
+                    return Conflict(new { detail = "کالای دارای تنوع باید حداقل یک تنوع فعال داشته باشد؛ آخرین تنوع فعال را نمی‌توان غیرفعال کرد." });
 
                 if (entity.IsDefault && !input.IsActive)
-                    return Conflict(new
-                        { detail = "تنوع پیش‌فرض را نمی‌توان غیرفعال کرد؛ ابتدا تنوع فعال دیگری را پیش‌فرض کنید." });
+                    return Conflict(new { detail = "تنوع پیش‌فرض را نمی‌توان غیرفعال کرد؛ ابتدا تنوع فعال دیگری را پیش‌فرض کنید." });
 
                 bool hasOtherDefault = await db.ProductVariants.AnyAsync(
                     x => x.IdProduct == productId && x.Id != (id ?? 0) && x.IsDefault && x.IsActive, cancellationToken);
@@ -1341,8 +1248,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     private bool CanAccessVariantNames()
     {
-        return User.IsInRole("system.full-access") ||
-        User.HasClaim("admin_permission", "Warehouse:Features:Index:variant-names");
+        return User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Warehouse:Features:Index:variant-names");
     }
 
     private static bool IsColorFeatureName(string name)
@@ -1387,14 +1293,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         foreach (VariantAttributeInput item in input)
         {
             var feature = await db.StoreCatalogFeatures.SingleAsync(x => x.Id == item.AttributeId, cancellationToken);
-            var selected =
-                await db.StoreCatalogFeatures.SingleAsync(x => x.Id == item.ValueId && x.IdParent == feature.Id,
-                    cancellationToken);
+            var selected = await db.StoreCatalogFeatures.SingleAsync(x => x.Id == item.ValueId && x.IdParent == feature.Id, cancellationToken);
             var oldValue = oldValues.FirstOrDefault(x => x.Label == feature.Name && x.DisplayValue == selected.Name);
             if (oldValue is not null)
             {
-                var preserved =
-                    await db.ProductAttributeValues.SingleAsync(x => x.Id == oldValue.ValueId, cancellationToken);
+                var preserved = await db.ProductAttributeValues.SingleAsync(x => x.Id == oldValue.ValueId, cancellationToken);
                 if (IsColorFeatureName(feature.Name)) preserved.Swatch = selected.HexCode;
                 db.ProductVariantAttributeValues.Add(new ProductVariantAttributeValue
                     { IdProduct = variant.IdProduct, ProductVariant = variant, AttributeValue = preserved });
@@ -1405,9 +1308,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
             string attributeKey = $"catalog-{feature.Id}";
             string valueKey = $"catalog-{selected.Id}";
-            var attribute =
-                await db.ProductAttributes.SingleOrDefaultAsync(
-                    x => x.IdProduct == variant.IdProduct && x.Key == attributeKey, cancellationToken);
+            var attribute = await db.ProductAttributes.SingleOrDefaultAsync( x => x.IdProduct == variant.IdProduct && x.Key == attributeKey, cancellationToken);
             if (attribute is null)
             {
                 attribute = new ProductAttribute
@@ -1532,9 +1433,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             query = query.Where(x => companyIds.Contains(x.Id));
         }
 
-        return Success(await query.OrderBy(x => x.Name)
-            .Select(x => new { x.Id, x.Code, x.Name, x.Phone, x.Address, x.Description, x.IsActive })
-            .ToListAsync(cancellationToken));
+        return Success(await query.OrderBy(x => x.Name) .Select(x => new { x.Id, x.Code, x.Name, x.Phone, x.Address, x.Description, x.IsActive }) .ToListAsync(cancellationToken));
     }
 
     private async Task<AdminOperationResult> GetReferencesAsync(CancellationToken cancellationToken)
@@ -1555,9 +1454,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             query = query.Where(x => x.IdWarehouse == null || allowed.Contains(x.IdWarehouse.Value));
         }
 
-        return Success(await query.OrderBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.PartyType, x.ExternalPartyKey, x.IdWarehouse, x.IsActive })
-            .ToListAsync(cancellationToken));
+        return Success(await query.OrderBy(x => x.Name) .Select(x => new { x.Id, x.Name, x.PartyType, x.ExternalPartyKey, x.IdWarehouse, x.IsActive }) .ToListAsync(cancellationToken));
     }
 
     private async Task<AdminOperationResult> GetSalesPlanMappingAsync(CancellationToken cancellationToken)
@@ -1718,31 +1615,23 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
     {
-        return db.StoreSiteIdentities.AsNoTracking()
-            .AnyAsync(x => x.Id == 1 && x.IdWarehouse == warehouseId, cancellationToken);
+        return db.StoreSiteIdentities.AsNoTracking() .AnyAsync(x => x.Id == 1 && x.IdWarehouse == warehouseId, cancellationToken);
     }
 
     private async Task<bool> CanAccessWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
     {
         if (User.IsInRole("system.full-access")) return true;
 
-        long userId =
-            long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out long parsed)
-                ? parsed
-                : 0;
+        long userId = long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out long parsed) ? parsed : 0;
 
-        return await db.AdminSystemUserWarehouses.AsNoTracking()
-            .AnyAsync(x => x.IdUser == userId && x.IdWarehouse == warehouseId, cancellationToken);
+        return await db.AdminSystemUserWarehouses.AsNoTracking() .AnyAsync(x => x.IdUser == userId && x.IdWarehouse == warehouseId, cancellationToken);
     }
 
     private async Task<bool> CanAccessCompanyAsync(long companyId, CancellationToken cancellationToken)
     {
         if (User.IsInRole("system.full-access")) return true;
 
-        long userId =
-            long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out long parsed)
-                ? parsed
-                : 0;
+        long userId = long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out long parsed) ? parsed : 0;
 
         return await db.AdminSystemUserWarehouses
             .AsNoTracking()
@@ -1770,8 +1659,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     private static bool ValidCodeName(string? code, string? name, int codeMax, int nameMax)
     {
-        return !string.IsNullOrWhiteSpace(code) && code.Trim().Length <= codeMax && !string.IsNullOrWhiteSpace(name) &&
-        name.Trim().Length <= nameMax;
+        return !string.IsNullOrWhiteSpace(code) && code.Trim().Length <= codeMax && !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= nameMax;
     }
 
     private static string? NormalizeOptional(string? value)

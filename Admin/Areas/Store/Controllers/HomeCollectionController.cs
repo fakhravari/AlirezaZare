@@ -18,13 +18,11 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         return View(new HomeCollectionModel(
             result.Products.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionProductData x)
             {
-                return new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Code, x.SortOrder,
-                x.IsStoreEnabled);
+                return new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Code, x.SortOrder, x.IsStoreEnabled);
             }).ToList(),
             result.Tabs.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionTabData x)
             {
-                return new HomeCollectionTab(x.Id, x.CategoryId, x.Name, x.SortOrder, x.IsActive,
-                x.CategoryActive, x.ProductCount);
+                return new HomeCollectionTab(x.Id, x.CategoryId, x.Name, x.SortOrder, x.IsActive, x.CategoryActive, x.ProductCount);
             }).ToList(),
             result.Categories.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionCategoryData x) { return new HomeCollectionCategory(x.Id, x.Name, x.ProductCount); }).ToList(),
             result.TabsReady));

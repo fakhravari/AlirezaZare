@@ -13,8 +13,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
 {
     public Task<long?> ReadSalesWarehouseIdAsync(CancellationToken ct)
     {
-        return db.StoreSiteIdentities.AsNoTracking()
-        .Where(x => x.Id == 1).Select(x => x.IdWarehouse).SingleOrDefaultAsync(ct);
+        return db.StoreSiteIdentities.AsNoTracking() .Where(x => x.Id == 1).Select(x => x.IdWarehouse).SingleOrDefaultAsync(ct);
     }
 
     public async Task<PaidOrderPageData> ReadPaidOrdersAsync(string search, int page, int pageSize,

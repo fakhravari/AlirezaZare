@@ -71,11 +71,7 @@ public sealed class ProductFeedbackApiController(IProductFeedbackRepository feed
 
         ProductFeedbackLegacyItem[] items = request.Items.Select(delegate (global::Shop.Controllers.Api.ProductFeedbackApiController.LegacyFeedbackItem item)
         {
-            return new ProductFeedbackLegacyItem(
-            item.Name!.Trim(),
-            item.Text!.Trim(),
-            type == "reviews" ? item.Rating : null,
-            item.CreatedAt);
+            return new ProductFeedbackLegacyItem( item.Name!.Trim(), item.Text!.Trim(), type == "reviews" ? item.Rating : null, item.CreatedAt);
         }).ToArray();
         int? imported = await feedback.ImportLegacyAsync(productId, ProfileId, type, items, cancellationToken);
         if (!imported.HasValue) return NotFound();

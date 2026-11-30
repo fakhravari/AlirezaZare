@@ -58,13 +58,9 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
 
         foreach (AdminPermissionData permission in granted.Values.Where(delegate (global::Shop.Data.Application.Admin.Contracts.AdminPermissionData x)
         {
-            return !string.IsNullOrWhiteSpace(x.Area)
-                                                                         && !string.IsNullOrWhiteSpace(x.Controller) &&
-                                                                         !string.IsNullOrWhiteSpace(x.Action);
+            return !string.IsNullOrWhiteSpace(x.Area) && !string.IsNullOrWhiteSpace(x.Controller) && !string.IsNullOrWhiteSpace(x.Action);
         }))
-            claims.Add(new Claim("admin_permission",
-                RoutePermission(permission.Area ?? "", permission.Controller ?? "", permission.Action ?? "",
-                    permission.FeatureKey)));
+            claims.Add(new Claim("admin_permission", RoutePermission(permission.Area ?? "", permission.Controller ?? "", permission.Action ?? "", permission.FeatureKey)));
 
         var identity = new ClaimsIdentity(claims, "AdminCookie");
 
@@ -73,9 +69,7 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
 
     public static string RoutePermission(string area, string controller, string action, string? featureKey = null)
     {
-        return string.IsNullOrWhiteSpace(featureKey)
-            ? $"{area}:{controller}:{action}"
-            : $"{area}:{controller}:{action}:{featureKey}";
+        return string.IsNullOrWhiteSpace(featureKey) ? $"{area}:{controller}:{action}" : $"{area}:{controller}:{action}:{featureKey}";
     }
 }
 
@@ -302,8 +296,7 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
                                  && string.Equals(Convert.ToString(route.GetValueOrDefault("section")), "products",
                                      StringComparison.OrdinalIgnoreCase) && user.FindAll("admin_permission").Any(delegate (global::System.Security.Claims.Claim claim)
                                      {
-                                         return string.Equals(claim.Value,
-                                     AdminAuthentication.RoutePermission("Store", "Catalog", "Products"), StringComparison.OrdinalIgnoreCase);
+                                         return string.Equals(claim.Value, AdminAuthentication.RoutePermission("Store", "Catalog", "Products"), StringComparison.OrdinalIgnoreCase);
                                      });
 
         if (user.Identity?.IsAuthenticated == true

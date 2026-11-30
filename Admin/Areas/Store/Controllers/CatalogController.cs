@@ -7,8 +7,7 @@ public sealed class CatalogController : Controller
 {
     public IActionResult Products()
     {
-        return CatalogPage("products", "کالاها و پیش‌نویس‌ها",
-        "کالاهای منتشرشده و پیش‌نویس‌های کاتالوگ فروشگاه.");
+        return CatalogPage("products", "کالاها و پیش‌نویس‌ها", "کالاهای منتشرشده و پیش‌نویس‌های کاتالوگ فروشگاه.");
     }
 
     public IActionResult ProductDetails(long id)

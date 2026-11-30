@@ -62,8 +62,7 @@ public sealed class StoreContactMessagesAdminApiController(
         if (item is null) return NotFound();
 
         if (string.IsNullOrWhiteSpace(item.Email) || !MailAddress.TryCreate(item.Email, out var recipient))
-            return Ok(new
-                { saved = true, emailSent = false, message = "پاسخ ثبت شد؛ برای این پیام ایمیل مشتری ثبت نشده است." });
+            return Ok(new { saved = true, emailSent = false, message = "پاسخ ثبت شد؛ برای این پیام ایمیل مشتری ثبت نشده است." });
 
         try
         {

@@ -14,9 +14,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             .OrderByDescending(x => x.IsRegular).ThenBy(x => x.Code).ToListAsync(cancellationToken);
         List<StoreSalesPlanRow> plans = planEntities.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference x)
         {
-            return new StoreSalesPlanRow(x.StoreSalesPlanKey, x.Code,
-                x.DisplayName, x.PlanType, x.IsRegular, x.IsActive, x.StartsAtUtc, x.EndsAtUtc, x.Label,
-                x.ShowCountdown);
+            return new StoreSalesPlanRow(x.StoreSalesPlanKey, x.Code, x.DisplayName, x.PlanType, x.IsRegular, x.IsActive, x.StartsAtUtc, x.EndsAtUtc, x.Label, x.ShowCountdown);
         })
             .ToList();
 
@@ -70,8 +68,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             .ToListAsync(cancellationToken);
         var planProductPrices = activePriceRows.Where(delegate (global::Shop.Data.Domain.Store.Entities.StorePriceVersion x)
         {
-            return !x.IdVariant.HasValue &&
-                                                           !x.IdAccessory.HasValue;
+            return !x.IdVariant.HasValue && !x.IdAccessory.HasValue;
         })
             .ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StorePriceVersion x) { return (x.IdProduct, x.IdSalesPlan); });
         var variantPrices = activePriceRows.Where(delegate (global::Shop.Data.Domain.Store.Entities.StorePriceVersion x) { return x.IdVariant.HasValue; })

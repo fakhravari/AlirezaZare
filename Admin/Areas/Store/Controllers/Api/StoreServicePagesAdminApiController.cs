@@ -52,8 +52,7 @@ public sealed class StoreServicePagesAdminApiController(IStoreContentAdminData d
 
         var sectionData = sections.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreServicePagesAdminApiController.SectionInput section)
         {
-            return new ManagedPageSectionEditData(section.SectionKey!.Trim(),
-            string.IsNullOrWhiteSpace(section.Heading) ? null : section.Heading!.Trim(), section.Body!.Trim(), true);
+            return new ManagedPageSectionEditData(section.SectionKey!.Trim(), string.IsNullOrWhiteSpace(section.Heading) ? null : section.Heading!.Trim(), section.Body!.Trim(), true);
         })
             .ToArray();
         if (!await data.SaveManagedPageAsync(pageKey, title, description, input.IsPublished, sectionData, ct))

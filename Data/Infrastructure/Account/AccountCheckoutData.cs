@@ -120,8 +120,7 @@ public sealed class AccountCheckoutData(
             else if (row.IdVariant.HasValue)
                 return CheckoutResult.Conflict(new { code = "product-variant-unavailable" });
 
-            ProductPurchaseConfiguration? configuration =
-                await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)row.IdProduct), row.SalesPlanId, ct);
+            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)row.IdProduct), row.SalesPlanId, ct);
             if (configuration is null)
                 return CheckoutResult.Conflict(new { code = "product-options-unavailable" });
 
@@ -154,9 +153,7 @@ public sealed class AccountCheckoutData(
             if (selectedAccessoryKeys.Distinct(StringComparer.Ordinal).Count() != selectedAccessoryKeys.Length ||
                 configuration.Accessories.Any(delegate (global::Shop.Data.Application.Store.Models.ProductAccessoryRow accessory)
                 {
-                    return accessory.IsRequired &&
-                                                           !selectedAccessoryKeys.Contains(accessory.Key,
-                                                               StringComparer.Ordinal);
+                    return accessory.IsRequired && !selectedAccessoryKeys.Contains(accessory.Key, StringComparer.Ordinal);
                 }) ||
                 selectedAccessoryKeys.Any(delegate (string key) { return configuration.Accessories.All(delegate (global::Shop.Data.Application.Store.Models.ProductAccessoryRow accessory) { return accessory.Key != key; }); }) ||
                 offer.AccessoryIds is { } allowedAccessories &&
@@ -198,8 +195,7 @@ public sealed class AccountCheckoutData(
         if (addressId < 1 ||
             paymentMethod != "zarinpal") return CheckoutResult.BadRequest(new { code = "invalid-checkout" });
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var storedCartRows = await db.AccountCarts
             .AsNoTracking()
             .Join(
@@ -267,8 +263,7 @@ public sealed class AccountCheckoutData(
         }).ToList();
         if (cartLines.Any(delegate (global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine item)
         {
-            return item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 ||
-                                  item.Quantity is < 1 or > 99 || string.IsNullOrWhiteSpace(item.SalesPlanId);
+            return item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity is < 1 or > 99 || string.IsNullOrWhiteSpace(item.SalesPlanId);
         }))
             return CheckoutResult.Conflict(new { code = "invalid-account-cart" });
 
@@ -365,8 +360,7 @@ public sealed class AccountCheckoutData(
                     .SingleOrDefaultAsync(ct);
                 if (productName is null) return CheckoutResult.Conflict(new { code = "product-unavailable" });
 
-                ProductPurchaseConfiguration? configuration =
-                    await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)line.ProductId), line.SalesPlanId, ct);
+                ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)line.ProductId), line.SalesPlanId, ct);
                 if (configuration is null) return CheckoutResult.Conflict(new { code = "product-options-unavailable" });
 
                 if (line.Quantity > configuration.MaxPurchaseQuantity) return CheckoutResult.Conflict(new { code = "purchase-limit" });
@@ -388,8 +382,7 @@ public sealed class AccountCheckoutData(
                     if (!selectedInventoryVariant.PriceBySalesPlan.TryGetValue(line.SalesPlanId,
                             out decimal variantPrice))
                         return CheckoutResult.Conflict(new { code = "variant-price-unavailable" });
-                    decimal variantDiscount =
-                        selectedInventoryVariant.DiscountBySalesPlan.GetValueOrDefault(line.SalesPlanId);
+                    decimal variantDiscount = selectedInventoryVariant.DiscountBySalesPlan.GetValueOrDefault(line.SalesPlanId);
                     if (!selectedInventoryVariant.FinalPriceBySalesPlan.TryGetValue(line.SalesPlanId, out unitAmount))
                         return CheckoutResult.Conflict(new { code = "variant-price-unavailable" });
                 }
@@ -524,14 +517,7 @@ public sealed class AccountCheckoutData(
         {
             return item.Accessories.Select(delegate ((decimal IdAccessory, decimal IdPriceVersion, decimal Amount) accessory)
             {
-                return new
-                {
-                    item.Line.ProductId,
-                    IdSalesPlan = checkoutPlanIds[item.Line.SalesPlanId],
-                    accessory.IdAccessory,
-                    accessory.IdPriceVersion,
-                    accessory.Amount
-                };
+                return new { item.Line.ProductId, IdSalesPlan = checkoutPlanIds[item.Line.SalesPlanId], accessory.IdAccessory, accessory.IdPriceVersion, accessory.Amount };
             });
         })
             .GroupBy(item => (item.ProductId, item.IdSalesPlan, item.IdAccessory))

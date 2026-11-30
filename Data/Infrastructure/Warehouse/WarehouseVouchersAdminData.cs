@@ -233,8 +233,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     public async Task<AdminOperationResult> Create(SaveVoucherInput input,
         CancellationToken cancellationToken)
     {
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         if (!await CanAccessWarehouseAsync(input.WarehouseId, cancellationToken)) return Denied();
 
         AdminOperationResult? lineFailure = ValidateLines(input.Lines);
@@ -301,8 +300,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     public async Task<AdminOperationResult> Update(decimal id, SaveVoucherInput input,
         CancellationToken cancellationToken)
     {
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
             .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> update) { update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow); }, cancellationToken);
         if (claimed == 0) return Missing();
@@ -364,8 +362,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
             await transaction.CommitAsync(cancellationToken);
 
-            return Success(new
-                { document.Id, document.VoucherNumber, message = "سند و گردش موجودی باهم به‌روزرسانی شدند." });
+            return Success(new { document.Id, document.VoucherNumber, message = "سند و گردش موجودی باهم به‌روزرسانی شدند." });
         }
         catch (InsufficientWarehouseStockException)
         {
@@ -375,8 +372,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     public async Task<AdminOperationResult> Delete(decimal id, CancellationToken cancellationToken)
     {
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
             .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> update) { update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow); }, cancellationToken);
         if (claimed == 0) return Missing();
@@ -618,11 +614,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     private async Task<long[]> AllowedWarehouseIdsAsync(CancellationToken cancellationToken)
     {
         if (User.IsInRole("system.full-access"))
-            return (await db.Warehouses
-                .AsNoTracking()
-                .Select(warehouse => warehouse.Id)
-                .ToListAsync(cancellationToken))
-                .ToArray();
+            return (await db.Warehouses .AsNoTracking() .Select(warehouse => warehouse.Id) .ToListAsync(cancellationToken)) .ToArray();
 
         return (await db.AdminSystemUserWarehouses
             .AsNoTracking()

@@ -202,13 +202,7 @@ public sealed class AdminUsersDataService(ShopDbContext db,
                 role.IsActive,
                 permissionIds = role.RoleKey == "system.full-access" ? allPermissionIds : role.permissionIds
             });
-            return new
-            {
-                users = Array.Empty<object>(),
-                roles = roleRows,
-                permissions,
-                warehouses = Array.Empty<object>()
-            };
+            return new { users = Array.Empty<object>(), roles = roleRows, permissions, warehouses = Array.Empty<object>() };
         }
 
         var userRoles = await db.AdminRoles.AsNoTracking().OrderBy(x => x.Name).Select(x => new { x.Id, x.RoleKey, x.Name, x.IsActive }).ToListAsync(cancellationToken);

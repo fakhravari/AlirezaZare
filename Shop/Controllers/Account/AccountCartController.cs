@@ -42,11 +42,7 @@ public sealed class AccountCartController : AccountApiControllerBase
 
         var duplicate = request.Items.GroupBy(delegate (global::Shop.Controllers.CartLineRequest i)
         {
-            return new
-            {
-                i.ProductId,
-                i.SalesPlanId
-            };
+            return new { i.ProductId, i.SalesPlanId };
         }).Any(g => g.Count() > 1);
         if (duplicate) return BadRequest(new { code = "duplicate-cart-line" });
 
@@ -84,8 +80,7 @@ public sealed class AccountCartController : AccountApiControllerBase
                     .ContainsKey(item.SalesPlanId))
                 return Conflict(new { code = "variant-price-unavailable" });
 
-            ProductPurchaseConfiguration? configuration =
-                await purchaseConfigurations.ReadAsync(checked((int)item.ProductId), item.SalesPlanId, ct);
+            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadAsync(checked((int)item.ProductId), item.SalesPlanId, ct);
             if (configuration is null) return Conflict(new { code = "product-options-unavailable" });
 
             decimal[] accessoryIds = item.AccessoryIds?.ToArray() ?? [];
@@ -99,15 +94,11 @@ public sealed class AccountCartController : AccountApiControllerBase
             if (cartOffer is null || selectedAccessories.Length != accessoryIds.Length ||
                 productAccessories.Any(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData accessory)
                 {
-                    return accessory.Required &&
-                    !accessoryIds.Contains(accessory.ProductAccessoryId);
+                    return accessory.Required && !accessoryIds.Contains(accessory.ProductAccessoryId);
                 }) ||
                 selectedAccessories.Any(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData accessory)
                 {
-                    return cartOffer.AccessoryIds is { } allowed &&
-                                                     !allowed.Contains(
-                                                         accessory.AccessoryId.ToString(System.Globalization.CultureInfo
-                    .InvariantCulture), StringComparer.Ordinal);
+                    return cartOffer.AccessoryIds is { } allowed && !allowed.Contains( accessory.AccessoryId.ToString(System.Globalization.CultureInfo .InvariantCulture), StringComparer.Ordinal);
                 }) ||
                 item.Quantity > configuration.MaxPurchaseQuantity)
                 return Conflict(new { code = "invalid-product-options" });
@@ -115,8 +106,7 @@ public sealed class AccountCartController : AccountApiControllerBase
 
         var cartLines = request.Items.Select(delegate (global::Shop.Controllers.CartLineRequest line)
         {
-            return new AccountCartLineData(line.ProductId, line.SalesPlanId,
-            line.VariantId, line.Quantity, line.AccessoryIds?.ToArray() ?? []);
+            return new AccountCartLineData(line.ProductId, line.SalesPlanId, line.VariantId, line.Quantity, line.AccessoryIds?.ToArray() ?? []);
         }).ToArray();
         if (!await data.SaveCartAsync(ProfileId, cartLines, ct))
             return Conflict(new { code = "product-or-plan-unavailable" });

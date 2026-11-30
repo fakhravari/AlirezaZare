@@ -166,8 +166,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .ToDictionaryAsync(row => row.Id, row => row.FeatureId!.Value, cancellationToken);
         if (selections.Any(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData x)
         {
-            return !allowed.Contains(x.FeatureId) ||
-            !valid.TryGetValue(x.ValueId, out long featureId) || featureId != x.FeatureId;
+            return !allowed.Contains(x.FeatureId) || !valid.TryGetValue(x.ValueId, out long featureId) || featureId != x.FeatureId;
         }))
             return SaveProductFeaturesStatus.InvalidSelections;
         var existing = await db.StoreProductCatalogFeatureValues.Where(x => x.IdProduct == productId)
@@ -177,8 +176,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .Where(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData x) { return existing.All(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductCatalogFeatureValue y) { return y.IdFeature != x.FeatureId || y.IdFeatureValue != x.ValueId; }); })
             .Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeatureSelectionData x)
             {
-                return new StoreProductCatalogFeatureValue
-                { IdProduct = productId, IdFeature = x.FeatureId, IdFeatureValue = x.ValueId };
+                return new StoreProductCatalogFeatureValue { IdProduct = productId, IdFeature = x.FeatureId, IdFeatureValue = x.ValueId };
             }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -200,8 +198,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         feature.TreePathIds = feature.Id.ToString();
         feature.TreePathNames = feature.Name;
         await db.SaveChangesAsync(cancellationToken);
-        return new CatalogFeatureMutationResult(CatalogFeatureMutationStatus.Created, feature.Id, feature.Name,
-            feature.Kind);
+        return new CatalogFeatureMutationResult(CatalogFeatureMutationStatus.Created, feature.Id, feature.Name, feature.Kind);
     }
 
     public async Task<CatalogFeatureValueMutationResult> CreateValueAsync(long featureId, string name,
@@ -305,8 +302,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
 
     private static bool IsColorFeature(StoreCatalogFeature feature)
     {
-        return (feature.Kind is StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) &&
-        IsColorFeatureName(feature.Name);
+        return (feature.Kind is StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) && IsColorFeatureName(feature.Name);
     }
 
     private static bool IsColorFeatureName(string? name)

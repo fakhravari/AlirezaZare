@@ -103,11 +103,7 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
 
     private static CustomerRow ToRow(CustomerAdminRow x)
     {
-        return new()
-    {
-        Id = x.Id, FirstName = x.FirstName, LastName = x.LastName, Email = x.Email, Phone = x.Phone,
-        CreatedAtUtc = x.CreatedAtUtc, OrderCount = x.OrderCount
-    };
+        return new() { Id = x.Id, FirstName = x.FirstName, LastName = x.LastName, Email = x.Email, Phone = x.Phone, CreatedAtUtc = x.CreatedAtUtc, OrderCount = x.OrderCount };
     }
 
     private static bool ValidName(string value)
@@ -124,8 +120,7 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
         email = (value ?? "").Trim().ToLowerInvariant();
         try
         {
-            return email.Length <= 254 &&
-                   new MailAddress(email).Address.Equals(email, StringComparison.OrdinalIgnoreCase);
+            return email.Length <= 254 && new MailAddress(email).Address.Equals(email, StringComparison.OrdinalIgnoreCase);
         }
         catch (FormatException)
         {

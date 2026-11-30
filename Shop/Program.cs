@@ -36,13 +36,7 @@ builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimit
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         delegate (string _)
         {
-            return new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(5),
-                QueueLimit = 0,
-                AutoReplenishment = true
-            };
+            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(5), QueueLimit = 0, AutoReplenishment = true };
         });
     });
     options.AddPolicy("account-password", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
@@ -51,13 +45,7 @@ builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimit
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         delegate (string _)
         {
-            return new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(10),
-                QueueLimit = 0,
-                AutoReplenishment = true
-            };
+            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
         });
     });
     options.AddPolicy("product-feedback", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
@@ -66,13 +54,7 @@ builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimit
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         delegate (string _)
         {
-            return new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 12,
-                Window = TimeSpan.FromMinutes(10),
-                QueueLimit = 0,
-                AutoReplenishment = true
-            };
+            return new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
         });
     });
     options.AddPolicy("order-tracking", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
@@ -81,13 +63,7 @@ builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimit
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         delegate (string _)
         {
-            return new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(10),
-                QueueLimit = 0,
-                AutoReplenishment = true
-            };
+            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
         });
     });
     options.AddPolicy("contact-form", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
@@ -96,13 +72,7 @@ builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimit
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         delegate (string _)
         {
-            return new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(10),
-                QueueLimit = 0,
-                AutoReplenishment = true
-            };
+            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
         });
     });
     options.AddPolicy("newsletter", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
@@ -111,13 +81,7 @@ builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimit
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         delegate (string _)
         {
-            return new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(10),
-                QueueLimit = 0,
-                AutoReplenishment = true
-            };
+            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
         });
     });
 });

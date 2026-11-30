@@ -68,8 +68,7 @@ public sealed record CatalogSnapshot(
     {
         using JsonDocument document = JsonDocument.Parse(source);
         JsonElement root = document.RootElement;
-        string configuredCdnBaseUrl =
-            MediaCdnOptions.NormalizeBaseUrl(mediaCdnBaseUrl ?? MediaCdnOptions.DefaultBaseUrl);
+        string configuredCdnBaseUrl = MediaCdnOptions.NormalizeBaseUrl(mediaCdnBaseUrl ?? MediaCdnOptions.DefaultBaseUrl);
         if (root.GetProperty("schemaVersion").GetInt32() != 2)
             throw new InvalidDataException("Unsupported catalog schemaVersion.");
 
@@ -457,15 +456,11 @@ public sealed record CatalogSnapshot(
 
     private static string Text(JsonElement item, string property)
     {
-        return item.GetProperty(property).GetString() is { Length: > 0 } text
-            ? text
-            : throw new InvalidDataException($"Missing catalog field: {property}");
+        return item.GetProperty(property).GetString() is { Length: > 0 } text ? text : throw new InvalidDataException($"Missing catalog field: {property}");
     }
 
     private static JsonElement Reference(JsonElement collection, JsonElement item, string property)
     {
-        return collection.TryGetProperty(Text(item, property), out JsonElement result)
-            ? result
-            : throw new InvalidDataException($"Broken catalog relation: {property}");
+        return collection.TryGetProperty(Text(item, property), out JsonElement result) ? result : throw new InvalidDataException($"Broken catalog relation: {property}");
     }
 }

@@ -69,8 +69,7 @@ public sealed class StoreMediaUploadApiController(
                     ? path[..^5] + "-thumbnail.webp"
                     : path;
                 bool canDelete = TryGetLibraryPaths(path, folder, out _, out _);
-                items.Add(new MediaLibraryItem(kind, path, entry.Name, entry.Size, entry.Modified,
-                    ContentCdn.ToUrl(path, cdnBaseUrl), ContentCdn.ToUrl(thumbnailPath, cdnBaseUrl), canDelete));
+                items.Add(new MediaLibraryItem(kind, path, entry.Name, entry.Size, entry.Modified, ContentCdn.ToUrl(path, cdnBaseUrl), ContentCdn.ToUrl(thumbnailPath, cdnBaseUrl), canDelete));
             }
         }
 
@@ -218,8 +217,7 @@ public sealed class StoreMediaUploadApiController(
 
         long maxBytes = video ? 50_000_000 : 10_000_000;
         if (file is null || file.Length <= 0 || file.Length > maxBytes)
-            return BadRequest(new
-                { title = video ? "حجم ویدئو باید حداکثر ۵۰ مگابایت باشد." : "حجم فایل باید حداکثر ۱۰ مگابایت باشد." });
+            return BadRequest(new { title = video ? "حجم ویدئو باید حداکثر ۵۰ مگابایت باشد." : "حجم فایل باید حداکثر ۱۰ مگابایت باشد." });
 
         await using var stream = file.OpenReadStream();
         byte[] header = new byte[12];
@@ -372,17 +370,7 @@ public sealed class StoreMediaUploadApiController(
 
         return Ok(slides.Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreSliderData x)
         {
-            return new
-            {
-                x.Id,
-                x.Title,
-                x.Url,
-                x.ImagePath,
-                x.ShowOnMobile,
-                x.ShowOnDesktop,
-                x.IsActive,
-                imageUrl = ContentCdn.ToUrl(x.ImagePath, cdn)
-            };
+            return new { x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive, imageUrl = ContentCdn.ToUrl(x.ImagePath, cdn) };
         }));
     }
 

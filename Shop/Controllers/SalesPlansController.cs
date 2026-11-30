@@ -83,17 +83,7 @@ public sealed class SalesPlansController(
             return Ok(new { productId, salesPlanId, currency = catalog.Currency, history = Array.Empty<object>() });
         var versions = productVersions.Select(delegate (global::Shop.Data.Application.Store.Contracts.PriceHistoryData item)
         {
-            return new
-            {
-                item.Id,
-                item.VariantId,
-                item.AccessoryId,
-                item.PriceAmount,
-                item.DiscountPercent,
-                item.FinalPriceAmount,
-                item.IsActive,
-                item.CreatedAtUtc
-            };
+            return new { item.Id, item.VariantId, item.AccessoryId, item.PriceAmount, item.DiscountPercent, item.FinalPriceAmount, item.IsActive, item.CreatedAtUtc };
         }).ToArray();
 
         return Ok(new
@@ -222,8 +212,7 @@ public sealed class SalesPlansController(
     private async Task<(decimal, IReadOnlyDictionary<string, decimal>, int)> GetValidatedAdjustments(
         QuoteRequest request, ProductSalesOffer offer, CancellationToken cancellationToken)
     {
-        ProductPurchaseConfiguration? product =
-            await purchaseConfigurations.ReadAsync(request.ProductId, offer.SalesPlanId, cancellationToken);
+        ProductPurchaseConfiguration? product = await purchaseConfigurations.ReadAsync(request.ProductId, offer.SalesPlanId, cancellationToken);
         if (product is null) throw new InvalidDataException();
         decimal adjustments = 0m;
         Dictionary<string, decimal> accessoryAmounts = new(StringComparer.Ordinal);

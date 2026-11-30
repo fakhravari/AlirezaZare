@@ -43,8 +43,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         bool saved = await inventoryAdmin.SetMinimumStockAsync(input.WarehouseId, input.InventoryItemId, minimum,
             cancellationToken);
         if (!saved)
-            return ValidationProblem(detail: "انبار یا قلم موجودی فعال نیست یا طرح عادی تعریف نشده است.",
-                statusCode: 400);
+            return ValidationProblem(detail: "انبار یا قلم موجودی فعال نیست یا طرح عادی تعریف نشده است.", statusCode: 400);
 
         return Ok(new { minimumQuantity = minimum, message = "حداقل موجودی طرح عادی ذخیره شد." });
     }
@@ -78,11 +77,9 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         async Task<IReadOnlyList<WarehouseStockItem>> ReadPage(int requestedPage, int requestedSize)
         {
             if (fullAccess || warehouseId.HasValue)
-                return await warehouseReadService.GetStockAsync(warehouseId, salesPlanKey, search, lowStockOnly,
-                    requestedPage, requestedSize, cancellationToken, productId);
+                return await warehouseReadService.GetStockAsync(warehouseId, salesPlanKey, search, lowStockOnly, requestedPage, requestedSize, cancellationToken, productId);
 
-            return await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, search,
-                lowStockOnly, requestedPage, requestedSize, cancellationToken, productId);
+            return await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, search, lowStockOnly, requestedPage, requestedSize, cancellationToken, productId);
         }
 
         IReadOnlyList<WarehouseStockItem> items = await ReadPage(paging.Page, paging.PageSize);

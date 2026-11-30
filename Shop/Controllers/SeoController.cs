@@ -61,8 +61,7 @@ public sealed class SeoController : Controller
             new XElement(sitemapNamespace + "urlset",
                 paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(delegate (string path)
                 {
-                    return new XElement(sitemapNamespace + "url",
-                        new XElement(sitemapNamespace + "loc", SeoUrlBuilder.AbsolutePageUrl(SiteRoot(), path)));
+                    return new XElement(sitemapNamespace + "url", new XElement(sitemapNamespace + "loc", SeoUrlBuilder.AbsolutePageUrl(SiteRoot(), path)));
                 })));
 
         return Content(document.ToString(SaveOptions.DisableFormatting), "application/xml; charset=utf-8",

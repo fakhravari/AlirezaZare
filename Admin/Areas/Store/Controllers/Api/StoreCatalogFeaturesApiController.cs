@@ -150,8 +150,7 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
 
     private bool CanManageFeatures()
     {
-        return User.IsInRole("system.full-access") ||
-                                        User.HasClaim("admin_permission", "Store:Catalog:Attributes");
+        return User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Store:Catalog:Attributes");
     }
 
 }

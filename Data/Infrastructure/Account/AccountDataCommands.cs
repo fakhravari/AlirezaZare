@@ -36,8 +36,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
 
     public Task<string?> ReadPasswordAsync(decimal profileId, CancellationToken cancellationToken)
     {
-        return db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password)
-            .SingleOrDefaultAsync(cancellationToken);
+        return db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password) .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<bool> SetPasswordAsync(decimal profileId, string password, CancellationToken cancellationToken)
@@ -215,8 +214,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             await db.AccountFavorites.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
             db.AccountFavorites.AddRange(productIds.Select(delegate (decimal id)
             {
-                return new AccountFavorite
-                { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
+                return new AccountFavorite { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
             }));
         }
         else
@@ -224,8 +222,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             await db.AccountCompareItems.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
             db.AccountCompareItems.AddRange(productIds.Select(delegate (decimal id)
             {
-                return new AccountCompareItem
-                { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
+                return new AccountCompareItem { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
             }));
         }
         await db.SaveChangesAsync(cancellationToken);

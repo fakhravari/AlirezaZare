@@ -47,8 +47,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             .OrderBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Path; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; })
             .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
             {
-                return new HomeCollectionCategoryData(category.Id, category.Path,
-                categoryTree.Counts.GetValueOrDefault(category.Id));
+                return new HomeCollectionCategoryData(category.Id, category.Path, categoryTree.Counts.GetValueOrDefault(category.Id));
             })
             .ToList();
         return new HomeCollectionAdminData(selected, tabs, categories, tabsReady);
@@ -135,8 +134,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
                 return HomeCollectionMutationResult.SortOrderLimit;
             db.StoreProductCollectionItems.AddRange(toAdd.Select(delegate (decimal id, int index)
             {
-                return new StoreProductCollectionItem
-                { IdCollection = collection.Id, IdProduct = id, SortOrder = last + (index + 1) * 10 };
+                return new StoreProductCollectionItem { IdCollection = collection.Id, IdProduct = id, SortOrder = last + (index + 1) * 10 };
             }));
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -189,8 +187,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
                 return HomeCollectionMutationResult.SortOrderLimit;
             db.StoreHomeCategoryTabs.AddRange(toAdd.Select(delegate (long id, int index)
             {
-                return new StoreHomeCategoryTab
-                { IdCategory = id, SortOrder = last + (index + 1) * 10, IsActive = true };
+                return new StoreHomeCategoryTab { IdCategory = id, SortOrder = last + (index + 1) * 10, IsActive = true };
             }));
             await db.SaveChangesAsync(cancellationToken);
         }

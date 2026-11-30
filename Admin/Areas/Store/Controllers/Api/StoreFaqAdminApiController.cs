@@ -15,8 +15,7 @@ public sealed class StoreFaqAdminApiController(IStoreContentAdminData data) : Co
     {
         return Ok((await data.ReadFaqItemsAsync(cancellationToken)).Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreFaqAdminRow item)
         {
-            return new FaqRow(item.Id, item.Question,
-            item.Answer, item.LinkText, item.LinkUrl, item.SortOrder, item.Published);
+            return new FaqRow(item.Id, item.Question, item.Answer, item.LinkText, item.LinkUrl, item.SortOrder, item.Published);
         }));
     }
 

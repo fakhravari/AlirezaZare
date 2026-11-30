@@ -31,15 +31,7 @@ public sealed class AccountMessagesController : AccountApiControllerBase
 
         return Ok(items.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountMessageData item)
         {
-            return new
-            {
-                item.Id,
-                item.Title,
-                item.Category,
-                Body = StoreHtmlSanitizer.Sanitize(item.Body),
-                item.Unread,
-                item.CreatedAtUtc
-            };
+            return new { item.Id, item.Title, item.Category, Body = StoreHtmlSanitizer.Sanitize(item.Body), item.Unread, item.CreatedAtUtc };
         }));
     }
 

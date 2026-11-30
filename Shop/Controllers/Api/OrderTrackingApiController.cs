@@ -23,8 +23,7 @@ public sealed class OrderTrackingApiController(IStorePublicPageData pageData) : 
             orderNumber.Any(delegate (char character) { return !char.IsAsciiDigit(character); }) ||
             !decimal.TryParse(orderNumber, NumberStyles.None, CultureInfo.InvariantCulture, out decimal orderId) ||
             phone.Length != 11 || !phone.StartsWith("09", StringComparison.Ordinal))
-            return BadRequest(new
-                { code = "invalid-tracking-request", message = "شمارهٔ سفارش یا شمارهٔ همراه معتبر نیست." });
+            return BadRequest(new { code = "invalid-tracking-request", message = "شمارهٔ سفارش یا شمارهٔ همراه معتبر نیست." });
 
         var candidates = await pageData.FindOrderTrackingCandidatesAsync(orderId, ct);
         var order = candidates.FirstOrDefault(delegate (global::Shop.Data.Application.Store.Contracts.OrderTrackingData x) { return NormalizePhone(x.Phone) == phone; });

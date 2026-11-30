@@ -239,13 +239,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
         root["specificationGroups"] = new JsonArray(groups.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationGroup x) { return (JsonNode?)new JsonObject { ["id"] = x.GroupKey, ["name"] = x.Name, ["order"] = x.SortOrder }; }).ToArray());
         root["specificationCategories"] = new JsonArray(specCategories.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationCategory x)
         {
-            return (JsonNode?)new JsonObject
-            {
-                ["id"] = x.CategoryKey,
-                ["groupId"] = groupKeyById.GetValueOrDefault(x.IdSpecificationGroup),
-                ["name"] = x.Name,
-                ["order"] = x.SortOrder
-            };
+            return (JsonNode?)new JsonObject { ["id"] = x.CategoryKey, ["groupId"] = groupKeyById.GetValueOrDefault(x.IdSpecificationGroup), ["name"] = x.Name, ["order"] = x.SortOrder };
         }).ToArray());
         root["specificationFeatures"] = new JsonArray(features.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationFeature x)
         {
@@ -301,14 +295,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
         }).ToArray());
         root["countries"] = new JsonArray(countries.Select(delegate (global::Shop.Data.Domain.Store.Entities.GeoCountry x)
         {
-            return (JsonNode?)new JsonObject
-            {
-                ["id"] = x.CountryCode,
-                ["name"] = x.NameFa,
-                ["fa"] = x.NameFa,
-                ["en"] = x.NameEn,
-                ["flag"] = x.FlagPath
-            };
+            return (JsonNode?)new JsonObject { ["id"] = x.CountryCode, ["name"] = x.NameFa, ["fa"] = x.NameFa, ["en"] = x.NameEn, ["flag"] = x.FlagPath };
         }).ToArray());
         root["details"] = new JsonArray(activeCategories.Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x)
         {
@@ -390,13 +377,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                     })).ToArray());
             o["includedBenefits"] = new JsonArray(productBenefits.Where(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductBenefit x) { return x.IdProduct == product.Id; }).Select(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductBenefit x)
             {
-                return (JsonNode?)new JsonObject
-                {
-                    ["id"] = x.Id,
-                    ["title"] = x.Title,
-                    ["detail"] = x.Detail,
-                    ["icon"] = x.Icon
-                };
+                return (JsonNode?)new JsonObject { ["id"] = x.Id, ["title"] = x.Title, ["detail"] = x.Detail, ["icon"] = x.Icon };
             }).ToArray());
             o["accessories"] = new JsonArray(productAccessories.Where(x => x.IdProduct == product.Id).Select(x =>
                 (JsonNode?)new JsonObject
@@ -440,8 +421,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 return activeBrandKeys.Contains(item?["brandId"]?.GetValue<string>() ?? "") &&
                     (item?["categoryId"] is null || root["categories"]?.AsArray().Any(delegate (global::System.Text.Json.Nodes.JsonNode? category)
                     {
-                        return string.Equals(category?["id"]?.GetValue<string>(), item["categoryId"]?.GetValue<string>(),
-                            StringComparison.Ordinal);
+                        return string.Equals(category?["id"]?.GetValue<string>(), item["categoryId"]?.GetValue<string>(), StringComparison.Ordinal);
                     }) == true);
             });
         var visibleProductIds = (root["products"]?.AsArray() ?? []).Select(delegate (global::System.Text.Json.Nodes.JsonNode? item) { return item?["id"]?.ToJsonString(); })

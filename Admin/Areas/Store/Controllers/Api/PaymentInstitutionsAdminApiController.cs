@@ -19,8 +19,7 @@ public sealed class PaymentInstitutionsAdminApiController(IStorePublicPageData p
         string cdn = await mediaCdn.GetBaseUrlAsync(cancellationToken);
         var items = rows.Select(delegate (global::Shop.Data.Application.Store.Contracts.PaymentInstitutionAdminData x)
         {
-            return new PaymentInstitutionRow(x.Id, x.Code, x.Name, x.LogoPath,
-            x.LogoPath is null ? null : ContentCdn.ToUrl(x.LogoPath, cdn), x.IsActive);
+            return new PaymentInstitutionRow(x.Id, x.Code, x.Name, x.LogoPath, x.LogoPath is null ? null : ContentCdn.ToUrl(x.LogoPath, cdn), x.IsActive);
         }).ToArray();
 
         return Ok(new { total = items.Length, page = 1, pageSize = items.Length, items });

@@ -37,8 +37,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         var warehouses = db.Warehouses.AsNoTracking().Where(x => x.IsActive && x.Company.IsActive &&
             x.IsSalesWarehouse && (fullAccess || allowedWarehouseIds.Contains(x.Id)));
         if (configured.HasValue && await warehouses.AnyAsync(x => x.Id == configured.Value, ct)) return configured;
-        return await warehouses.OrderBy(x => x.Company.Name).ThenBy(x => x.Name).Select(x => (long?)x.Id)
-            .FirstOrDefaultAsync(ct);
+        return await warehouses.OrderBy(x => x.Company.Name).ThenBy(x => x.Name).Select(x => (long?)x.Id) .FirstOrDefaultAsync(ct);
     }
 
     public async Task<object> ReadSalesAsync(DateTime start, DateTime end, int page, int pageSize,
@@ -235,8 +234,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         int total = await grouped.CountAsync(cancellationToken);
         var firstPurchase = PaidOrders().GroupBy(x => x.IdProfile).Select(group =>
             new { CustomerId = group.Key, FirstPurchase = group.Min(x => x.CreatedAtUtc) });
-        int newBuyerCount =
-            await firstPurchase.CountAsync(x => x.FirstPurchase >= start && x.FirstPurchase < end, cancellationToken);
+        int newBuyerCount = await firstPurchase.CountAsync(x => x.FirstPurchase >= start && x.FirstPurchase < end, cancellationToken);
         int repeatBuyerCount = await grouped.CountAsync(x => x.OrderCount > 1, cancellationToken);
         decimal revenue = await currentOrders.SumAsync(x => (decimal?)x.TotalAmount, cancellationToken) ?? 0;
         int previousBuyers = await PaidOrders()

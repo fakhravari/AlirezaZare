@@ -15,15 +15,7 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     {
         return Ok((await data.ReadArticlesAsync(ct)).Select(delegate (global::Shop.Data.Application.Store.Contracts.MagazineArticleListData article)
         {
-            return new
-            {
-                article.Id,
-                article.ArticleKey,
-                article.Title,
-                article.Category,
-                article.IsPublished,
-                Count = article.SectionCount
-            };
+            return new { article.Id, article.ArticleKey, article.Title, article.Category, article.IsPublished, Count = article.SectionCount };
         }));
     }
 
@@ -66,8 +58,7 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
             input.ReadTimeMinutes is < 1 or > 180 || (input.Sections?.Count ?? 0) > 40 ||
             (input.Sections ?? []).Any(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMagazineAdminApiController.SectionInput s)
             {
-                return string.IsNullOrWhiteSpace(s.Heading) || s.Heading.Trim().Length > 300 ||
-                string.IsNullOrWhiteSpace(s.Body);
+                return string.IsNullOrWhiteSpace(s.Heading) || s.Heading.Trim().Length > 300 || string.IsNullOrWhiteSpace(s.Body);
             }))
             return BadRequest(new { title = "اطلاعات مقاله یا بخش‌های آن معتبر نیست." });
 
@@ -82,8 +73,7 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
             Clean(input.Lead), Clean(input.Conclusion), input.IsPublished,
             (input.Sections ?? []).Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMagazineAdminApiController.SectionInput section)
             {
-                return new MagazineArticleSectionData(section.Heading.Trim(),
-                section.Body.Trim());
+                return new MagazineArticleSectionData(section.Heading.Trim(), section.Body.Trim());
             }).ToArray());
         var result = await data.SaveArticleAsync(id, update, ct);
         if (result.Kind == MagazineArticleSaveResultKind.DuplicateKey)

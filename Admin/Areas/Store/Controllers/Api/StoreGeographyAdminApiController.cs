@@ -18,15 +18,7 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(ct);
         var countryItems = geography.Countries.Select(delegate (global::Shop.Data.Application.Store.Contracts.GeographyCountryData x)
         {
-            return new
-            {
-                x.Id,
-                x.NameFa,
-                x.NameEn,
-                x.Code,
-                x.FlagPath,
-                FlagUrl = string.IsNullOrWhiteSpace(x.FlagPath) ? null : ContentCdn.ToUrl(x.FlagPath, cdnBaseUrl)
-            };
+            return new { x.Id, x.NameFa, x.NameEn, x.Code, x.FlagPath, FlagUrl = string.IsNullOrWhiteSpace(x.FlagPath) ? null : ContentCdn.ToUrl(x.FlagPath, cdnBaseUrl) };
         }).ToArray();
         return Ok(new { countries = countryItems, provinces = geography.Provinces, cities = geography.Cities });
     }
