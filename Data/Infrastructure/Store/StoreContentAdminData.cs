@@ -7,8 +7,7 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdminData
 {
-    private static readonly string[] EditablePageKeys =
-        ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
+    private static readonly string[] EditablePageKeys = ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
 
     public async Task<IReadOnlyList<ManagedPageListRow>> ReadManagedPagesAsync(CancellationToken cancellationToken)
     {

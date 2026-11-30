@@ -36,21 +36,7 @@ public sealed class SeoController : Controller
     {
         var catalog = await _catalog.ReadAsync(HttpContext.RequestAborted);
         var magazine = await _magazine.ReadIndexAsync(HttpContext.RequestAborted);
-        string[] staticPaths =
-        [
-            "/",
-            "/about",
-            "/contact",
-            "/faq",
-            "/shipping",
-            "/tracking",
-            "/warranty",
-            "/legal/privacy",
-            "/legal/terms",
-            "/legal/returns",
-            "/magazine",
-            "/brands"
-        ];
+        string[] staticPaths = ["/", "/about", "/contact", "/faq", "/shipping", "/tracking", "/warranty", "/legal/privacy", "/legal/terms", "/legal/returns", "/magazine", "/brands"];
 
         IEnumerable<string> paths = staticPaths.Concat(catalog.Brands.Select(delegate (global::Shop.Models.BrandProfileModel brand) { return $"/brands/{brand.Slug}"; }))
             .Concat(magazine.Posts.Select(delegate (global::Shop.Models.MagazineArchivePost post) { return $"/magazine/{post.Slug}"; }))

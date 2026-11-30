@@ -9,8 +9,7 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 [Route("api/admin/store/content/pages")]
 public sealed class StoreServicePagesAdminApiController(IStoreContentAdminData data) : ControllerBase
 {
-    private static readonly string[] EditableKeys =
-        ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
+    private static readonly string[] EditableKeys = ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
 
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct)

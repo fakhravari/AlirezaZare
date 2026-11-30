@@ -4651,11 +4651,11 @@ public partial class ShopDbContext : DbContext
                 .IsUnique();
         });
 
-        modelBuilder.Entity<WarehouseUnit>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseUnit> entity)
+        modelBuilder.Entity<WarehouseUnit>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK_Unit");
 
-            entity.ToTable("Unit", "Warehouse", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseUnit> table)
+            entity.ToTable("Unit", "Warehouse", table =>
             {
                 table.HasCheckConstraint("CK_Warehouse_Unit_NameFa_NotEmpty", "(len(ltrim(rtrim([NameFa])))>(0))");
             });

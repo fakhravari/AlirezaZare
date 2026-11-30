@@ -828,7 +828,6 @@
             ordering: !externallyPaged,
             order: [],
             autoWidth: catalogProductsGrid,
-            ...(catalogProductsGrid ? { scrollY: "600px", scrollCollapse: false } : {}),
             deferRender: true,
             info: !externallyPaged,
             infoCallback: (settings, start, end, max, total) => `نمایش ${new Intl.NumberFormat("fa-IR").format(start)} تا ${new Intl.NumberFormat("fa-IR").format(end)} از ${new Intl.NumberFormat("fa-IR").format(total)} ردیف`,

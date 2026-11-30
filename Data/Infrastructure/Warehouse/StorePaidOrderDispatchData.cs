@@ -71,7 +71,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             {
                 return order.StatusReference.NameEn != StoreOrderStatusNames.PaymentConfirmed ||
                 order.IdVoucher is not null ||
-                !payments.Any(delegate (global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt payment) { return payment.IdOrder == order.Id && payment.Amount == order.TotalAmount; }) ||
+                !payments.Any(payment => payment.IdOrder == order.Id && payment.Amount == order.TotalAmount) ||
                 !orderItems.Any(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem item) { return item.IdOrder == order.Id; });
             })) return Fail("orders-changed");
 

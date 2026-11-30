@@ -1927,7 +1927,7 @@
                 section.hidden = section.dataset.productSection !== selectedSection;
             });
             const table = document.querySelector(`#${selectedSection === "drafts" ? "product-drafts-section" : "published-products-section"} [data-admin-datatable]`);
-            if (table) ui.refreshDataTable(table);
+            if (table) { ui.refreshDataTable(table); ui.getDataTable?.(table)?.columns?.adjust?.(); }
             return;
         }
         const magazineAdd = event.target.closest("[data-mag-section-add]");

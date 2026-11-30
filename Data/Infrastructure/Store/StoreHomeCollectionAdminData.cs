@@ -80,14 +80,40 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
         return new CategoryTreeData(categories, counts);
     }
 
+    private async Task<long[]> ReadAssignedCategoryBranchIdsAsync(CancellationToken cancellationToken)
+    {
+        bool tabsReady = await db.Database.SqlQueryRaw<int>(
+            "SELECT CASE WHEN OBJECT_ID(N'Store.HomeCategoryTab', N'U') IS NULL THEN 0 ELSE 1 END AS [Value]")
+            .SingleAsync(cancellationToken) == 1;
+        if (!tabsReady) return [];
+        var assignedIds = await db.StoreHomeCategoryTabs.AsNoTracking().Select(tab => tab.IdCategory).ToListAsync(cancellationToken);
+        if (assignedIds.Count == 0) return [];
+        var categories = await db.StoreCategories.AsNoTracking()
+            .Select(category => new CategoryNode(category.Id, category.IdParentCategory, category.TreePathNames, category.IsActive))
+            .ToListAsync(cancellationToken);
+        var children = categories.Where(category => category.ParentId.HasValue)
+            .GroupBy(category => category.ParentId!.Value)
+            .ToDictionary(group => group.Key, group => group.Select(category => category.Id).ToArray());
+        var branchIds = new HashSet<long>();
+        var pending = new Stack<long>(assignedIds);
+        while (pending.TryPop(out long categoryId))
+        {
+            if (!branchIds.Add(categoryId) || !children.TryGetValue(categoryId, out var childIds)) continue;
+            foreach (long childId in childIds) pending.Push(childId);
+        }
+        return branchIds.ToArray();
+    }
+
     public async Task<HomeCollectionCandidatesPage> ReadCandidatesAsync(string search, int page,
         CancellationToken cancellationToken)
     {
+        long[] categoryIds = await ReadAssignedCategoryBranchIdsAsync(cancellationToken);
         var selectedProductIds = db.StoreProductCollectionItems.AsNoTracking()
             .Where(item => db.StoreProductCollections.Any(collection =>
                 collection.Id == item.IdCollection && collection.CollectionKey == "selected"))
             .Select(item => item.IdProduct);
-        var products = db.Products.AsNoTracking().Where(item => item.IsStoreEnabled &&
+        var products = db.Products.AsNoTracking().Where(item => item.IsStoreEnabled && item.IdCategory.HasValue &&
+            categoryIds.Contains(item.IdCategory.Value) &&
             !selectedProductIds.Contains(item.Id) &&
             (search == "" || item.NameFa.Contains(search) || item.ProductKey.Contains(search)));
         const int pageSize = 30;
@@ -103,10 +129,12 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
     {
         decimal[] ids = productIds.Distinct().ToArray();
         if (ids.Length == 0 || ids.Length > 100) return HomeCollectionMutationResult.InvalidProduct;
+        long[] categoryIds = await ReadAssignedCategoryBranchIdsAsync(cancellationToken);
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
-        int availableCount = await db.Products.CountAsync(item => ids.Contains(item.Id) && item.IsStoreEnabled,
+        int availableCount = await db.Products.CountAsync(item => ids.Contains(item.Id) && item.IsStoreEnabled &&
+            item.IdCategory.HasValue && categoryIds.Contains(item.IdCategory.Value),
             cancellationToken);
         if (availableCount != ids.Length)
             return HomeCollectionMutationResult.InvalidProduct;
