@@ -41,7 +41,6 @@
     bool siteSettingsOpen = string.Equals(controller, "SiteSettings", StringComparison.OrdinalIgnoreCase);
     bool sliderOpen = siteSettingsOpen && string.Equals(action, "Slider", StringComparison.OrdinalIgnoreCase);
     bool contentMenuOpen = IsFeature("content") || sliderOpen;
-    bool contentSubmenuOpen = contentMenuOpen && !(IsFeature("content") && contentSection == "magazine");
 }
 <aside id="sidebar" class="app-sidebar" data-bs-theme="dark" aria-label="ناوبری پنل">
 <div class="app-sidebar-content" data-scrollbar="true" data-height="100%">
@@ -446,8 +445,8 @@
     <summary class="menu-header">محتوا</summary>
     @if (User.IsInRole("system.full-access"))
     {
-        <div class="menu-item has-sub @(contentSubmenuOpen ? "active expand" : "")">
-            <a href="#content-menu" class="menu-link" aria-expanded="@(contentSubmenuOpen ? "true" : "false")">
+        <div class="menu-item has-sub @(contentMenuOpen ? "active expand" : "")">
+            <a href="#content-menu" class="menu-link" aria-expanded="@(contentMenuOpen ? "true" : "false")">
                 <span class="menu-icon">
                     <i class="fa fa-file-lines" aria-hidden="true"></i>
                 </span><span class="menu-text">مدیریت محتوا</span><span class="menu-caret"></span>
