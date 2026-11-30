@@ -36,7 +36,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
 
     public Task<string?> ReadPasswordAsync(decimal profileId, CancellationToken cancellationToken)
     {
-        return db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password) .SingleOrDefaultAsync(cancellationToken);
+        return db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password).SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<bool> SetPasswordAsync(decimal profileId, string password, CancellationToken cancellationToken)
@@ -160,8 +160,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         var keep = await db.AccountRecentSearches.AsNoTracking().Where(item => item.IdProfile == profileId)
             .OrderByDescending(item => item.SearchedAtUtc).ThenByDescending(item => item.Id)
             .Select(item => item.Id).Take(6).ToListAsync(cancellationToken);
-        await db.AccountRecentSearches.Where(item => item.IdProfile == profileId && !keep.Contains(item.Id))
-            .ExecuteDeleteAsync(cancellationToken);
+        await db.AccountRecentSearches.Where(item => item.IdProfile == profileId && !keep.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 

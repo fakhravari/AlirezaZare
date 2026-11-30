@@ -175,8 +175,7 @@ public sealed record CatalogSnapshot(
             ValidateOptions(product);
             ValidateProductSpecs(product);
             ValidateProductSpecificationValues(product, specificationFeatures);
-            products.Add(new(id, name, englishName, Text(brand, "name"), Text(category, "fa"), imagePath, slug, code,
-                GetCategoryPath(category, categories)));
+            products.Add(new(id, name, englishName, Text(brand, "name"), Text(category, "fa"), imagePath, slug, code, GetCategoryPath(category, categories)));
         }
 
         if (products.Count == 0) throw new InvalidDataException("The catalog has no products.");

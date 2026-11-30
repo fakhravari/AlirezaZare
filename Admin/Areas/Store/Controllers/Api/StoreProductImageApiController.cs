@@ -200,8 +200,7 @@ public sealed class StoreProductImageApiController(
             resized.Resize(new MagickGeometry((uint)variant.Size, (uint)variant.Size) { Greater = true });
             resized.Strip();
             resized.Quality = 85;
-            variants.Add(new ImageVariant($"content/products/images/{variant.Folder}/{filename}",
-                resized.ToByteArray(MagickFormat.WebP)));
+            variants.Add(new ImageVariant($"content/products/images/{variant.Folder}/{filename}", resized.ToByteArray(MagickFormat.WebP)));
         }
 
         return new PreparedImage(variants[0].Path, variants[2].Path, variants);

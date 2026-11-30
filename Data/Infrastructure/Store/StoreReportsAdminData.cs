@@ -37,7 +37,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         var warehouses = db.Warehouses.AsNoTracking().Where(x => x.IsActive && x.Company.IsActive &&
             x.IsSalesWarehouse && (fullAccess || allowedWarehouseIds.Contains(x.Id)));
         if (configured.HasValue && await warehouses.AnyAsync(x => x.Id == configured.Value, ct)) return configured;
-        return await warehouses.OrderBy(x => x.Company.Name).ThenBy(x => x.Name).Select(x => (long?)x.Id) .FirstOrDefaultAsync(ct);
+        return await warehouses.OrderBy(x => x.Company.Name).ThenBy(x => x.Name).Select(x => (long?)x.Id).FirstOrDefaultAsync(ct);
     }
 
     public async Task<object> ReadSalesAsync(DateTime start, DateTime end, int page, int pageSize,

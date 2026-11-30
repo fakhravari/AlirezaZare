@@ -39,10 +39,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
         var categories = categoryTree.Categories
             .Where(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
             {
-                return category.IsActive && category.ParentId is long parentId &&
-                categoryTree.CategoriesById.TryGetValue(parentId, out var parent) && parent.IsActive &&
-                parent.ParentId is null && categoryTree.Counts.GetValueOrDefault(category.Id) > 0 &&
-                !selectedCategoryIds.Contains(category.Id);
+                return category.IsActive && categoryTree.Counts.GetValueOrDefault(category.Id) > 0 && !selectedCategoryIds.Contains(category.Id);
             })
             .OrderBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Path; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; })
             .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
@@ -64,7 +61,6 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             .GroupBy(product => product.IdCategory!.Value)
             .Select(group => new { CategoryId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.CategoryId, item => item.Count, cancellationToken);
-        var categoriesById = categories.ToDictionary(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; });
         var children = categories.Where(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.ParentId.HasValue; })
             .GroupBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.ParentId!.Value; })
             .ToDictionary(delegate (global::System.Linq.IGrouping<long, global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode> group) { return group.Key; }, delegate (global::System.Linq.IGrouping<long, global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode> group) { return group.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; }).ToArray(); });
@@ -81,7 +77,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             return total;
         }
         foreach (var category in categories) CountBranch(category.Id, []);
-        return new CategoryTreeData(categories, categoriesById, counts);
+        return new CategoryTreeData(categories, counts);
     }
 
     public async Task<HomeCollectionCandidatesPage> ReadCandidatesAsync(string search, int page,
@@ -169,9 +165,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
         var eligibleIds = categoryTree.Categories
             .Where(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
             {
-                return category.IsActive && category.ParentId is long parentId &&
-                categoryTree.CategoriesById.TryGetValue(parentId, out var parent) && parent.IsActive &&
-                parent.ParentId is null && categoryTree.Counts.GetValueOrDefault(category.Id) > 0;
+                return category.IsActive && categoryTree.Counts.GetValueOrDefault(category.Id) > 0;
             })
             .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; }).ToHashSet();
         if (ids.Any(delegate (long id) { return !eligibleIds.Contains(id); }))
@@ -212,6 +206,5 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
     }
 
     private sealed record CategoryNode(long Id, long? ParentId, string Path, bool IsActive);
-    private sealed record CategoryTreeData(IReadOnlyList<CategoryNode> Categories,
-        IReadOnlyDictionary<long, CategoryNode> CategoriesById, IReadOnlyDictionary<long, int> Counts);
+    private sealed record CategoryTreeData(IReadOnlyList<CategoryNode> Categories, IReadOnlyDictionary<long, int> Counts);
 }

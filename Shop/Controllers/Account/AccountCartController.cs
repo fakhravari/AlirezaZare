@@ -98,7 +98,7 @@ public sealed class AccountCartController : AccountApiControllerBase
                 }) ||
                 selectedAccessories.Any(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData accessory)
                 {
-                    return cartOffer.AccessoryIds is { } allowed && !allowed.Contains( accessory.AccessoryId.ToString(System.Globalization.CultureInfo .InvariantCulture), StringComparer.Ordinal);
+                    return cartOffer.AccessoryIds is { } allowed && !allowed.Contains(accessory.AccessoryId.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparer.Ordinal);
                 }) ||
                 item.Quantity > configuration.MaxPurchaseQuantity)
                 return Conflict(new { code = "invalid-product-options" });

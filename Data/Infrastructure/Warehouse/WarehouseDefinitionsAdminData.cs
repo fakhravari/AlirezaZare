@@ -1433,7 +1433,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             query = query.Where(x => companyIds.Contains(x.Id));
         }
 
-        return Success(await query.OrderBy(x => x.Name) .Select(x => new { x.Id, x.Code, x.Name, x.Phone, x.Address, x.Description, x.IsActive }) .ToListAsync(cancellationToken));
+        return Success(await query.OrderBy(x => x.Name).Select(x => new { x.Id, x.Code, x.Name, x.Phone, x.Address, x.Description, x.IsActive }).ToListAsync(cancellationToken));
     }
 
     private async Task<AdminOperationResult> GetReferencesAsync(CancellationToken cancellationToken)
@@ -1615,7 +1615,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
     {
-        return db.StoreSiteIdentities.AsNoTracking() .AnyAsync(x => x.Id == 1 && x.IdWarehouse == warehouseId, cancellationToken);
+        return db.StoreSiteIdentities.AsNoTracking().AnyAsync(x => x.Id == 1 && x.IdWarehouse == warehouseId, cancellationToken);
     }
 
     private async Task<bool> CanAccessWarehouseAsync(long warehouseId, CancellationToken cancellationToken)

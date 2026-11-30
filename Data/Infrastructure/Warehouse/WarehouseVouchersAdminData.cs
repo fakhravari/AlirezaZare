@@ -614,7 +614,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     private async Task<long[]> AllowedWarehouseIdsAsync(CancellationToken cancellationToken)
     {
         if (User.IsInRole("system.full-access"))
-            return (await db.Warehouses .AsNoTracking() .Select(warehouse => warehouse.Id) .ToListAsync(cancellationToken)) .ToArray();
+            return (await db.Warehouses.AsNoTracking().Select(warehouse => warehouse.Id) .ToListAsync(cancellationToken)).ToArray();
 
         return (await db.AdminSystemUserWarehouses
             .AsNoTracking()
