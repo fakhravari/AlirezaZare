@@ -10,6 +10,9 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 [Route("api/admin/store/magazine")]
 public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data) : ControllerBase
 {
+    [HttpGet("references")]
+    public async Task<IActionResult> References(CancellationToken ct) => Ok(await data.ReadReferencesAsync(ct));
+
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct)
     {

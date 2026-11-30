@@ -102,10 +102,13 @@
                 <div class="modal-body row g-3">
                     @foreach (var field in new[] { ("articleKey", "نشانی لاتین مقاله", "text", true, 150), ("title", "عنوان", "text", true, 300), ("category", "دسته", "text", true, 150), ("summary", "خلاصه", "text", true, 1500), ("author", "نویسنده", "text", false, 200), ("kicker", "روتیتر", "text", false, 300), ("branch", "شاخه", "text", true, 160), ("topic", "موضوع", "text", true, 240), ("area", "حوزه", "text", true, 240), ("heroImagePath", "مسیر تصویر اصلی", "text", false, 1000), ("contentImagePath", "مسیر تصویر متن", "text", false, 1000), ("readTimeMinutes", "زمان مطالعه (دقیقه)", "number", false, 0), ("readTimeText", "متن زمان مطالعه", "text", false, 80) })
                     {
+                        string? referenceList = field.Item1 switch { "category" => "mag-category-options", "branch" => "mag-branch-options", "topic" => "mag-topic-options", "area" => "mag-area-options", _ => null };
                         <div class="col-md-6">
-                            <label class="form-label" for="mag-@field.Item1">@field.Item2</label><input class="form-control" id="mag-@field.Item1" name="@field.Item1" type="@field.Item3" maxlength="@(field.Item5 > 0 ? field.Item5 : null)" required="@(field.Item4 ? "required" : null)" min="@(field.Item1 == "readTimeMinutes" ? "1" : null)" max="@(field.Item1 == "readTimeMinutes" ? "180" : null)"/>
+                            <label class="form-label" for="mag-@field.Item1">@field.Item2</label><input class="form-control" id="mag-@field.Item1" name="@field.Item1" type="@field.Item3" list="@referenceList" maxlength="@(field.Item5 > 0 ? field.Item5 : null)" required="@(field.Item4 ? "required" : null)" min="@(field.Item1 == "readTimeMinutes" ? "1" : null)" max="@(field.Item1 == "readTimeMinutes" ? "180" : null)"/>
                         </div>
                     }
+                    <datalist id="mag-category-options"></datalist><datalist id="mag-branch-options"></datalist><datalist id="mag-topic-options"></datalist><datalist id="mag-area-options"></datalist>
+                    <div class="col-12"><p class="admin-editor-help small text-muted">گزینه‌های دسته، شاخه، موضوع و حوزه از مقادیر ثبت‌شدهٔ مجله بارگذاری می‌شوند؛ مقدار تازه هم با ذخیرهٔ مقاله به فهرست همان مرجع اضافه می‌شود.</p></div>
                     <div class="col-12">
                         <label class="form-label" for="mag-lead">مقدمه</label><textarea class="form-control" data-rich-editor id="mag-lead" name="lead" rows="3"></textarea>
                     </div>

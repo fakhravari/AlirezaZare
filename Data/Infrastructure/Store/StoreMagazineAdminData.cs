@@ -7,6 +7,15 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreMagazineAdminData(ShopDbContext db) : IStoreMagazineAdminData
 {
+    public async Task<MagazineArticleReferenceData> ReadReferencesAsync(CancellationToken cancellationToken)
+    {
+        return new(
+            await db.MagazineArticleCategories.AsNoTracking().OrderBy(item => item.CategoryKey).Select(item => item.CategoryKey).ToListAsync(cancellationToken),
+            await db.MagazineArticleBranches.AsNoTracking().OrderBy(item => item.BranchKey).Select(item => item.BranchKey).ToListAsync(cancellationToken),
+            await db.MagazineArticleTopics.AsNoTracking().OrderBy(item => item.TopicKey).Select(item => item.TopicKey).ToListAsync(cancellationToken),
+            await db.MagazineArticleAreas.AsNoTracking().OrderBy(item => item.AreaKey).Select(item => item.AreaKey).ToListAsync(cancellationToken));
+    }
+
     public async Task<IReadOnlyList<MagazineArticleListData>> ReadArticlesAsync(CancellationToken cancellationToken)
     {
         return await db.MagazineArticles.AsNoTracking().OrderByDescending(article => article.UpdatedAtUtc ?? article.CreatedAtUtc)

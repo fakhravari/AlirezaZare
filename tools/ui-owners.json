@@ -51,6 +51,7 @@
             "Admin/wwwroot/js/admin-selects.js",
             "Admin/wwwroot/js/admin-users.js",
             "Admin/wwwroot/js/admin-geography.js",
+            "Admin/wwwroot/js/admin-home-collection.js",
             "Admin/wwwroot/js/admin-definitions.js",
             "Admin/wwwroot/js/admin-movements.js",
             "Admin/wwwroot/js/admin-feedback.js",
@@ -99,7 +100,9 @@
           ],
           "data": [
             "Data/Application/Store/Contracts/IStoreHomeCollectionAdminData.cs",
-            "Data/Infrastructure/Store/StoreHomeCollectionAdminData.cs"
+            "Data/Infrastructure/Store/StoreHomeCollectionAdminData.cs",
+            "Data/Application/Store/Contracts/IStoreMagazineAdminData.cs",
+            "Data/Infrastructure/Store/StoreMagazineAdminData.cs"
           ]
         },
         "admin-dashboards": {

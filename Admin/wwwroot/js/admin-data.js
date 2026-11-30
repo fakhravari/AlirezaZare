@@ -1761,6 +1761,10 @@
         const page = document.querySelector("[data-magazine-admin]"); if (!page) return;
         const statusNode = page.querySelector("[data-mag-status]"), body = page.querySelector("[data-mag-rows]");
         try {
+            const references = await ui.getJson(`${page.dataset.api}/references`);
+            for (const [key, listId] of [["categories", "mag-category-options"], ["branches", "mag-branch-options"], ["topics", "mag-topic-options"], ["areas", "mag-area-options"]]) {
+                const list = document.getElementById(listId); list.replaceChildren(...(references[key] || []).map(value => { const option = document.createElement("option"); option.value = value; return option; }));
+            }
             const rows = await ui.getJson(page.dataset.api); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
             rows.forEach(item => {
                 const tr = document.createElement("tr");

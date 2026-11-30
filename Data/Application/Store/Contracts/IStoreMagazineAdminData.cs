@@ -3,6 +3,7 @@ namespace Shop.Data.Application.Store.Contracts;
 public interface IStoreMagazineAdminData
 {
     Task<IReadOnlyList<MagazineArticleListData>> ReadArticlesAsync(CancellationToken cancellationToken);
+    Task<MagazineArticleReferenceData> ReadReferencesAsync(CancellationToken cancellationToken);
     Task<MagazineArticleEditData?> ReadArticleAsync(long id, CancellationToken cancellationToken);
     Task<MagazineArticleSaveResult> SaveArticleAsync(long? id, MagazineArticleUpdate article,
         CancellationToken cancellationToken);
@@ -11,6 +12,8 @@ public interface IStoreMagazineAdminData
 
 public sealed record MagazineArticleListData(decimal Id, string ArticleKey, string Title, string Category,
     bool IsPublished, int SectionCount);
+public sealed record MagazineArticleReferenceData(IReadOnlyList<string> Categories, IReadOnlyList<string> Branches,
+    IReadOnlyList<string> Topics, IReadOnlyList<string> Areas);
 public sealed record MagazineArticleSectionData(string Heading, string Body);
 public sealed record MagazineArticleEditData(string ArticleKey, string Category, string Title, string Summary,
     string? Author, string? Kicker, string Branch, string Topic, string Area, string? HeroImagePath,

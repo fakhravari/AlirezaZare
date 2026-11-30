@@ -4,7 +4,11 @@
     @await Html.PartialAsync("_AdminPageIntro", ("محصولات صفحهٔ اصلی", "دسته‌های فیلتر و کالاهای این بخش را مدیریت کنید."))
     @if (TempData["HomeCollectionMessage"] is string message)
     {
-        <div class="alert alert-success" role="status">@message</div>
+        <div class="alert alert-success" data-home-collection-message role="status" aria-live="polite">@message</div>
+    }
+    else
+    {
+        <div class="alert alert-success" data-home-collection-message role="status" aria-live="polite" hidden></div>
     }
     <section class="panel panel-inverse">
         <div class="panel-heading">
@@ -18,7 +22,7 @@
             <p>دسته‌های فعال به ترتیب مشخص‌شده نمایش داده می‌شوند و شامل کالاهای زیردسته‌های خود نیز هستند.</p>
             @if (Model.TabsReady)
             {
-                <form asp-action="AddCategories" method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                <form asp-action="AddCategories" method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-home-collection-form>
                     <div class="home-collection-category-picker">
                         <label for="categoryIds" class="form-label">افزودن دسته‌های فیلتر</label>
                         <select id="categoryIds" name="categoryIds" class="form-select" multiple data-checkbox-filter aria-label="انتخاب چند دسته برای فیلتر">
@@ -50,7 +54,7 @@
                                     }
                                 </td>
                                 <td>
-                                    <form asp-action="Category" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                                    <form asp-action="Category" method="post" class="d-flex flex-wrap gap-2 align-items-center" data-home-collection-form>
                                         <input type="hidden" name="id" value="@tab.Id"/>
                                         <label for="category-order-@tab.Id">ترتیب</label><input id="category-order-@tab.Id" type="number" name="sortOrder" min="0" value="@tab.SortOrder" class="form-control w-auto" required/>
                                         <label><input type="checkbox" name="isActive" value="true" checked="@tab.IsActive"/> فعال</label>
@@ -78,7 +82,7 @@
         </div>
         <div class="panel-body">
             <p>نمایش کالا در فروشگاه به وضعیت فعال کالا، دسته و برند و شرایط فروش آن بستگی دارد.</p>
-            <form asp-action="AddProducts" method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+            <form asp-action="AddProducts" method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-home-collection-form>
                 <div class="home-collection-product-picker">
                     <label for="productIds" class="form-label">افزودن کالا به منتخب‌ها</label>
                     <select id="productIds" name="productIds" class="form-select" multiple data-product-filter
@@ -110,7 +114,7 @@
                                 <input id="product-order-@product.Id" type="number" form="home-collection-product-order" name="sortOrders" min="0" value="@product.SortOrder" class="form-control w-auto" required/>
                             </td>
                             <td>
-                                <form asp-action="Product" method="post" class="d-inline-flex">
+                                <form asp-action="Product" method="post" class="d-inline-flex" data-home-collection-form>
                                     <input type="hidden" name="id" value="@product.Id"/>
                                     <input type="hidden" name="sortOrder" value="@product.SortOrder"/>
                                     <button type="submit" name="operation" value="remove" class="btn btn-danger btn-sm">حذف از منتخب</button>
@@ -127,7 +131,7 @@
                     </tbody>
                 </table>
             </div>
-            <form id="home-collection-product-order" asp-action="ProductOrder" method="post" class="mt-3">
+            <form id="home-collection-product-order" asp-action="ProductOrder" method="post" class="mt-3" data-home-collection-form>
                 <button type="submit" class="btn btn-primary" disabled="@(Model.Products.Count == 0)">ذخیرهٔ گروهی ترتیب کالاها</button>
             </form>
         </div>

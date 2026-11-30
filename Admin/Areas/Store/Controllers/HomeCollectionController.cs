@@ -31,11 +31,9 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddProducts(decimal[]? productIds, CancellationToken cancellationToken)
     {
-        if (productIds is null || productIds.Length is < 1 or > 100) return BadRequest();
+        if (productIds is null || productIds.Length is < 1 or > 100) return MutationResponse(HomeCollectionMutationResult.InvalidProduct, "کالاهای انتخاب‌شده معتبر نیستند.");
         var result = await data.AddProductsAsync(productIds, cancellationToken);
-        if (result != HomeCollectionMutationResult.Saved) return BadRequest();
-        TempData["HomeCollectionMessage"] = "فهرست کالاهای منتخب ذخیره شد.";
-        return RedirectToAction(nameof(Index));
+        return MutationResponse(result, "کالاهای منتخب اضافه شدند.");
     }
 
     [HttpGet]
@@ -56,30 +54,23 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         CancellationToken cancellationToken)
     {
         var result = await data.UpdateProductAsync(id, sortOrder, operation, cancellationToken);
-        if (result == HomeCollectionMutationResult.NotFound) return NotFound();
-        if (result != HomeCollectionMutationResult.Saved) return BadRequest();
-        TempData["HomeCollectionMessage"] = "تغییر کالا ذخیره شد.";
-        return RedirectToAction(nameof(Index));
+        return MutationResponse(result, operation == "remove" ? "کالا از منتخب‌ها حذف شد." : "تغییر کالا ذخیره شد.");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ProductOrder(decimal[]? itemIds, int[]? sortOrders, CancellationToken cancellationToken)
     {
-        if (itemIds is null || sortOrders is null) return BadRequest();
+        if (itemIds is null || sortOrders is null) return MutationResponse(HomeCollectionMutationResult.InvalidOperation, "ترتیب کالاها معتبر نیست.");
         var result = await data.UpdateProductsOrderAsync(itemIds, sortOrders, cancellationToken);
-        if (result != HomeCollectionMutationResult.Saved) return BadRequest();
-        TempData["HomeCollectionMessage"] = "ترتیب همهٔ کالاهای منتخب ذخیره شد.";
-        return RedirectToAction(nameof(Index));
+        return MutationResponse(result, "ترتیب همهٔ کالاهای منتخب ذخیره شد.");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddCategories(long[]? categoryIds, CancellationToken cancellationToken)
     {
-        if (categoryIds is null || categoryIds.Length is < 1 or > 50) return BadRequest();
+        if (categoryIds is null || categoryIds.Length is < 1 or > 50) return MutationResponse(HomeCollectionMutationResult.InvalidCategory, "دسته‌های انتخاب‌شده معتبر نیستند.");
         var result = await data.AddCategoriesAsync(categoryIds, cancellationToken);
-        if (result != HomeCollectionMutationResult.Saved) return BadRequest();
-        TempData["HomeCollectionMessage"] = "فهرست دسته‌ها ذخیره شد.";
-        return RedirectToAction(nameof(Index));
+        return MutationResponse(result, "دسته‌های فیلتر اضافه شدند.");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -87,9 +78,27 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         CancellationToken cancellationToken)
     {
         var result = await data.UpdateCategoryAsync(id, sortOrder, isActive, operation, cancellationToken);
-        if (result == HomeCollectionMutationResult.NotFound) return NotFound();
-        if (result != HomeCollectionMutationResult.Saved) return BadRequest();
-        TempData["HomeCollectionMessage"] = "تغییر دسته ذخیره شد.";
+        return MutationResponse(result, operation == "remove" ? "دسته از فیلتر حذف شد." : "تنظیم دسته ذخیره شد.");
+    }
+
+    private IActionResult MutationResponse(HomeCollectionMutationResult result, string message)
+    {
+        bool ajax = string.Equals(Request.Headers.XRequestedWith, "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+        if (result != HomeCollectionMutationResult.Saved)
+        {
+            string error = result switch
+            {
+                HomeCollectionMutationResult.NotFound => "مورد در فهرست پیدا نشد.",
+                HomeCollectionMutationResult.InvalidCategory => "دسته‌های انتخاب‌شده معتبر نیستند.",
+                HomeCollectionMutationResult.InvalidProduct => "کالاهای انتخاب‌شده معتبر نیستند یا با دسته‌های فیلتر تطبیق ندارند.",
+                HomeCollectionMutationResult.SortOrderLimit => "امکان اختصاص ترتیب بیشتر وجود ندارد.",
+                _ => "ذخیرهٔ تغییر انجام نشد. اطلاعات را بررسی کنید."
+            };
+            if (ajax) return StatusCode(result == HomeCollectionMutationResult.NotFound ? StatusCodes.Status404NotFound : StatusCodes.Status400BadRequest, new { success = false, message = error });
+            return result == HomeCollectionMutationResult.NotFound ? NotFound() : BadRequest(error);
+        }
+        if (ajax) return Json(new { success = true, message });
+        TempData["HomeCollectionMessage"] = message;
         return RedirectToAction(nameof(Index));
     }
 }
