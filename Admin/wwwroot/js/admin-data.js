@@ -2215,8 +2215,11 @@
             if (page.dataset.adminInitialized === "true") return;
             page.dataset.adminInitialized = "true";
             if (page.dataset.adminPage === "catalog") {
-                void loadCatalog(page, 1, false);
-                if (page.dataset.adminSection === "attributes") void loadCatalogFeatureManager(page);
+                if (page.dataset.catalogFeatureOnly === "true") void loadCatalogFeatureManager(page);
+                else {
+                    void loadCatalog(page, 1, false);
+                    if (page.dataset.adminSection === "attributes") void loadCatalogFeatureManager(page);
+                }
             }
             else if (page.dataset.adminPage === "product-details") void loadProductDetails(page);
             else if (page.dataset.adminPage === "warehouses") void loadWarehouses(page, false);

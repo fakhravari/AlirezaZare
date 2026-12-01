@@ -3,7 +3,7 @@
     string apiUrl = (string)ViewData["ApiUrl"]!;
     int? catalogFeatureKind = ViewData["CatalogFeatureKind"] as int?;
 }
-<div class="admin-page" data-admin-page="catalog" data-admin-section="@catalogSection" data-admin-api="@apiUrl" data-can-upload-image="@(User.IsInRole("system.full-access") ? "true" : "false")" data-can-edit-category="@(User.IsInRole("system.full-access") || (User.HasClaim("admin_permission", "Store:StoreCategoryContentApi:Get") && User.HasClaim("admin_permission", "Store:StoreCategoryContentApi:Update")) ? "true" : "false")">
+<div class="admin-page" data-admin-page="catalog" data-admin-section="@catalogSection" data-admin-api="@apiUrl" data-catalog-feature-only="@(catalogFeatureKind is not null ? "true" : "false")" data-can-upload-image="@(User.IsInRole("system.full-access") ? "true" : "false")" data-can-edit-category="@(User.IsInRole("system.full-access") || (User.HasClaim("admin_permission", "Store:StoreCategoryContentApi:Get") && User.HasClaim("admin_permission", "Store:StoreCategoryContentApi:Update")) ? "true" : "false")">
     @await Html.PartialAsync("_AdminPageIntro", ((string)ViewData["Title"]!, (string)ViewData["Description"]!))
     @if (catalogSection == "attributes" && (User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Store:Catalog:Attributes")))
     {
@@ -48,6 +48,8 @@
             <button class="nav-link" type="button" data-product-section-switch="drafts" aria-controls="product-drafts-section" aria-pressed="false">پیش‌نویس‌های کالا</button>
         </div>
     }
+    @if (catalogFeatureKind is null)
+    {
     <section class="panel panel-inverse" id="published-products-section" data-product-section="products">
         <div class="panel-heading">
             <h2 class="panel-title">@ViewData["Title"]</h2>
@@ -175,6 +177,7 @@
             </p>
         </div>
     </section>
+    }
 </div>
 @if (catalogSection == "products" && User.IsInRole("system.full-access"))
 {
@@ -632,7 +635,7 @@
         </div>
     </div>
 }
-@if (catalogSection == "attributes" && User.IsInRole("system.full-access"))
+@if (catalogSection == "attributes" && catalogFeatureKind is null && User.IsInRole("system.full-access"))
 {
     <div class="modal fade" id="attribute-editor-modal" tabindex="-1" aria-labelledby="attribute-editor-title" aria-hidden="true">
         <div class="modal-dialog">
