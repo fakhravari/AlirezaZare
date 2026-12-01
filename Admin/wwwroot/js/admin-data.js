@@ -2235,6 +2235,16 @@
 
     document.addEventListener("click", event => {
         const manager = event.target.closest("[data-catalog-feature-manager]");
+        const openFeatureCreate = event.target.closest("[data-reference-feature-open]");
+        if (openFeatureCreate && manager) {
+            const form = manager.querySelector("[data-reference-feature-create]");
+            const kind = Number(openFeatureCreate.dataset.referenceFeatureOpen);
+            if (!form || ![1, 2].includes(kind)) return;
+            form.reset(); form.elements.kind.value = String(kind);
+            manager.querySelector("[data-reference-feature-create-title]").textContent = `افزودن ویژگی ${kind === 1 ? "به تنوع قیمتی" : "نمایشی"}`;
+            window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("reference-feature-create-modal")).show();
+            return;
+        }
         const refreshFeatures = event.target.closest("[data-feature-manager-refresh]");
         if (refreshFeatures) { const page = refreshFeatures.closest("[data-admin-page]"); if (page) void loadCatalogFeatureManager(page); return; }
         const renameFeature = event.target.closest("[data-reference-rename-feature]");
@@ -2772,7 +2782,11 @@
             : { name };
         const button = form.querySelector('[type="submit"]'); button.disabled = true;
         void ui.getJson(url, { method: valueUpdateForm ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
-            .then(() => { if (!valueUpdateForm) form.reset(); return loadCatalogFeatureManager(page); })
+            .then(() => {
+                if (!valueUpdateForm) form.reset();
+                if (featureForm) window.bootstrap?.Modal?.getInstance(document.getElementById("reference-feature-create-modal"))?.hide();
+                return loadCatalogFeatureManager(page);
+            })
             .catch(error => ui.notify(error.message || "ثبت ویژگی یا مقدار ناموفق بود.", "danger"))
             .finally(() => { button.disabled = false; });
     });

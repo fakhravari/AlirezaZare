@@ -25,18 +25,26 @@
                             <section class="border rounded p-3 h-100" data-reference-feature-kind="@kind.Id">
                                 <h3 class="h5">@kind.Title</h3>
                                 <div class="admin-permission-tree overflow-auto border rounded mb-3 p-2" data-reference-feature-list="@kind.Id" role="tree" aria-label="درخت @kind.Title"></div>
-                                <form class="row g-2 align-items-end" data-reference-feature-create>
-                                    <input type="hidden" name="kind" value="@kind.Id"/>
-                                    <div class="col">
-                                        <label class="form-label" for="reference-feature-name-@kind.Id">نام ویژگی جدید</label><input id="reference-feature-name-@kind.Id" name="name" class="form-control" maxlength="200" required/>
-                                    </div>
-                                    <div class="col-auto">
-                                        <button class="btn btn-outline-primary" type="submit">افزودن ویژگی</button>
-                                    </div>
-                                </form>
+                                <button class="btn btn-outline-primary" type="button" data-reference-feature-open="@kind.Id"><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن ویژگی</button>
                             </section>
                         </div>
                     }
+                </div>
+                <div class="modal fade" id="reference-feature-create-modal" tabindex="-1" aria-labelledby="reference-feature-create-title" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <form class="modal-content" data-reference-feature-create>
+                            @Html.AntiForgeryToken()<input type="hidden" name="kind" value="@(catalogFeatureKind ?? 1)"/>
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5" id="reference-feature-create-title" data-reference-feature-create-title>افزودن ویژگی</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
+                            </div>
+                            <div class="modal-body">
+                                <label class="form-label" for="reference-feature-name">نام ویژگی</label><input id="reference-feature-name" name="name" class="form-control" maxlength="200" required/>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button class="btn btn-primary" type="submit">ثبت ویژگی</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </section>
