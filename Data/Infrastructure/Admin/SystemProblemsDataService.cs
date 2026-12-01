@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Admin.Contracts;
+using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Infrastructure.Persistence;
 
 namespace Shop.Data.Infrastructure.Admin;
@@ -97,6 +98,17 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
                 Context = "کالای بدون تنوع فعال",
                 Plan = productPlan.plan.DisplayName,
                 Detail = "قیمت فعال کالا ثبت نشده"
+            });
+
+        var productsWithoutImage = products
+            .Where(product => !db.StoreProductAssets.Any(media =>
+                media.IdProduct == product.Id && media.IdMediaType == ProductMediaTypes.Image && media.IsDefault))
+            .Select(product => new SystemProblemRowData
+            {
+                Id = product.Id,
+                Subject = product.NameFa,
+                Plan = "",
+                Detail = "تصویر پیش‌فرض کالا ثبت نشده"
             });
 
         var defaultVariants = products
@@ -265,6 +277,7 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
                 "تنوع پیش‌فرض فعال در طرح جاری باید قلم موجودی، اتصال و قیمت فعال داشته باشد؛ اتصال غیرفعال بررسی نمی‌شود",
                 defaultSale),
             new("product-prices", "قیمت کالای بدون تنوع", "قیمت فعال کالا در طرح‌های جاری", productPrices),
+            new("product-image", "تصویر پیش‌فرض کالا", "کالاهای منتشرشده باید تصویر پیش‌فرض داشته باشند", productsWithoutImage),
             new("default-variant", "تنوع پیش‌فرض", "کالای فروشگاهی دارای تنوع فعال باید پیش‌فرض فعال داشته باشد",
                 defaultVariants),
             new("variant-inventory", "قلم موجودی تنوع", "تنوع فعال فروشگاهی باید قلم موجودی فعال داشته باشد",

@@ -804,7 +804,10 @@
         if (window.DataTable.isDataTable?.(table)) {
             const instance = dataTableInstances.get(table) || new window.DataTable(table, { retrieve: true });
             dataTableInstances.set(table, instance);
-            if (table.dataset.adminTableMode !== "tree") instance.rows().invalidate("dom").draw(false);
+            if (table.dataset.adminTableMode !== "tree") {
+                instance.rows().invalidate("dom").draw(false);
+                instance.columns.adjust();
+            }
             return;
         }
         destroyDataTable(table);
@@ -834,7 +837,10 @@
         if (!externallyPaged && rowCount > pageLength) topStart.push("pageLength");
         const hasActions = [...(table.tHead?.rows[0]?.cells || [])].some(cell => /عملیات|اقدام/u.test(cell.textContent || ""));
         const columnDefs = [];
-        if (catalogProductsGrid) columnDefs.push({ targets: 1, width: "24rem" });
+        if (catalogProductsGrid) {
+            const productColumnWidths = expectedColumns === 8 ? ["4rem", "7rem", "20rem", "12rem", "18rem", "10rem", "9rem", "6rem"] : ["4rem", "7rem", "18rem", "12rem", "20rem", "6rem"];
+            columnDefs.push(...productColumnWidths.map((width, target) => ({ targets: target, width })));
+        }
         if (hasActions) columnDefs.push({ targets: -1, orderable: false, searchable: false, className: "admin-datatable-actions" });
         const localizePaging = () => {
             const controls = table.closest(".dt-container")?.querySelectorAll(".dt-paging-button .page-link:not(.first):not(.previous):not(.next):not(.last)") || [];
@@ -856,7 +862,10 @@
             searching: !externallyPaged && table.dataset.adminTableSearch !== "false",
             ordering: !externallyPaged,
             order: [],
-            autoWidth: catalogProductsGrid,
+            autoWidth: false,
+            scrollX: catalogProductsGrid,
+            scrollY: catalogProductsGrid ? "550px" : undefined,
+            scrollCollapse: false,
             deferRender: true,
             info: !externallyPaged,
             infoCallback: (settings, start, end, max, total) => `نمایش ${new Intl.NumberFormat("fa-IR").format(start)} تا ${new Intl.NumberFormat("fa-IR").format(end)} از ${new Intl.NumberFormat("fa-IR").format(total)} ردیف`,

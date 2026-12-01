@@ -834,6 +834,11 @@
         body.replaceChildren();
         rows.forEach((item, index) => {
             const row = document.createElement("tr");
+            if (page.dataset.adminSection === "products") {
+                const rowNumber = document.createElement("td");
+                rowNumber.textContent = ui.formatNumber((Number(page.dataset.adminPageNumber || "1") - 1) * pageSize + index + 1);
+                row.append(rowNumber);
+            }
             for (const [columnIndex, value] of columns(item).entries()) {
                 const cell = document.createElement("td");
                 if (page.dataset.adminSection === "payment-institutions" && columnIndex === 2 && item.logoUrl) {
@@ -889,8 +894,8 @@
                 const toggle = document.createElement("button");
                 toggle.type = "button"; toggle.className = "btn btn-xs btn-default dropdown-toggle";
                 toggle.setAttribute("aria-haspopup", "menu"); toggle.setAttribute("aria-expanded", "false");
-                toggle.setAttribute("aria-label", "سایر عملیات کالا"); toggle.title = "سایر عملیات کالا";
-                toggle.innerHTML = '<i class="fa fa-ellipsis-vertical" aria-hidden="true"></i><span>سایر عملیات کالا</span>';
+                toggle.setAttribute("aria-label", "سایر عملیات"); toggle.title = "سایر عملیات";
+                toggle.innerHTML = '<i class="fa fa-ellipsis-vertical" aria-hidden="true"></i><span>سایر عملیات</span>';
                 productMenu = document.createElement("div"); productMenu.className = "dropdown-menu dropdown-menu-end admin-product-actions-menu";
                 productMenu.setAttribute("role", "menu");
                 productMenu.id = `product-actions-${item.id}`; toggle.setAttribute("aria-controls", productMenu.id);
@@ -1529,6 +1534,7 @@
             let result = await ui.getJson(api, { signal: controller.signal });
             if (!page.isConnected || requests.get(page) !== controller) return;
             const rows = [...(result.items || [])];
+            if (section === "products") page.dataset.adminPageNumber = String(result.page ?? pageNumber);
             if (section === "brands") {
                 while (result.hasNext) {
                     api.searchParams.set("page", String(Number(result.page || pageNumber) + 1));
@@ -1583,6 +1589,7 @@
             const result = await ui.getJson(api, { signal: controller.signal });
             if (!page.isConnected || requests.get(page) !== controller) return;
             const rows = result.items || [];
+            page.dataset.adminPageNumber = String(result.page ?? pageNumber);
             renderRows(page, rows, item => [item.code, item.name, item.brandName, item.categoryName, ui.formatNumber(item.priceAmount), item.hasImage ? "ثبت شده" : "ثبت نشده"]);
             updateCount(page, result.total ?? 0, rows.length);
             const current = result.page ?? pageNumber;
