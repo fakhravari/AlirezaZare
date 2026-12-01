@@ -208,6 +208,13 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     vertical-align: middle;
 }
 
+#content .admin-page table.table:not(.admin-document-lines):not(.admin-catalog-products-table) th:not(.admin-datatable-actions):not(.admin-row-actions),
+#content .admin-page table.table:not(.admin-document-lines):not(.admin-catalog-products-table) td:not(.admin-datatable-actions):not(.admin-row-actions) {
+    max-width: 20rem !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+}
+
 #content .admin-page[data-geography] table.admin-geography-countries thead th,
 #content .admin-page[data-geography] table.admin-geography-countries tbody td {
     text-align: center;
@@ -267,15 +274,15 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 
 .dt-container table.dataTable thead th.admin-datatable-actions,
 .dt-container table.dataTable tbody td.admin-datatable-actions {
-    width: 18rem;
-    max-width: 18rem;
-    white-space: nowrap;
+    width: 11rem !important;
+    max-width: 11rem !important;
+    white-space: normal !important;
 }
 
 .dt-container table.dataTable.admin-datatable-tight-actions thead th.admin-datatable-actions,
 .dt-container table.dataTable.admin-datatable-tight-actions tbody td.admin-datatable-actions {
     width: 6rem !important;
-    max-width: 6rem;
+    max-width: 6rem !important;
 }
 
 /* Keep wide data grids inside their panel; scroll the table, not the page. */
@@ -298,8 +305,8 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 
 .dt-container table.dataTable.admin-datatable-compact-actions thead th.admin-datatable-actions,
 .dt-container table.dataTable.admin-datatable-compact-actions tbody td.admin-datatable-actions {
-    width: 12rem;
-    max-width: 12rem;
+    width: 9rem !important;
+    max-width: 9rem !important;
 }
 
 .dt-container table.dataTable.admin-catalog-products-table thead th.admin-datatable-actions,
@@ -1440,7 +1447,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 .admin-row-actions {
     text-align: center;
     vertical-align: middle;
-    white-space: normal;
+    white-space: normal !important;
 }
 
 .admin-row-actions__inner {
@@ -1449,7 +1456,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     align-items: center;
     justify-content: center;
     gap: .45rem;
-    min-width: 8rem;
+    min-width: 0;
 }
 
 .admin-action-btn {
