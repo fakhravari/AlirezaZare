@@ -82,4 +82,69 @@
             if (root.isConnected) buttons.forEach(button => { button.disabled = disabledBeforeRequest.get(button); });
         }
     });
+
+    document.addEventListener("change", event => {
+        const filter = event.target;
+        if (filter instanceof HTMLInputElement && filter.matches("[data-select-all-products]")) {
+            const root = filter.closest("[data-home-collection]");
+            const select = root?.querySelector("[data-product-filter][data-product-candidates-url]");
+            if (!root || !select || busy) { filter.checked = false; return; }
+            if (!filter.checked) {
+                [...select.options].forEach(option => { option.selected = false; });
+                window.jQuery?.(select).trigger("change.select2");
+                return;
+            }
+            filter.disabled = true;
+            void selectAllProducts(root, select, filter);
+            return;
+        }
+        if (!(filter instanceof HTMLSelectElement) || !filter.matches("[data-home-collection-category-filter]")) return;
+        const root = filter.closest("[data-home-collection]");
+        root?.querySelectorAll("[data-home-collection-product-row]").forEach(row => { row.hidden = Boolean(filter.value) && row.dataset.category !== filter.value; });
+    });
+
+    async function selectAllProducts(root, select, checkbox) {
+        const wasDisabled = select.disabled;
+        select.disabled = true;
+        window.jQuery?.(select).trigger("change.select2");
+        try {
+            const selected = new Set([...select.selectedOptions].map(option => option.value));
+            if (selected.size > 100) throw new Error("حداکثر ۱۰۰ کالا را می‌توان هم‌زمان افزود.");
+            let page = 1;
+            let more = true;
+            while (more && selected.size < 100) {
+                const url = new URL(select.dataset.productCandidatesUrl, window.location.href);
+                url.searchParams.set("page", String(page));
+                const response = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } });
+                if (!response.ok) throw new Error("دریافت کالاهای قابل افزودن ناموفق بود.");
+                const result = await response.json();
+                if (!Array.isArray(result.items)) throw new Error("فهرست کالاهای دریافتی معتبر نیست.");
+                for (const item of result.items) {
+                    const id = String(item.id);
+                    if (selected.has(id) || selected.size >= 100) continue;
+                    let option = [...select.options].find(candidate => candidate.value === id);
+                    if (!option) { option = new Option(`${item.name} (${item.code})`, id); select.add(option); }
+                    option.selected = true;
+                    selected.add(id);
+                }
+                more = result.more === true && result.items.length > 0;
+                page++;
+            }
+            window.jQuery?.(select).trigger("change.select2");
+            if (selected.size === 0) { checkbox.checked = false; showMessage(root, "کالای قابل افزودن پیدا نشد."); }
+            else showMessage(root, more ? "۱۰۰ کالا انتخاب شد؛ برای افزودن بقیه، انتخاب را محدودتر کنید." : `${selected.size} کالا انتخاب شد.`);
+        } catch (error) {
+            checkbox.checked = false;
+            showMessage(root, error.message || "دریافت کالاها ناموفق بود.", true);
+        } finally {
+            select.disabled = wasDisabled;
+            window.jQuery?.(select).trigger("change.select2");
+            checkbox.disabled = false;
+        }
+    }
+
+    window.jQuery?.(document).on("select2:select select2:unselect", "[data-product-filter]", function () {
+        const checkbox = this.closest("[data-home-collection]")?.querySelector("[data-select-all-products]");
+        if (checkbox) checkbox.checked = false;
+    });
 })();

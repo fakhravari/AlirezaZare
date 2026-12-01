@@ -1,4 +1,5 @@
 @model Shop.Admin.Areas.Store.Controllers.HomeCollectionModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 
 <div class="admin-page" data-home-collection>
     @await Html.PartialAsync("_AdminPageIntro", ("محصولات صفحهٔ اصلی", "دسته‌های فیلتر و کالاهای این بخش را مدیریت کنید."))
@@ -76,9 +77,20 @@
         </div>
         <div class="panel-body">
             <p>نمایش کالا در فروشگاه به وضعیت فعال کالا، دسته و برند و شرایط فروش آن بستگی دارد.</p>
+            <div class="mb-3">
+                <label for="home-collection-category-filter" class="form-label">فیلتر سریع دسته</label>
+                <select id="home-collection-category-filter" class="form-select" data-home-collection-category-filter>
+                    <option value="">همهٔ دسته‌ها</option>
+                    @foreach (var category in Model.Products.Select(product => product.Category).Where(category => !string.IsNullOrWhiteSpace(category)).Distinct(StringComparer.Ordinal).OrderBy(category => category, StringComparer.CurrentCulture))
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </select>
+            </div>
             <form asp-area="Store" asp-controller="HomeCollection" asp-action="AddProducts" method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-home-collection-form>
                 <div class="home-collection-product-picker">
                     <label for="productIds" class="form-label">افزودن کالا به منتخب‌ها</label>
+                    <label class="d-flex align-items-center gap-2 mb-2"><input type="checkbox" data-select-all-products/> انتخاب همهٔ کالاهای قابل افزودن</label>
                     <select id="productIds" name="productIds" class="form-select" multiple data-product-filter
                             data-product-candidates-url="@Url.Action("Candidates", "HomeCollection", new { area = "Store" })"
                             aria-label="جست‌وجو و انتخاب کالاها"></select>
@@ -95,7 +107,7 @@
                     <tbody>
                     @foreach (var product in Model.Products)
                     {
-                        <tr>
+                        <tr data-home-collection-product-row data-category="@product.Category">
                             <td>
                                 @product.Name
                                 @if (!product.IsStoreEnabled)
