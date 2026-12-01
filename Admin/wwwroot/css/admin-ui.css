@@ -272,6 +272,12 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     white-space: nowrap;
 }
 
+.dt-container table.dataTable.admin-datatable-tight-actions thead th.admin-datatable-actions,
+.dt-container table.dataTable.admin-datatable-tight-actions tbody td.admin-datatable-actions {
+    width: 6rem !important;
+    max-width: 6rem;
+}
+
 /* Keep wide data grids inside their panel; scroll the table, not the page. */
 #content .admin-page .panel-body,
 #content .admin-page .table-responsive,

@@ -18,7 +18,7 @@ public interface IWarehouseDefinitionsAdminData
         CancellationToken cancellationToken);
     Task<AdminOperationResult> Save(string section, long id, JsonElement payload,
         CancellationToken cancellationToken);
-    Task<AdminOperationResult> DeleteUnusedUnitDefinition(string section, long id,
+    Task<AdminOperationResult> DeleteUnusedDefinition(string section, long id,
         CancellationToken cancellationToken);
     Task<AdminOperationResult> DeleteUnusedVariant(long id, CancellationToken cancellationToken);
     Task<AdminOperationResult> SaveMapping(SalesPlanMappingInput input,

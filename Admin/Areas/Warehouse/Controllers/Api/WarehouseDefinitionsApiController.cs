@@ -76,10 +76,10 @@ public sealed class WarehouseDefinitionsApiController(IWarehouseDefinitionsAdmin
 
     [HttpDelete("{section}/{id:long}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteUnusedUnitDefinition(string section, long id,
+    public async Task<IActionResult> DeleteUnusedDefinition(string section, long id,
         CancellationToken cancellationToken)
     {
-        return Respond(await data.DeleteUnusedUnitDefinition(section, id, cancellationToken));
+        return Respond(await data.DeleteUnusedDefinition(section, id, cancellationToken));
     }
 
     [HttpDelete("variants/{id:long}")]

@@ -371,13 +371,27 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         return !CanAccessVariants(section) ? Denied() : await SaveCoreAsync(section, id, payload, cancellationToken);
     }
 
-    public async Task<AdminOperationResult> DeleteUnusedUnitDefinition(string section, long id,
+    public async Task<AdminOperationResult> DeleteUnusedDefinition(string section, long id,
         CancellationToken cancellationToken)
     {
         if (!User.IsInRole("system.full-access")) return Denied();
-        if (section is not ("units" or "unit-groups")) return Missing();
+        if (section is not ("warehouses" or "units" or "unit-groups")) return Missing();
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        if (section == "warehouses")
+        {
+            WarehouseEntity? warehouse = await db.Warehouses.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+            if (warehouse is null) return Missing();
+            string? blockReason = await GetWarehouseDeleteBlockReasonAsync(warehouse, cancellationToken);
+            if (blockReason is not null) return Conflict(new { detail = blockReason });
+            db.WarehouseStockOwners.RemoveRange(await db.WarehouseStockOwners.Where(x => x.IdWarehouse == id).ToListAsync(cancellationToken));
+            db.AdminSystemUserWarehouses.RemoveRange(await db.AdminSystemUserWarehouses.Where(x => x.IdWarehouse == id).ToListAsync(cancellationToken));
+            db.Warehouses.Remove(warehouse);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Success(new { message = "انبار استفاده‌نشده حذف شد." });
+        }
+
         WarehouseUnit? unit = await db.WarehouseUnits.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (unit is null || (section == "units") != unit.IdParent.HasValue) return Missing();
 
@@ -396,6 +410,23 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Success(new { message = section == "units" ? "واحد حذف شد." : "گروه واحد حذف شد." });
+    }
+
+    private async Task<string?> GetWarehouseDeleteBlockReasonAsync(WarehouseEntity warehouse, CancellationToken cancellationToken)
+    {
+        if (await IsSiteWarehouseAsync(warehouse.Id, cancellationToken)) return "این انبار به‌عنوان انبار سایت استفاده می‌شود؛ ابتدا انبار سایت را تغییر دهید.";
+        if (await db.Vouchers.AnyAsync(x => x.IdWarehouse == warehouse.Id, cancellationToken) ||
+            await db.VoucherAudits.AnyAsync(x => x.WarehouseId == warehouse.Id, cancellationToken) ||
+            await db.WarehouseStockMovements.AnyAsync(x => x.IdWarehouse == warehouse.Id, cancellationToken))
+            return "این انبار سابقهٔ سند یا گردش دارد و قابل حذف نیست.";
+        if (await db.StockBalances.AnyAsync(x => x.IdWarehouse == warehouse.Id, cancellationToken))
+            return "برای این انبار موجودی یا تنظیم حداقل موجودی ثبت شده است و قابل حذف نیست.";
+        if (await db.WarehouseParties.AnyAsync(x => x.IdWarehouse == warehouse.Id, cancellationToken))
+            return "مرجع انبار به این انبار متصل است؛ ابتدا مرجع را حذف یا ویرایش کنید.";
+        if (warehouse.IsSalesWarehouse && await db.Companies.AnyAsync(x => x.Id == warehouse.IdCompany && x.IsActive, cancellationToken) &&
+            !await db.Warehouses.AnyAsync(x => x.IdCompany == warehouse.IdCompany && x.Id != warehouse.Id && x.IsActive && x.IsSalesWarehouse, cancellationToken))
+            return "شرکت فعال باید یک انبار فروش داشته باشد؛ ابتدا انبار فروش دیگری برای شرکت تعیین کنید.";
+        return null;
     }
 
     public async Task<AdminOperationResult> DeleteUnusedVariant(long id, CancellationToken cancellationToken)
@@ -813,10 +844,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     }
                 }
 
-                if (input.OwnerSalesPlanId is null ||
-                    !await db.SalesPlanReferences.AnyAsync(
-                        x => x.Id == input.OwnerSalesPlanId && x.IsActive,
-                        cancellationToken))
+                bool ownerIsActive = input.OwnerSalesPlanId.HasValue && await db.SalesPlanReferences.AnyAsync(
+                    x => x.Id == input.OwnerSalesPlanId && x.IsActive, cancellationToken);
+                bool isExistingInactiveDefaultOwner = id.HasValue && input.OwnerSalesPlanId.HasValue &&
+                    await db.WarehouseStockOwners.AnyAsync(x => x.IdWarehouse == id.Value && x.IdStockOwner == input.OwnerSalesPlanId && x.IsDefault, cancellationToken);
+                if (!ownerIsActive && !isExistingInactiveDefaultOwner)
                     return Validation("برای هر انبار، مالک فعال الزامی است.");
 
                 if (input.IsSiteWarehouse && !input.IsSalesWarehouse)
@@ -1384,12 +1416,20 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 warehouseDetails.warehouse.Code,
                 warehouseDetails.warehouse.Name,
                 warehouseDetails.warehouse.IsSalesWarehouse,
+                    CompanyIsActive = warehouseDetails.company.IsActive,
                 OwnerSalesPlanId = warehouseDetails.ownerLink == null
                     ? (long?)null
                     : warehouseDetails.ownerLink.IdStockOwner,
                 OwnerSalesPlan = warehouseDetails.plan == null ? null : warehouseDetails.plan.DisplayName,
                 warehouseDetails.warehouse.IsActive,
-                IsSiteWarehouse = warehouseDetails.warehouse.Id == siteWarehouseId
+                    IsSiteWarehouse = warehouseDetails.warehouse.Id == siteWarehouseId,
+                    HasVoucherHistory = db.Vouchers.Any(x => x.IdWarehouse == warehouseDetails.warehouse.Id) ||
+                                        db.VoucherAudits.Any(x => x.WarehouseId == warehouseDetails.warehouse.Id) ||
+                                        db.WarehouseStockMovements.Any(x => x.IdWarehouse == warehouseDetails.warehouse.Id),
+                    HasStockBalances = db.StockBalances.Any(x => x.IdWarehouse == warehouseDetails.warehouse.Id),
+                    HasWarehouseParties = db.WarehouseParties.Any(x => x.IdWarehouse == warehouseDetails.warehouse.Id),
+                    HasReplacementSalesWarehouse = db.Warehouses.Any(x => x.IdCompany == warehouseDetails.warehouse.IdCompany &&
+                        x.Id != warehouseDetails.warehouse.Id && x.IsActive && x.IsSalesWarehouse)
             });
         if (!User.IsInRole("system.full-access"))
         {
@@ -1406,7 +1446,23 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             query = query.Where(x => allowed.Contains(x.Id));
         }
 
-        return Success(await query.ToListAsync(cancellationToken));
+        var rows = await query.ToListAsync(cancellationToken);
+        return Success(rows.Select(row =>
+        {
+            string? deleteBlockReason = row.IsSiteWarehouse ? "این انبار به‌عنوان انبار سایت استفاده می‌شود؛ ابتدا انبار سایت را تغییر دهید."
+                : row.HasVoucherHistory ? "این انبار سابقهٔ سند یا گردش دارد و قابل حذف نیست."
+                : row.HasStockBalances ? "برای این انبار موجودی یا تنظیم حداقل موجودی ثبت شده است و قابل حذف نیست."
+                : row.HasWarehouseParties ? "مرجع انبار به این انبار متصل است؛ ابتدا مرجع را حذف یا ویرایش کنید."
+                : row.IsSalesWarehouse && row.CompanyIsActive && !row.HasReplacementSalesWarehouse
+                    ? "شرکت فعال باید یک انبار فروش داشته باشد؛ ابتدا انبار فروش دیگری برای شرکت تعیین کنید."
+                    : null;
+            return new
+            {
+                row.Id, row.IdCompany, row.CompanyName, row.Code, row.Name, row.IsSalesWarehouse,
+                row.OwnerSalesPlanId, row.OwnerSalesPlan, row.IsActive, row.IsSiteWarehouse,
+                CanDelete = deleteBlockReason is null, DeleteBlockReason = deleteBlockReason
+            };
+        }).ToArray());
     }
 
     private async Task<AdminOperationResult> GetCompaniesAsync(CancellationToken cancellationToken)
@@ -1473,8 +1529,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     .Where(link => link.IdWarehouse == x.Id && link.IsDefault).Select(link => (long?)link.IdStockOwner)
                     .FirstOrDefault()
             }).ToListAsync(cancellationToken);
-        var plans = await db.SalesPlanReferences.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.DisplayName)
-            .Select(x => new { x.Id, x.DisplayName, x.StoreSalesPlanKey }).ToListAsync(cancellationToken);
+        var plans = await db.SalesPlanReferences.AsNoTracking()
+            .Where(x => x.IsActive || db.WarehouseStockOwners.Any(link => link.IdStockOwner == x.Id))
+            .OrderBy(x => x.DisplayName)
+            .Select(x => new { x.Id, x.DisplayName, x.StoreSalesPlanKey, x.IsActive }).ToListAsync(cancellationToken);
         var links = await db.WarehouseStockOwners.AsNoTracking().ToListAsync(cancellationToken);
 
         return Success(new { siteWarehouseId = siteId, companies, warehouses, plans, links });

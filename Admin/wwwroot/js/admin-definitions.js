@@ -183,6 +183,28 @@
                 else actions.append(deactivate);
                 }
             }
+            if (page.dataset.definitionSection === "warehouses" && page.dataset.canDelete === "true") {
+                const remove = actionButton("حذف", "fa-trash", "btn btn-sm btn-outline-danger ms-1", true);
+                remove.disabled = item.canDelete !== true;
+                if (!item.canDelete) {
+                    remove.title = item.deleteBlockReason || "این انبار استفاده شده و قابل حذف نیست.";
+                    remove.setAttribute("aria-label", remove.title);
+                } else {
+                    remove.title = `حذف دائمی انبار «${item.name}» از شرکت «${item.companyName}».`;
+                    remove.dataset.adminConfirm = `انبار «${item.name}» از شرکت «${item.companyName}» برای همیشه حذف شود؟`;
+                    remove.addEventListener("click", async () => {
+                        if (remove.disabled) return;
+                        remove.disabled = true;
+                        try {
+                            const result = await request(page, `${page.dataset.api}/warehouses/${item.id}`, "DELETE");
+                            ui.notify(result.message, "success");
+                            await load(page);
+                        } catch (error) { ui.notify(error.message, "danger"); }
+                        finally { if (remove.isConnected) remove.disabled = false; }
+                    });
+                }
+                appendAction(actions, remove);
+            }
             if (page.dataset.definitionSection === "variants" && page.dataset.canDelete === "true") {
                 const remove = actionButton("حذف", "fa-trash", "btn btn-sm btn-outline-danger ms-1", true);
                 remove.disabled = item.canDelete !== true;
@@ -573,7 +595,7 @@
         const sequence = (formRequests.get(page) || 0) + 1;
         formRequests.set(page, sequence);
         const form = document.querySelector("[data-definition-form]"), host = form.querySelector("[data-definition-fields]");
-        if (data && page.dataset.definitionSection === "warehouses") data = { ...data, companyId: data.idCompany, ownerSalesPlanId: data.defaultOwnerSalesPlanId };
+        if (data && page.dataset.definitionSection === "warehouses") data = { ...data, companyId: data.idCompany, ownerSalesPlanId: data.ownerSalesPlanId ?? data.defaultOwnerSalesPlanId };
         if (data && page.dataset.definitionSection === "references") data = { ...data, warehouseId: data.idWarehouse };
         if (data && page.dataset.definitionSection === "product-units") data = { ...data, productId: data.idProduct, unitId: data.idUnit };
         if (data && page.dataset.definitionSection === "units") data = { ...data, parentId: data.idParent };
