@@ -2,14 +2,8 @@
 
 <div class="admin-page" data-home-collection>
     @await Html.PartialAsync("_AdminPageIntro", ("محصولات صفحهٔ اصلی", "دسته‌های فیلتر و کالاهای این بخش را مدیریت کنید."))
-    @if (TempData["HomeCollectionMessage"] is string message)
-    {
-        <div class="alert alert-success" data-home-collection-message role="status" aria-live="polite">@message</div>
-    }
-    else
-    {
-        <div class="alert alert-success" data-home-collection-message role="status" aria-live="polite" hidden></div>
-    }
+    @{ var homeCollectionMessage = TempData["HomeCollectionMessage"] as string; }
+    <div class="alert @(homeCollectionMessage is null ? "" : "alert-success")" data-home-collection-message role="status" aria-live="polite" hidden="@(homeCollectionMessage is null)">@homeCollectionMessage</div>
     <section class="panel panel-inverse">
         <div class="panel-heading">
             <h2 class="panel-title">دسته‌های فیلتر</h2>
@@ -131,8 +125,8 @@
                     </tbody>
                 </table>
             </div>
-            <form id="home-collection-product-order" asp-area="Store" asp-controller="HomeCollection" asp-action="ProductOrder" method="post" class="mt-3" data-home-collection-form>
-                <button type="submit" class="btn btn-primary" data-admin-confirm="ترتیب همهٔ کالاهای منتخب ذخیره شود؟" disabled="@(Model.Products.Count == 0)">ذخیرهٔ گروهی ترتیب کالاها</button>
+            <form id="home-collection-product-order" asp-area="Store" asp-controller="HomeCollection" asp-action="ProductOrder" method="post" class="mt-3" data-home-collection-form data-admin-confirm="ترتیب همهٔ کالاهای منتخب ذخیره شود؟">
+                <button type="submit" class="btn btn-primary" disabled="@(Model.Products.Count == 0)">ذخیرهٔ گروهی ترتیب کالاها</button>
             </form>
         </div>
     </section>

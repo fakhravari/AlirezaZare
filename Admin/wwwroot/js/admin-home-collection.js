@@ -51,7 +51,11 @@
             const body = new FormData(form);
             if (form.id === "home-collection-product-order") {
                 body.delete("itemIds"); body.delete("sortOrders");
-                root.querySelectorAll('[form="home-collection-product-order"]').forEach(control => body.append(control.name, control.value));
+                root.querySelectorAll("tbody tr").forEach(row => {
+                    const id = row.querySelector('input[name="itemIds"][form="home-collection-product-order"]');
+                    const order = row.querySelector('input[name="sortOrders"][form="home-collection-product-order"]');
+                    if (id && order) { body.append("itemIds", id.value); body.append("sortOrders", order.value); }
+                });
             }
             if (event.submitter?.name) body.set(event.submitter.name, event.submitter.value);
             const response = await fetch(form.action, {
@@ -67,7 +71,7 @@
                 catch { throw new Error("پاسخ سرور قابل‌خواندن نیست؛ تغییر ذخیره نشد."); }
             }
             if (response.redirected && /\/login(?:\/|$)/i.test(new URL(response.url).pathname)) throw new Error("نشست شما منقضی شده است؛ دوباره وارد شوید.");
-            if (!response.ok) throw new Error(result?.message || `ذخیرهٔ تغییر انجام نشد (کد ${response.status}).`);
+            if (!response.ok) throw new Error(result?.message || `ذخیرهٔ تغییر انجام نشد (کد ${response.status}، مسیر ${new URL(response.url).pathname}).`);
             if (result && result.success !== true) throw new Error(result.message || "پاسخ سرور برای ذخیره معتبر نیست؛ وضعیت تغییر مشخص نیست.");
             await refresh(root, result?.message || "تغییر ذخیره شد.");
         } catch (error) {
