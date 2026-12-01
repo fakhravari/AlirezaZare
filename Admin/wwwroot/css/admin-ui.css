@@ -306,6 +306,20 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     min-width: 0;
 }
 
+.dt-container table.dataTable.admin-catalog-products-table thead th:nth-child(2),
+.dt-container table.dataTable.admin-catalog-products-table tbody td:nth-child(2) {
+    width: 24rem !important;
+    max-width: 24rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .dt-container table.dataTable.admin-catalog-products-table thead th:nth-child(2),
+    .dt-container table.dataTable.admin-catalog-products-table tbody td:nth-child(2) { width: 18rem !important; max-width: 18rem; }
+}
+
 .dt-container table.dataTable tr > :first-child,
 .admin-table-wrap > table.admin-styled-table tr > :first-child {
     border-inline-start: 0;

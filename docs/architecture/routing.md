@@ -26,6 +26,8 @@
 
 پنل MVC در `Admin/` از Areas استفاده می‌کند. Views و routeها را زیر `Admin/Areas/**/Controllers/` و `Views/` بیابید؛ APIهای JSON در `Admin/Areas/Store/Controllers/Api/` و `Admin/Areas/Warehouse/Controllers/Api/` کنار کنترلرهای همان حوزه قرار دارند؛ کنترلرهای مشترک به‌صورت مستقل در `Admin/Controllers/` می‌مانند. برای یافتن صفحه از منو/Controller و سپس manifest مالکیت UI استفاده کنید. فهرست حوزه‌ها در [admin README](../admin/README.md) است.
 
+مرجع ویژگی‌های کاتالوگ از `/Store/Catalog/PriceVariations` و `/Store/Catalog/DisplayFeatures` به‌ترتیب نوع‌های تنوع قیمتی و نمایشی را نشان می‌دهد؛ هر دو به View و API مشترک کاتالوگ وصل‌اند و جزئیات در [راهنمای مدیریت](../admin/README.md) است.
+
 گزارش‌های فروشگاه با مسیرهای `/Store/Features?feature=reports&section=sales`، `/Store/Features?feature=reports&section=products`، `/Store/Features?feature=reports&section=inventory` و `/Store/Features?feature=reports&section=customers` به‌صورت صفحه‌های مستقل ارائه می‌شوند؛ هر چهار مسیر از مجوز گزارش فروشگاه استفاده می‌کنند.
 
 جزئیات فقط‌خواندنی کالا در `/Store/Catalog/ProductDetails/{id}` با مجوز صفحهٔ محصولات باز می‌شود و داده را از API جزئیات کاتالوگ با همان مجوز دریافت می‌کند. این مجوز برای دریافت فهرست محصولات نیز کافی است؛ جزئیات داده و محدودیت دسترسی در [راهنمای مدیریت](../admin/README.md) است.

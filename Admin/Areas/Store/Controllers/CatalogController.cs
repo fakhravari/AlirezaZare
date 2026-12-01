@@ -42,6 +42,18 @@ public sealed class CatalogController : Controller
         return CatalogPage("attributes", "ویژگی‌های کالا", "تعریف ویژگی‌های فیلتر و مشخصات کالا.");
     }
 
+    public IActionResult PriceVariations()
+    {
+        ViewData["CatalogFeatureKind"] = 1;
+        return CatalogPage("attributes", "تنوع قیمتی", "مدیریت مرجع ویژگی‌هایی که قیمت و موجودی مستقل دارند.");
+    }
+
+    public IActionResult DisplayFeatures()
+    {
+        ViewData["CatalogFeatureKind"] = 2;
+        return CatalogPage("attributes", "ویژگی نمایشی", "مدیریت ویژگی‌های نمایشی و قابل جست‌وجوی کالا.");
+    }
+
     public IActionResult PaymentInstitutions()
     {
         if (!User.IsInRole("system.full-access")) return Forbid();

@@ -24,7 +24,9 @@ test('management menus progress from base definitions to operational pages', asy
   ordered([
     'asp-action="Categories"',
     'asp-action="Brands"',
-    'asp-action="Attributes"',
+    'مرجع ویژگی‌های کالا',
+    'asp-action="PriceVariations"',
+    'asp-action="DisplayFeatures"',
     'asp-action="Badges"',
     'asp-action="Products"',
     'asp-action="PaymentInstitutions"',

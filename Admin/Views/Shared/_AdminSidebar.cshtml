@@ -24,6 +24,7 @@
     bool canWarehouseReports = Can("Warehouse:Features:Index:movements") || Can("Warehouse:Stock:Index");
     bool canWarehouse = Can("Warehouse:Dashboard:Index") || Can("Warehouse:Features:Index:order-confirmation") || Can("Warehouse:Features:Index:movements") || canWarehouseOperations || Can("Warehouse:Stock:Index");
     bool catalogOpen = inStore && (string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase) || string.Equals(controller, "HomeCollection", StringComparison.OrdinalIgnoreCase));
+    bool catalogFeaturesOpen = IsFeature("attributes");
     bool salesOpen = inStore && (string.Equals(controller, "Orders", StringComparison.OrdinalIgnoreCase) || IsFeature("orders") || IsFeature("paid-orders-dispatch"));
     bool promotionsOpen = inStore && (IsFeature("promotions") || IsFeature("coupons"));
     bool storeReportsOpen = inStore && IsFeature("reports");
@@ -252,12 +253,24 @@
                 </span><span class="menu-text">برندها</span>
             </a>
         </div>
-        <div class="menu-item @(IsFeature("attributes") ? "active" : "")" hidden="@(!Can("Store:Catalog:Attributes"))">
-            <a class="menu-link" asp-area="Store" asp-controller="Catalog" asp-action="Attributes" data-admin-nav>
+        <div class="menu-item has-sub @(catalogFeaturesOpen ? "active expand" : "")" hidden="@(!Can("Store:Catalog:Attributes"))">
+            <a href="#store-catalog-features" class="menu-link" aria-expanded="@(catalogFeaturesOpen ? "true" : "false")">
                 <span class="menu-icon">
                     <i class="fa fa-list-check" aria-hidden="true"></i>
-                </span><span class="menu-text">ویژگی‌های کالا</span>
+                </span><span class="menu-text">مرجع ویژگی‌های کالا</span><span class="menu-caret"></span>
             </a>
+            <div id="store-catalog-features" class="menu-submenu">
+                <div class="menu-item @(string.Equals(action, "PriceVariations", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                    <a class="menu-link" asp-area="Store" asp-controller="Catalog" asp-action="PriceVariations" data-admin-nav>
+                        <span class="menu-icon"><i class="fa fa-dollar-sign" aria-hidden="true"></i></span><span class="menu-text">تنوع قیمتی</span>
+                    </a>
+                </div>
+                <div class="menu-item @(string.Equals(action, "DisplayFeatures", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                    <a class="menu-link" asp-area="Store" asp-controller="Catalog" asp-action="DisplayFeatures" data-admin-nav>
+                        <span class="menu-icon"><i class="fa fa-eye" aria-hidden="true"></i></span><span class="menu-text">ویژگی نمایشی</span>
+                    </a>
+                </div>
+            </div>
         </div>
         <div class="menu-item @(IsFeature("badges") ? "active" : "")" hidden="@(!Can("Store:Catalog:Badges"))">
             <a class="menu-link" asp-area="Store" asp-controller="Catalog" asp-action="Badges" data-admin-nav>

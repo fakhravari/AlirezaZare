@@ -5,10 +5,10 @@
     const root = container.matches?.("[data-product-badges]") ? container : container.querySelector("[data-product-badges]"), ui = window.AdminUI;
     if (!root || !ui || initialized.has(root)) return;
     initialized.add(root);
-    const form = root.querySelector("[data-badge-form]"), search = root.querySelector("[data-badge-search]");
+    const form = root.querySelector("[data-badge-form]"), search = root.querySelector("[data-badge-search]"), modal = root.querySelector("#badge-editor-modal"), badgeModal = modal ? window.bootstrap?.Modal?.getOrCreateInstance(modal) : null;
     const token = root.querySelector('input[name="__RequestVerificationToken"]').value;
     const api = "/api/admin/store/product-badges";
-    let badges = [], page = 1, total = 0, query = "", badgeFilter = "", request = 0;
+    let badges = [], page = 1, total = 0, query = "", badgeFilter = "none", request = 0;
     const options = method => ({ method, headers: { "Content-Type": "application/json", RequestVerificationToken: token } });
     const button = (label, action) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-default btn-sm me-1"; b.textContent = label; b.addEventListener("click", action); return b; };
     const cell = (row, value) => { const td = document.createElement("td"); td.textContent = value; row.append(td); return td; };
@@ -16,14 +16,17 @@
         const channels = [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
         return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] > 0.179 ? "#000000" : "#ffffff";
     };
-    const error = e => { const message = e.message || "عملیات ناموفق بود."; root.querySelector("[data-badge-status]").textContent = message; ui.notify(message, "danger"); };
+    const error = e => { const message = e.message || "عملیات ناموفق بود.", status = root.querySelector("[data-badge-status]"), formStatus = root.querySelector("[data-badge-form-status]"); if (status) status.textContent = message; if (formStatus) { formStatus.textContent = message; formStatus.hidden = false; } ui.notify(message, "danger"); };
+    const resetForm = () => { form.reset(); form.elements.id.value = ""; const status = form.querySelector("[data-badge-form-status]"), title = form.querySelector("[data-badge-editor-title]"); if (status) status.hidden = true; if (title) title.textContent = "تعریف نشان"; };
+    const openEditor = badge => { resetForm(); if (badge) { const color = /^#[0-9a-f]{6}$/i.test(badge.backgroundColor || "") ? badge.backgroundColor : "#102a43", textColor = /^#[0-9a-f]{6}$/i.test(badge.textColor || "") ? badge.textColor : badgeTextColor(color), borderColor = /^#[0-9a-f]{6}$/i.test(badge.borderColor || "") ? badge.borderColor : badgeTextColor(color), title = form.querySelector("[data-badge-editor-title]"); form.elements.id.value = badge.id; form.elements.title.value = badge.title; form.elements.backgroundColor.value = color; form.elements.textColor.value = textColor; form.elements.borderColor.value = borderColor; if (title) title.textContent = "ویرایش نشان"; } badgeModal?.show(); };
     async function loadBadges() {
         badges = await ui.getJson(api);
         const filter = search.elements.badgeFilter;
         const selectedFilter = filter.value;
-        filter.replaceChildren(new Option("همهٔ نشان‌ها", ""), new Option("بدون نشان", "none"), ...badges.map(badge => new Option(badge.title, String(badge.id))));
+        filter.replaceChildren(new Option("بدون نشان", "none"), ...badges.map(badge => new Option(badge.title, String(badge.id))));
         filter.value = selectedFilter;
-        if (filter.value !== selectedFilter) { filter.value = ""; badgeFilter = ""; page = 1; }
+        if (selectedFilter && filter.value === selectedFilter) badgeFilter = selectedFilter;
+        else { filter.value = "none"; badgeFilter = "none"; page = 1; }
         ui.destroyDataTable?.(root.querySelector("[data-badge-rows]")?.closest("table"));
         const body = root.querySelector("[data-badge-rows]"); body.replaceChildren();
         for (const badge of badges) {
@@ -35,7 +38,7 @@
             preview.className = "badge"; preview.style.backgroundColor = color; preview.style.color = textColor; preview.style.border = `1px solid ${borderColor}`; preview.textContent = badge.title; colorCell.append(preview);
             cell(row, String(badge.productCount));
             const actions = cell(row, "");
-            actions.append(button("ویرایش", () => { form.elements.id.value = badge.id; form.elements.title.value = badge.title; form.elements.backgroundColor.value = color; form.elements.textColor.value = textColor; form.elements.borderColor.value = borderColor; form.elements.title.focus(); }));
+            actions.append(button("ویرایش", () => openEditor(badge)));
             const remove = button("حذف", async () => {
                 if (!window.confirm(`نشان «${badge.title}» حذف شود؟`)) return;
                 try { await ui.getJson(`${api}/${badge.id}`, options("DELETE")); await refresh(); ui.notify("نشان حذف شد.", "success"); } catch (e) { error(e); }
@@ -82,9 +85,9 @@
     form.addEventListener("submit", async event => {
         event.preventDefault(); if (!form.reportValidity()) return;
         const id = form.elements.id.value, opts = options(id ? "PUT" : "POST"); opts.body = JSON.stringify({ title: form.elements.title.value, backgroundColor: form.elements.backgroundColor.value, textColor: form.elements.textColor.value, borderColor: form.elements.borderColor.value });
-        try { await ui.getJson(id ? `${api}/${id}` : api, opts); form.reset(); form.elements.id.value = ""; await refresh(); ui.notify("نشان ذخیره شد.", "success"); } catch (e) { error(e); }
+        try { await ui.getJson(id ? `${api}/${id}` : api, opts); await refresh(); badgeModal?.hide(); resetForm(); ui.notify("نشان ذخیره شد.", "success"); } catch (e) { error(e); }
     });
-    root.querySelector("[data-badge-reset]").addEventListener("click", () => { form.reset(); form.elements.id.value = ""; });
+    root.querySelector("[data-badge-create]").addEventListener("click", () => openEditor());
     search.addEventListener("submit", event => { event.preventDefault(); query = search.elements.q.value.trim(); badgeFilter = search.elements.badgeFilter.value; page = 1; void loadProducts().catch(error); });
     root.querySelector("[data-badge-prev]").addEventListener("click", () => { if (page > 1) { page--; void loadProducts().catch(error); } });
     root.querySelector("[data-badge-next]").addEventListener("click", () => { if (page * 30 < total) { page++; void loadProducts().catch(error); } });

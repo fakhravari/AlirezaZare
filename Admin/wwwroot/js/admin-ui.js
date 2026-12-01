@@ -833,6 +833,9 @@
         }] });
         if (!externallyPaged && rowCount > pageLength) topStart.push("pageLength");
         const hasActions = [...(table.tHead?.rows[0]?.cells || [])].some(cell => /عملیات|اقدام/u.test(cell.textContent || ""));
+        const columnDefs = [];
+        if (catalogProductsGrid) columnDefs.push({ targets: 1, width: "24rem" });
+        if (hasActions) columnDefs.push({ targets: -1, orderable: false, searchable: false, className: "admin-datatable-actions" });
         const localizePaging = () => {
             const controls = table.closest(".dt-container")?.querySelectorAll(".dt-paging-button .page-link:not(.first):not(.previous):not(.next):not(.last)") || [];
             controls.forEach(control => { control.textContent = control.textContent.replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]); });
@@ -857,12 +860,7 @@
             deferRender: true,
             info: !externallyPaged,
             infoCallback: (settings, start, end, max, total) => `نمایش ${new Intl.NumberFormat("fa-IR").format(start)} تا ${new Intl.NumberFormat("fa-IR").format(end)} از ${new Intl.NumberFormat("fa-IR").format(total)} ردیف`,
-            columnDefs: hasActions ? [{
-                targets: -1,
-                orderable: false,
-                searchable: false,
-                className: "admin-datatable-actions"
-            }] : []
+            columnDefs
         });
         table.closest(".dt-container")?.querySelector(".dt-length select")?.setAttribute("data-native-select", "");
         instance.on("draw", localizePaging);
