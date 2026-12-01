@@ -162,6 +162,7 @@
     }
 
     const statusSelector = '[role="status"], [data-admin-status]';
+    const transientMessageTimers = new WeakMap();
     function syncLoadingStatus(status) {
         if (!(status instanceof HTMLElement) || !status.matches(statusSelector)) return;
         const text = (status.textContent || "").replace(/\s+/gu, " ").trim();
@@ -181,13 +182,38 @@
         root.querySelectorAll(statusSelector).forEach(syncLoadingStatus);
     }
 
+    function scheduleTransientMessageDismissal(status) {
+        if (!(status instanceof HTMLElement)) return;
+        clearTimeout(transientMessageTimers.get(status));
+        const message = (status.textContent || "").replace(/\s+/gu, " ").trim();
+        const loading = status.dataset.adminLoading === "true" || /^(?:در\s*حال(?:\s|…|$)|loading(?:\s|…|$))/iu.test(message);
+        const error = status.getAttribute("role") === "alert" || status.classList.contains("text-danger") || status.classList.contains("alert-danger");
+        const persistentNotice = (status.classList.contains("alert-info") || status.classList.contains("alert-warning")) && !status.classList.contains("alert-success");
+        if (!message || loading || error || persistentNotice) return;
+        status.hidden = false; status.classList.remove("d-none");
+        const timer = window.setTimeout(() => {
+            if (status.textContent.replace(/\s+/gu, " ").trim() !== message || status.classList.contains("text-danger") || status.classList.contains("alert-danger")) return;
+            status.textContent = ""; status.hidden = true; status.classList.add("d-none"); transientMessageTimers.delete(status);
+        }, 3000);
+        transientMessageTimers.set(status, timer);
+    }
+
+    function scheduleTransientMessages(root) {
+        if (!(root instanceof Element)) return;
+        if (root.matches(statusSelector)) scheduleTransientMessageDismissal(root);
+        root.querySelectorAll(statusSelector).forEach(scheduleTransientMessageDismissal);
+        if (root.matches(".alert-success")) scheduleTransientMessageDismissal(root);
+        root.querySelectorAll(".alert-success").forEach(scheduleTransientMessageDismissal);
+    }
+
     syncLoadingStatuses(document.documentElement);
+    scheduleTransientMessages(document.documentElement);
     new MutationObserver(records => {
         for (const record of records) {
             const target = record.target instanceof Element ? record.target : record.target.parentElement;
             const status = target?.matches(statusSelector) ? target : target?.closest(statusSelector);
-            if (status) syncLoadingStatus(status);
-            record.addedNodes.forEach(syncLoadingStatuses);
+            if (status) { syncLoadingStatus(status); scheduleTransientMessageDismissal(status); }
+            record.addedNodes.forEach(node => { syncLoadingStatuses(node); scheduleTransientMessages(node); });
         }
     }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
 
@@ -241,7 +267,7 @@
         toast.append(row);
         region.append(toast);
         toast.addEventListener("hidden.bs.toast", () => toast.remove(), { once: true });
-        window.bootstrap.Toast.getOrCreateInstance(toast, { delay: 4500 }).show();
+        window.bootstrap.Toast.getOrCreateInstance(toast, { delay: kind === "success" ? 3000 : 4500 }).show();
     }
 
     function withIcon(button, iconName) {

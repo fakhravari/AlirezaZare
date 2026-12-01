@@ -366,6 +366,7 @@
             .finally(() => { button.disabled = false; });
     });
 
+    document.addEventListener("input", event => { if (event.target.matches("[data-category-editor] [name='key']")) event.target.setCustomValidity(""); });
     document.addEventListener("submit", event => {
         const form = event.target.closest("[data-product-features-form]");
         if (!form) return;
@@ -2250,6 +2251,7 @@
             categoryEdit.disabled = true;
             void ui.getJson("/api/admin/store/catalog/categories/manage/options").then(nodes => {
                 if (!page.isConnected || !form.isConnected) return;
+                form.__categoryNodes = nodes;
                 const category = item ? nodes.find(node => node.categoryKey === item.id) : null;
                 if (item && !category) throw new Error("دسته دیگر در دسترس نیست؛ فهرست را به‌روز کنید.");
                 form.reset(); form.elements.originalKey.value = category?.categoryKey || "";
@@ -2760,6 +2762,10 @@
             event.preventDefault();
             const save = categoryEditor.querySelector('[type="submit"]'); if (save.disabled) return;
             const original = categoryEditor.elements.originalKey.value, token = categoryEditor.querySelector('[name="__RequestVerificationToken"]')?.value || "";
+            const keyInput = categoryEditor.elements.key, categoryKey = keyInput.value.trim().toLowerCase();
+            const duplicateKey = (categoryEditor.__categoryNodes || []).some(category => category.categoryKey.toLowerCase() === categoryKey && category.categoryKey.toLowerCase() !== original.toLowerCase());
+            keyInput.setCustomValidity(duplicateKey ? "این slug قبلاً برای دستهٔ دیگری ثبت شده است." : "");
+            if (duplicateKey) { keyInput.reportValidity(); return; }
             const parentId = categoryEditor.elements.parentId.value;
             const body = { key: categoryEditor.elements.key.value, nameFa: categoryEditor.elements.nameFa.value, nameEn: categoryEditor.elements.nameEn.value, parentId: parentId ? Number(parentId) : null };
             save.disabled = true;

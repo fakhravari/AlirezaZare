@@ -49,6 +49,10 @@
         buttons.forEach(button => { button.disabled = true; });
         try {
             const body = new FormData(form);
+            if (form.id === "home-collection-product-order") {
+                body.delete("itemIds"); body.delete("sortOrders");
+                root.querySelectorAll('[form="home-collection-product-order"]').forEach(control => body.append(control.name, control.value));
+            }
             if (event.submitter?.name) body.set(event.submitter.name, event.submitter.value);
             const response = await fetch(form.action, {
                 method: (form.method || "post").toUpperCase(),

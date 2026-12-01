@@ -1292,8 +1292,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         var current = key is null ? null : nodes.SingleOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.CategoryKey == categoryKey && x.IsActive; });
         if (key is not null && current is null) return Missing();
 
-        if (current is null &&
-            nodes.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return string.Equals(x.CategoryKey, categoryKey, StringComparison.OrdinalIgnoreCase); }))
+        if (nodes.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreCategory x) { return x.Id != current?.Id && string.Equals(x.CategoryKey, categoryKey, StringComparison.OrdinalIgnoreCase); }))
             return Conflict(new { title = "شناسهٔ دسته قبلاً ثبت شده است." });
 
         long? parentId = current?.IdParentCategory ?? input.ParentId;
