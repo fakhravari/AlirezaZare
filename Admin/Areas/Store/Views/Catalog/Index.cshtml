@@ -92,6 +92,11 @@
         <div class="panel-body" id="published-products-body">
             <form class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-admin-filter>
                 <label class="visually-hidden" for="catalog-search">جست‌وجوی کاتالوگ</label>
+                @if (catalogSection == "products")
+                {
+                    <label class="visually-hidden" for="catalog-brand-filter">فیلتر برند</label>
+                    <select id="catalog-brand-filter" class="form-select" name="brandKey" data-catalog-brand-filter aria-label="فیلتر برند" style="max-width: 14rem"><option value="">همهٔ برندها</option></select>
+                }
                 <input id="catalog-search" class="form-control" type="search" name="q" placeholder="جست‌وجو در @ViewData["Title"]" autocomplete="off"/>
                 <button class="btn btn-primary" type="submit"><i class="fa fa-magnifying-glass me-1" aria-hidden="true"></i>جست‌وجو</button>
                 @if (catalogSection == "categories")
@@ -203,6 +208,8 @@
             <p>پیش‌نویس پس از ثبت تصویر و انتشار در فروشگاه نمایش داده می‌شود.</p>
             <form class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-admin-filter>
                 <label class="visually-hidden" for="product-drafts-search">جست‌وجوی پیش‌نویس‌ها</label>
+                <label class="visually-hidden" for="product-drafts-brand-filter">فیلتر برند</label>
+                <select id="product-drafts-brand-filter" class="form-select" name="brandKey" data-catalog-brand-filter aria-label="فیلتر برند" style="max-width: 14rem"><option value="">همهٔ برندها</option></select>
                 <input id="product-drafts-search" class="form-control" type="search" name="q" maxlength="100" placeholder="نام، کد، برند یا دستهٔ کالا" autocomplete="off"/>
                 <button class="btn btn-primary" type="submit"><i class="fa fa-magnifying-glass me-1" aria-hidden="true"></i>جست‌وجو</button>
                 <button class="btn btn-default" type="button" data-admin-reset-filter>پاک‌کردن</button>

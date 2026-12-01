@@ -94,9 +94,10 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
         [FromQuery] string? q,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
+        [FromQuery] string? brandKey = null,
         CancellationToken cancellationToken = default)
     {
-        return Respond(await data.ProductDrafts(q, page, pageSize, cancellationToken));
+        return Respond(await data.ProductDrafts(q, page, pageSize, brandKey, cancellationToken));
     }
 
     [HttpGet("products/create-options")]
@@ -220,8 +221,9 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
         [FromQuery] string? q,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
+        [FromQuery] string? brandKey = null,
         CancellationToken cancellationToken = default)
     {
-        return Respond(await data.GetSection(section, q, page, pageSize, cancellationToken));
+        return Respond(await data.GetSection(section, q, page, pageSize, brandKey, cancellationToken));
     }
 }

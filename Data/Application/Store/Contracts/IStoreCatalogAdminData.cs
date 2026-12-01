@@ -26,6 +26,7 @@ public interface IStoreCatalogAdminData
         string? q,
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
+        string? brandKey = null,
         CancellationToken cancellationToken = default);
     Task<AdminOperationResult> ProductCreateOptions(CancellationToken cancellationToken);
     Task<AdminOperationResult> CreateProduct(ProductCreateInput input,
@@ -55,6 +56,7 @@ public interface IStoreCatalogAdminData
         string? q,
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
+        string? brandKey = null,
         CancellationToken cancellationToken = default);
 }
 

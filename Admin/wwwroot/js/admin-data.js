@@ -13,6 +13,7 @@
     let accessoryRequest = 0;
     let productUnitConversionRowId = 0;
     let activeProductActionMenu = null;
+    let catalogBrandOptionsPromise = null;
 
     function featurePathLabel(item) {
         const ids = item?.treePathIds || String(item?.id ?? "");
@@ -1517,6 +1518,8 @@
         api.searchParams.set("pageSize", String(page.dataset.adminSection === "attributes" ? 200 : page.dataset.adminSection === "brands" ? 100 : pageSize));
         const query = queryValue(form, "q");
         if (query) api.searchParams.set("q", query);
+        const brandKey = queryValue(form, "brandKey");
+        if (page.dataset.adminSection === "products" && brandKey) api.searchParams.set("brandKey", brandKey);
         const controller = beginRequest(page);
         status(page, "در حال خواندن داده از دیتابیس…");
         try {
@@ -1578,6 +1581,35 @@
         if (page) return loadCatalog(page, 1);
     }
 
+    async function loadCatalogBrandOptions() {
+        const selects = [...document.querySelectorAll("[data-catalog-brand-filter]")];
+        if (!selects.length) return;
+        if (!catalogBrandOptionsPromise) catalogBrandOptionsPromise = (async () => {
+            const api = new URL("/api/admin/store/catalog/brands", window.location.origin);
+            api.searchParams.set("pageSize", "100");
+            api.searchParams.set("page", "1");
+            let result = await ui.getJson(api);
+            const brands = [...(result.items || [])];
+            while (result.hasNext) {
+                api.searchParams.set("page", String(Number(result.page || 1) + 1));
+                result = await ui.getJson(api);
+                brands.push(...(result.items || []));
+            }
+            return brands.sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "fa"));
+        })().catch(error => { catalogBrandOptionsPromise = null; throw error; });
+        try {
+            const brands = await catalogBrandOptionsPromise;
+            for (const select of selects) {
+                const selected = select.value;
+                select.replaceChildren(new Option("همهٔ برندها", ""));
+                for (const brand of brands) select.add(new Option(brand.name || brand.id, brand.id));
+                select.value = selected;
+            }
+        } catch (error) {
+            ui.notify(error.message || "دریافت فهرست برندها ناموفق بود.", "danger");
+        }
+    }
+
     async function loadProductDrafts(page, pageNumber = Number(page.dataset.adminPageNumber || "1"), announce = false) {
         const controller = beginRequest(page);
         try {
@@ -1586,6 +1618,8 @@
             api.searchParams.set("pageSize", String(pageSize));
             const query = queryValue(page.querySelector("[data-admin-filter]"), "q");
             if (query) api.searchParams.set("q", query);
+            const brandKey = queryValue(page.querySelector("[data-admin-filter]"), "brandKey");
+            if (brandKey) api.searchParams.set("brandKey", brandKey);
             const result = await ui.getJson(api, { signal: controller.signal });
             if (!page.isConnected || requests.get(page) !== controller) return;
             const rows = result.items || [];
@@ -2230,6 +2264,7 @@
             if (page.dataset.adminInitialized === "true") return;
             page.dataset.adminInitialized = "true";
             if (page.dataset.adminPage === "catalog") {
+                if (page.dataset.adminSection === "products") void loadCatalogBrandOptions();
                 if (page.dataset.catalogFeatureOnly === "true") void loadCatalogFeatureManager(page);
                 else {
                     void loadCatalog(page, 1, false);
@@ -2247,6 +2282,14 @@
             else if (page.dataset.adminPage === "product-drafts") void loadProductDrafts(page);
         });
     }
+
+    document.addEventListener("change", event => {
+        const brandFilter = event.target.closest("[data-catalog-brand-filter]");
+        if (!brandFilter) return;
+        const page = brandFilter.closest("[data-admin-page]");
+        if (page?.dataset.adminPage === "catalog") void loadCatalog(page, 1);
+        else if (page?.dataset.adminPage === "product-drafts") void loadProductDrafts(page, 1);
+    });
 
     document.addEventListener("click", event => {
         const manager = event.target.closest("[data-catalog-feature-manager]");

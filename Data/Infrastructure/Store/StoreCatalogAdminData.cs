@@ -943,6 +943,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         string? q,
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
+        string? brandKey = null,
         CancellationToken cancellationToken = default)
     {
         if (!User.IsInRole("system.full-access")) return Denied();
@@ -974,8 +975,10 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                     productBrandCategories.productBrand.product,
                     productBrandCategories.productBrand.brand,
                     category
-                })
-            .Select(productBrandCategory => new DraftProduct
+                });
+        string selectedBrandKey = brandKey?.Trim() ?? "";
+        if (selectedBrandKey.Length > 0) drafts = drafts.Where(x => x.brand != null && x.brand.BrandKey == selectedBrandKey);
+        var draftRows = drafts.Select(productBrandCategory => new DraftProduct
             {
                 Id = productBrandCategory.product.Id,
                 CreatedAtUtc = productBrandCategory.product.CreatedAtUtc,
@@ -991,11 +994,11 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             });
         string query = paging.Search;
         if (query.Length > 0)
-            drafts = drafts.Where(x => x.Code.Contains(query) || x.Name.Contains(query) ||
+            draftRows = draftRows.Where(x => x.Code.Contains(query) || x.Name.Contains(query) ||
                                        (x.BrandName != null && x.BrandName.Contains(query)) ||
                                        (x.CategoryName != null && x.CategoryName.Contains(query)));
-        int total = await drafts.CountAsync(cancellationToken);
-        var items = await drafts.OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id).Skip(paging.Offset)
+        int total = await draftRows.CountAsync(cancellationToken);
+        var items = await draftRows.OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id).Skip(paging.Offset)
             .Take(paging.PageSize).ToListAsync(cancellationToken);
 
         return Success(AdminListQuery.CreateResult(items, total, paging));
@@ -1582,6 +1585,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         string? q,
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
+        string? brandKey = null,
         CancellationToken cancellationToken = default)
     {
         int maximumPageSize = string.Equals(section, "attributes", StringComparison.OrdinalIgnoreCase)
@@ -1705,6 +1709,8 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             .Where(productBrandCategory => productBrandCategory.product.IsStoreEnabled &&
                                            (productBrandCategory.product.IdCategory == null ||
                                             productBrandCategory.category != null));
+        string selectedBrandKey = brandKey?.Trim() ?? "";
+        if (selectedBrandKey.Length > 0) productSource = productSource.Where(x => x.brand.BrandKey == selectedBrandKey);
         if (query.Length > 0)
             productSource = productSource.Where(x =>
                 x.product.ProductKey.Contains(query) || x.product.NameFa.Contains(query) ||
