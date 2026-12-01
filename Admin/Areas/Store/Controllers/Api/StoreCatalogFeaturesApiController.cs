@@ -89,6 +89,34 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
         };
     }
 
+    [HttpDelete("{id:long}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    {
+        if (!CanManageFeatures()) return Forbid();
+        var result = await featureData.DeleteFeatureAsync(id, cancellationToken);
+        return result switch
+        {
+            CatalogFeatureDeleteStatus.NotFound => NotFound(),
+            CatalogFeatureDeleteStatus.InUse => Conflict(new { title = "این ویژگی به دسته، کالا یا تنوع کالا متصل است و قابل حذف نیست." }),
+            _ => Ok(new { message = "ویژگی و مقدارهای تعریف‌شدهٔ استفاده‌نشده حذف شدند." })
+        };
+    }
+
+    [HttpDelete("{id:long}/values/{valueId:long}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteValue(long id, long valueId, CancellationToken cancellationToken)
+    {
+        if (!CanManageFeatures()) return Forbid();
+        var result = await featureData.DeleteValueAsync(id, valueId, cancellationToken);
+        return result switch
+        {
+            CatalogFeatureDeleteStatus.NotFound => NotFound(),
+            CatalogFeatureDeleteStatus.InUse => Conflict(new { title = "این مقدار به کالا یا تنوعی اختصاص داده شده و قابل حذف نیست." }),
+            _ => Ok(new { message = "مقدار استفاده‌نشده حذف شد." })
+        };
+    }
+
     [HttpGet("categories/{key}")]
     public async Task<IActionResult> Category(string key, CancellationToken cancellationToken)
     {

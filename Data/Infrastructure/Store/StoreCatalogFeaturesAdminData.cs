@@ -247,11 +247,55 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .Select(x => new { x.Id, x.Name, x.Kind, x.IsActive, x.TreePathIds, x.TreePathNames }).ToListAsync(cancellationToken);
         var values = await db.StoreCatalogFeatures.AsNoTracking().Where(x => x.IdParent != null).OrderBy(x => x.Name)
             .Select(x => new { x.Id, IdFeature = x.IdParent!.Value, x.Name, x.IsActive, x.TreePathIds, x.TreePathNames, x.ValueKey, x.NameEn, x.HexCode }).ToListAsync(cancellationToken);
+        long[] featureIds = features.Select(feature => feature.Id).ToArray();
+        long[] valueIds = values.Select(value => value.Id).ToArray();
+        var assignedFeatures = (await db.StoreCategoryCatalogFeatures.AsNoTracking().Where(x => featureIds.Contains(x.IdFeature))
+                .Select(x => x.IdFeature).Distinct().ToListAsync(cancellationToken))
+            .Concat(await db.StoreProductCatalogFeatureValues.AsNoTracking().Where(x => featureIds.Contains(x.IdFeature))
+                .Select(x => x.IdFeature).Distinct().ToListAsync(cancellationToken))
+            .Concat(await db.StoreVariantCatalogFeatureValues.AsNoTracking().Where(x => featureIds.Contains(x.IdFeature))
+                .Select(x => x.IdFeature).Distinct().ToListAsync(cancellationToken)).ToHashSet();
+        var assignedValues = (await db.StoreProductCatalogFeatureValues.AsNoTracking().Where(x => valueIds.Contains(x.IdFeatureValue))
+                .Select(x => x.IdFeatureValue).Distinct().ToListAsync(cancellationToken))
+            .Concat(await db.StoreVariantCatalogFeatureValues.AsNoTracking().Where(x => valueIds.Contains(x.IdFeatureValue))
+                .Select(x => x.IdFeatureValue).Distinct().ToListAsync(cancellationToken)).ToHashSet();
         return features.Select(feature => new CatalogFeatureData(feature.Id, feature.Name, feature.Kind,
             feature.IsActive, feature.TreePathIds, feature.TreePathNames, values.Where(value => value.IdFeature == feature.Id)
                 .Select(value => new CatalogFeatureValueData(value.Id, value.Name, value.IsActive,
-                    value.TreePathIds, value.TreePathNames, value.ValueKey, value.NameEn, value.HexCode)).ToArray()))
+                    value.TreePathIds, value.TreePathNames, value.ValueKey, value.NameEn, value.HexCode,
+                    !assignedValues.Contains(value.Id))).ToArray(), !assignedFeatures.Contains(feature.Id)))
             .ToArray();
+    }
+
+    public async Task<CatalogFeatureDeleteStatus> DeleteFeatureAsync(long featureId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var feature = await db.StoreCatalogFeatures.SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null, cancellationToken);
+        if (feature is null) return CatalogFeatureDeleteStatus.NotFound;
+        bool isAssigned = await db.StoreCategoryCatalogFeatures.AnyAsync(x => x.IdFeature == featureId, cancellationToken) ||
+            await db.StoreProductCatalogFeatureValues.AnyAsync(x => x.IdFeature == featureId, cancellationToken) ||
+            await db.StoreVariantCatalogFeatureValues.AnyAsync(x => x.IdFeature == featureId, cancellationToken);
+        if (isAssigned) return CatalogFeatureDeleteStatus.InUse;
+        var values = await db.StoreCatalogFeatures.Where(x => x.IdParent == featureId).ToListAsync(cancellationToken);
+        db.StoreCatalogFeatures.RemoveRange(values);
+        db.StoreCatalogFeatures.Remove(feature);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return CatalogFeatureDeleteStatus.Deleted;
+    }
+
+    public async Task<CatalogFeatureDeleteStatus> DeleteValueAsync(long featureId, long valueId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var value = await db.StoreCatalogFeatures.SingleOrDefaultAsync(x => x.Id == valueId && x.IdParent == featureId, cancellationToken);
+        if (value is null) return CatalogFeatureDeleteStatus.NotFound;
+        bool isAssigned = await db.StoreProductCatalogFeatureValues.AnyAsync(x => x.IdFeature == featureId && x.IdFeatureValue == valueId, cancellationToken) ||
+            await db.StoreVariantCatalogFeatureValues.AnyAsync(x => x.IdFeature == featureId && x.IdFeatureValue == valueId, cancellationToken);
+        if (isAssigned) return CatalogFeatureDeleteStatus.InUse;
+        db.StoreCatalogFeatures.Remove(value);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return CatalogFeatureDeleteStatus.Deleted;
     }
 
     public async Task<CategoryFeatureData?> ReadCategoryFeaturesAsync(string key,

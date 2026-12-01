@@ -10,6 +10,8 @@ public interface IStoreCatalogFeaturesAdminData
     Task<CatalogFeatureValueMutationResult> CreateValueAsync(long featureId, string name, string? valueKey,
         string? nameEn, string? hexCode,
         CancellationToken cancellationToken);
+    Task<CatalogFeatureDeleteStatus> DeleteFeatureAsync(long featureId, CancellationToken cancellationToken);
+    Task<CatalogFeatureDeleteStatus> DeleteValueAsync(long featureId, long valueId, CancellationToken cancellationToken);
     Task<CatalogFeatureRenameStatus> RenameFeatureAsync(long featureId, string name,
         CancellationToken cancellationToken);
     Task<CatalogFeatureRenameStatus> RenameValueAsync(long featureId, long valueId, string name,
@@ -23,10 +25,11 @@ public interface IStoreCatalogFeaturesAdminData
 
 public sealed record CatalogFeatureData(long Id, string Name, byte Kind, bool IsActive,
     string TreePathIds, string TreePathNames,
-    IReadOnlyList<CatalogFeatureValueData> Values);
+    IReadOnlyList<CatalogFeatureValueData> Values, bool CanDelete);
 
 public sealed record CatalogFeatureValueData(long Id, string Name, bool IsActive,
-    string TreePathIds, string TreePathNames, string? ValueKey = null, string? NameEn = null, string? HexCode = null);
+    string TreePathIds, string TreePathNames, string? ValueKey = null, string? NameEn = null, string? HexCode = null,
+    bool CanDelete = false);
 public sealed record CategoryFeatureData(bool ValidHierarchy, IReadOnlyList<long> Direct,
     IReadOnlyList<long> Inherited);
 public sealed record ProductFeatureData(bool Exists, bool ValidHierarchy, IReadOnlyList<long> FeatureIds,
@@ -37,5 +40,6 @@ public sealed record CatalogFeatureMutationResult(CatalogFeatureMutationStatus S
 public enum CatalogFeatureValueMutationStatus { Created, NotFound, TooLong, InvalidMetadata, Duplicate }
 public sealed record CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus Status, long Id, string Name);
 public enum CatalogFeatureRenameStatus { Saved, NotFound, InvalidName, InvalidMetadata, Duplicate }
+public enum CatalogFeatureDeleteStatus { Deleted, NotFound, InUse }
 public enum SaveCategoryFeaturesStatus { Saved, NotFound, InvalidHierarchy, InvalidFeatures, InUse }
 public enum SaveProductFeaturesStatus { Saved, NotFound, InvalidHierarchy, InvalidSelections }

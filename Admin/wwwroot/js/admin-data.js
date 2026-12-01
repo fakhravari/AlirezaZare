@@ -157,16 +157,24 @@
                     const rename = document.createElement("button"); rename.type = "button"; rename.className = "btn btn-sm btn-outline-secondary";
                     rename.dataset.referenceRenameFeature = String(feature.id); rename.dataset.currentName = feature.name; rename.textContent = "ویرایش نام";
                     if (isColorFeature) { rename.disabled = true; rename.title = "نام ریشهٔ رنگ برای اتصال رنگ‌ها ثابت است."; }
-                    row.append(toggle, title, rename); node.append(row);
+                    const removeFeature = document.createElement("button"); removeFeature.type = "button"; removeFeature.className = "btn btn-sm btn-outline-danger";
+                    removeFeature.dataset.referenceDeleteFeature = String(feature.id); removeFeature.dataset.adminConfirm = `ویژگی «${feature.name}» و مقدارهای استفاده‌نشدهٔ آن حذف شوند؟`;
+                    removeFeature.textContent = "حذف"; removeFeature.disabled = !feature.canDelete;
+                    removeFeature.title = feature.canDelete ? "حذف ویژگی استفاده‌نشده" : "این ویژگی به دسته، کالا یا تنوع کالا متصل است.";
+                    row.append(toggle, title, rename, removeFeature); node.append(row);
                     for (const value of feature.values || []) {
                         const valueNode = document.createElement("li"); valueNode.className = "admin-permission-node"; valueNode.setAttribute("role", "treeitem");
                         const valueRow = document.createElement("div"); valueRow.className = "admin-permission-row";
                         valueRow.append(Object.assign(document.createElement("span"), { className: "admin-permission-toggle-spacer" }));
                         const valueLabel = document.createElement("span"); valueLabel.className = `admin-permission-name${value.isActive ? "" : " text-muted"}`;
                         valueLabel.textContent = value.isActive ? featurePathLabel(value) : `${featurePathLabel(value)} (غیرفعال)`;
+                        const removeValue = document.createElement("button"); removeValue.type = "button"; removeValue.className = "btn btn-sm btn-outline-danger text-nowrap";
+                        removeValue.dataset.referenceDeleteValue = String(value.id); removeValue.dataset.referenceFeatureId = String(feature.id);
+                        removeValue.dataset.adminConfirm = `مقدار «${value.name}» حذف شود؟`; removeValue.textContent = "حذف";
+                        removeValue.disabled = !value.canDelete; removeValue.title = value.canDelete ? "حذف مقدار استفاده‌نشده" : "این مقدار به کالا یا تنوعی اختصاص داده شده است.";
                         if (isColorFeature) {
                             appendFeatureValueSwatch(valueRow, value);
-                            valueRow.append(valueLabel);
+                            valueRow.append(valueLabel, removeValue);
                             valueNode.append(valueRow);
                             if (value.isActive) valueNode.append(createColorMetadataForm(feature.id, value));
                             childList.append(valueNode);
@@ -176,7 +184,7 @@
                         edit.dataset.referenceRenameValue = String(value.id); edit.dataset.referenceFeatureId = String(feature.id);
                         edit.dataset.currentName = value.name; edit.textContent = "ویرایش مقدار"; edit.disabled = !value.isActive;
                         appendFeatureValueSwatch(valueRow, value);
-                        valueRow.append(valueLabel, edit); valueNode.append(valueRow); childList.append(valueNode);
+                        valueRow.append(valueLabel, edit, removeValue); valueNode.append(valueRow); childList.append(valueNode);
                     }
                     if (!(feature.values || []).length) {
                         const emptyNode = document.createElement("li"); emptyNode.className = "admin-permission-node";
@@ -2247,6 +2255,22 @@
         }
         const refreshFeatures = event.target.closest("[data-feature-manager-refresh]");
         if (refreshFeatures) { const page = refreshFeatures.closest("[data-admin-page]"); if (page) void loadCatalogFeatureManager(page); return; }
+        const deleteFeature = event.target.closest("[data-reference-delete-feature]");
+        const deleteValue = event.target.closest("[data-reference-delete-value]");
+        if (deleteFeature || deleteValue) {
+            if (!manager) return;
+            const button = deleteFeature || deleteValue;
+            const featureId = deleteFeature?.dataset.referenceDeleteFeature || deleteValue.dataset.referenceFeatureId;
+            const valueId = deleteValue?.dataset.referenceDeleteValue;
+            const token = manager.querySelector('[name="__RequestVerificationToken"]')?.value || "";
+            const url = `/api/admin/store/catalog-features/${encodeURIComponent(featureId)}${valueId ? `/values/${encodeURIComponent(valueId)}` : ""}`;
+            button.disabled = true;
+            void ui.getJson(url, { method: "DELETE", headers: { RequestVerificationToken: token } })
+                .then(result => { ui.notify(result.message, "success"); return loadCatalogFeatureManager(manager.closest("[data-admin-page]")); })
+                .catch(error => ui.notify(error.message || "Ø­Ø°Ù ÙˆÛŒÚ˜Ú¯ÛŒ Ù†Ø§Ù…ÙˆÙÙ‚ Ø¨ÙˆØ¯.", "danger"))
+                .finally(() => { if (button.isConnected) button.disabled = false; });
+            return;
+        }
         const renameFeature = event.target.closest("[data-reference-rename-feature]");
         const renameValue = event.target.closest("[data-reference-rename-value]");
         if (renameFeature || renameValue) {
