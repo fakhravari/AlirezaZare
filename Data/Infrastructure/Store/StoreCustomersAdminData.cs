@@ -56,21 +56,22 @@ public sealed class StoreCustomersAdminData(ShopDbContext db) : IStoreCustomersA
             .Join(db.Products.AsNoTracking(), x => x.item.IdProduct, p => p.Id, (x, product) => new { x.cart, x.item, product })
             .Join(db.SalesPlanReferences.AsNoTracking(), x => x.item.IdSalesPlan, plan => plan.Id,
                 (x, plan) => new { x.cart, x.item, x.product, plan }).Where(x => x.cart.IdProfile == id)
-            .OrderBy(x => x.item.Id).Select(x => new { x.item.Id, ProductName = x.product.NameFa,
-                IdProductVariant = x.item.IdVariant, VariantPath = db.ProductVariants.Where(v => v.Id == x.item.IdVariant)
+            .OrderBy(x => x.item.Id).Select(x => new { Id = x.item.Id, IdCart = x.cart.Id, x.item.IdProduct,
+                IdProductVariant = x.item.IdVariant, x.item.IdSalesPlan, ProductName = x.product.NameFa,
+                VariantPath = db.ProductVariants.Where(v => v.Id == x.item.IdVariant)
                     .Select(v => v.VariantName.TreePathNames).FirstOrDefault(), SalesPlanName = x.plan.DisplayName,
-                x.item.IdSalesPlan, x.item.Quantity }).ToListAsync(ct);
-        decimal[] cartIds = cartItems.Select(x => x.Id).ToArray();
-        var accessories = cartIds.Length == 0 ? [] : await db.AccountCartItemAccessories.AsNoTracking()
+                x.item.Quantity }).ToListAsync(ct);
+        decimal[] cartIds = cartItems.Select(x => x.IdCart).Distinct().ToArray();
+        var accessories = cartIds.Length == 0 ? [] : await db.AccountCartAccessories.AsNoTracking()
             .Join(db.StoreProductAccessories.AsNoTracking(), x => x.IdProductAccessory, y => y.Id,
                 (selected, link) => new { selected, link })
             .Join(db.StoreAccessories.AsNoTracking(), x => x.link.IdAccessory, y => y.Id,
                 (x, accessory) => new { x.selected, x.link, accessory })
-            .Where(x => cartIds.Contains(x.selected.IdCartItem)).OrderBy(x => x.selected.IdCartItem)
+            .Where(x => cartIds.Contains(x.selected.IdCart) && x.selected.IdProduct == x.link.IdProduct).OrderBy(x => x.selected.IdCart)
             .ThenBy(x => x.link.SortOrder).ThenBy(x => x.link.Id)
-            .Select(x => new { x.selected.IdCartItem, x.accessory.Name, x.link.IsRequired }).ToListAsync(ct);
+            .Select(x => new { x.selected.IdCart, x.selected.IdProduct, x.selected.IdSalesPlan, x.accessory.Name, x.link.IsRequired }).ToListAsync(ct);
         string cartJson = JsonSerializer.Serialize(cartItems.Select(item => new { item.ProductName, item.VariantPath,
-            item.IdSalesPlan, item.Quantity, Accessories = accessories.Where(x => x.IdCartItem == item.Id)
+            item.IdSalesPlan, item.Quantity, Accessories = accessories.Where(x => x.IdCart == item.IdCart && x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan)
                 .Select(x => new { x.Name, x.IsRequired }) }));
         return new CustomerAdminDetails(baseRow, JsonSerializer.Serialize(addresses), JsonSerializer.Serialize(orders),
             JsonSerializer.Serialize(feedback), cartJson, favorites, alerts, articleInteractions);

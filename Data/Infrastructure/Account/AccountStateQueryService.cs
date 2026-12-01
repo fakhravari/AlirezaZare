@@ -63,8 +63,10 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             .Where(row => row.cart.IdProfile == profileId)
             .Select(row => new
             {
+                IdCart = row.cart.Id,
                 row.item.Id,
                 row.item.IdProduct,
+                row.item.IdSalesPlan,
                 row.item.IdVariant,
                 row.item.Quantity,
                 row.plan.StoreSalesPlanKey
@@ -73,30 +75,29 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
         decimal[] cartItemIds = cartRows.Select(item => item.Id).ToArray();
         var cartAccessoryRows = cartItemIds.Length == 0
             ? []
-            : await db.AccountCartItemAccessories
+            : await db.AccountCartAccessories
                 .AsNoTracking()
-                .Join(
-                    db.AccountCartItems
-                        .AsNoTracking(),
-                    selected => selected.IdCartItem,
-                    cartItem => cartItem.Id,
-                    (selected, cartItem) => new { selected, cartItem })
                 .Join(
                     db.StoreProductAccessories
                         .AsNoTracking(),
-                    row => row.selected.IdProductAccessory,
+                    selected => selected.IdProductAccessory,
                     link => link.Id,
-                    (row, link) => new { row.selected, row.cartItem, link })
+                    (selected, link) => new { selected, link })
                 .Join(
-                    db.StoreAccessories
+                    db.AccountCartItems
                         .AsNoTracking(),
+                    row => new { row.selected.IdCart, row.selected.IdProduct, row.selected.IdSalesPlan },
+                    item => new { item.IdCart, item.IdProduct, item.IdSalesPlan },
+                    (row, item) => new { row.selected, row.link, item })
+                .Join(
+                    db.StoreAccessories.AsNoTracking(),
                     row => row.link.IdAccessory,
                     accessory => accessory.Id,
-                    (row, accessory) => new { row.selected, row.cartItem, row.link, accessory })
-                .Where(row => cartItemIds.Contains(row.selected.IdCartItem))
+                    (row, accessory) => new { row.selected, row.link, row.item, accessory })
+                .Where(row => cartItemIds.Contains(row.item.Id) && row.selected.IdProduct == row.link.IdProduct)
                 .Select(row => new
                 {
-                    row.selected.IdCartItem,
+                    IdCartItem = row.item.Id,
                     ProductAccessoryId = row.link.Id,
                     AccessoryId = row.accessory.Id,
                     row.accessory.Name,
@@ -105,7 +106,7 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                         .AsNoTracking()
                         .Where(version => version.IdProduct == row.link.IdProduct &&
                                           version.IdAccessory == row.link.IdAccessory &&
-                                          version.IdSalesPlan == row.cartItem.IdSalesPlan && version.IsActive)
+                                          version.IdSalesPlan == row.item.IdSalesPlan && version.IsActive)
                         .Select(version => (decimal?)version.FinalPriceAmount)
                         .FirstOrDefault()
                 })

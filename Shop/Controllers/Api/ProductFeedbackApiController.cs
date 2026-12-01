@@ -13,7 +13,13 @@ namespace Shop.Controllers.Api;
 [Route("api/store/products/{productId:int}/feedback")]
 public sealed class ProductFeedbackApiController(IProductFeedbackRepository feedback) : ControllerBase
 {
-    private long? ProfileId => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out long id) ? id : null;
+    private long? ProfileId
+    {
+        get
+        {
+            return long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out long id) ? id : null;
+        }
+    }
 
     [HttpGet("{type}")]
     public async Task<IActionResult> List(int productId, string type, CancellationToken cancellationToken)

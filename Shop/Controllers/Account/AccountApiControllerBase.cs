@@ -8,5 +8,11 @@ public abstract class AccountApiControllerBase(IAccountDataCommands accountData)
 {
     protected readonly IAccountDataCommands Data = accountData;
 
-    protected long ProfileId => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
+    protected long ProfileId
+    {
+        get
+        {
+            return long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
+        }
+    }
 }

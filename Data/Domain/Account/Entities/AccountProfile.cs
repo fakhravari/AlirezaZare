@@ -44,13 +44,14 @@ public sealed class AccountCartItem
     public long IdSalesPlan { get; set; }
     public int Quantity { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
-    public ICollection<AccountCartItemAccessory> Accessories { get; set; } = new List<AccountCartItemAccessory>();
 }
 
-public sealed class AccountCartItemAccessory
+public sealed class AccountCartAccessory
 {
     public decimal Id { get; set; }
-    public decimal IdCartItem { get; set; }
+    public decimal IdCart { get; set; }
+    public decimal IdProduct { get; set; }
+    public long IdSalesPlan { get; set; }
     public decimal IdProductAccessory { get; set; }
 }
 

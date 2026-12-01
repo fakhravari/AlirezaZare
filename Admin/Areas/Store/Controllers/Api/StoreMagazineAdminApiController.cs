@@ -11,7 +11,10 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data) : ControllerBase
 {
     [HttpGet("references")]
-    public async Task<IActionResult> References(CancellationToken ct) => Ok(await data.ReadReferencesAsync(ct));
+    public async Task<IActionResult> References(CancellationToken ct)
+    {
+        return Ok(await data.ReadReferencesAsync(ct));
+    }
 
     [HttpPost("references/{kind}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReference(string kind, [FromBody] ReferenceInput input, CancellationToken ct)
@@ -129,9 +132,23 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
-    private static bool ValidReferenceKind(string kind) => kind is "category" or "branch" or "topic" or "area";
+    private static bool ValidReferenceKind(string kind)
+    {
+        return kind is "category" or "branch" or "topic" or "area";
+    }
 
-    private static int ReferenceLimit(string kind) => kind switch { "category" => 300, "branch" => 160, _ => 240 };
+    private static int ReferenceLimit(string kind)
+    {
+        switch (kind)
+        {
+            case "category":
+                return 300;
+            case "branch":
+                return 160;
+            default:
+                return 240;
+        }
+    }
 
     public sealed record SectionInput(string Heading, string Body);
     public sealed record ReferenceInput(string? Value, decimal ArticleId);

@@ -34,5 +34,5 @@ test('deactivation and update endpoints both guard the last active variant', () 
   assert.equal((source.match(/آخرین تنوع فعال را نمی‌توان غیرفعال کرد/g) || []).length, 2);
   assert.ok(source.includes('if (variant.IsDefault)'));
   assert.ok(source.includes('if (entity.IsDefault && !input.IsActive)'));
-  assert.ok(source.includes('if (section is not ("units" or "unit-groups")) return Missing()'));
+  assert.ok(source.includes('if (section is not ("warehouses" or "units" or "unit-groups")) return Missing()'));
 });

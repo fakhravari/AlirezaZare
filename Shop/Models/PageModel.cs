@@ -43,7 +43,13 @@ public sealed record SeoBreadcrumb(string Name, string Url);
 
 public sealed record FaqEntry(string Question, string Answer, string? LinkText = null, string? LinkUrl = null)
 {
-    public string StructuredAnswer => LinkText is null ? Answer : $"{Answer} {LinkText}";
+    public string StructuredAnswer
+    {
+        get
+        {
+            return LinkText is null ? Answer : $"{Answer} {LinkText}";
+        }
+    }
 }
 
 public sealed record ProductDetailsModel(int? Id, string? Name = null);

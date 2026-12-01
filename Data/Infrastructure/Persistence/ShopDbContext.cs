@@ -194,7 +194,7 @@ public partial class ShopDbContext : DbContext
 
     public virtual DbSet<AccountCartItem> AccountCartItems { get; set; }
 
-    public virtual DbSet<AccountCartItemAccessory> AccountCartItemAccessories { get; set; }
+    public virtual DbSet<AccountCartAccessory> AccountCartAccessories { get; set; }
 
     public virtual DbSet<AccountAddress> AccountAddresses { get; set; }
 
@@ -501,37 +501,53 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Account_CartItem_WarehouseProductVariant");
         });
 
-        modelBuilder.Entity<AccountCartItemAccessory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCartItemAccessory> entity)
+        modelBuilder.Entity<AccountCartAccessory>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCartAccessory> entity)
         {
-            entity.HasKey(e => e.Id).HasName("PK_CartItemAccessory");
+            entity.HasKey(e => e.Id).HasName("PK_CartAccessory");
 
-            entity.ToTable("CartItemAccessory", "Account");
+            entity.ToTable("CartAccessory", "Account");
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
                 .UseIdentityColumn();
-            entity.Property(e => e.IdCartItem)
+            entity.Property(e => e.IdCart)
                 .HasColumnType("numeric(30,0)");
+            entity.Property(e => e.IdProduct)
+                .HasColumnType("numeric(30,0)");
+            entity.Property(e => e.IdSalesPlan)
+                .HasColumnType("bigint");
             entity.Property(e => e.IdProductAccessory)
                 .HasColumnType("numeric(30,0)");
 
             entity.HasIndex(e => e.IdProductAccessory)
-                .HasDatabaseName("IX_CartItemAccessory_IdProductAccessory");
+                .HasDatabaseName("IX_CartAccessory_IdProductAccessory");
 
-            entity.HasIndex(e => new { e.IdCartItem, e.IdProductAccessory })
-                .HasDatabaseName("UX_Account_CartItemAccessory")
+            entity.HasIndex(e => new { e.IdCart, e.IdProduct, e.IdSalesPlan, e.IdProductAccessory })
+                .HasDatabaseName("UQ_Account_CartAccessory_Cart_Product_Plan_Accessory")
                 .IsUnique();
 
-            entity.HasOne<AccountCartItem>()
-                .WithMany(e => e.Accessories)
-                .HasForeignKey(e => e.IdCartItem)
+            entity.HasOne<AccountCart>()
+                .WithMany()
+                .HasForeignKey(e => e.IdCart)
                 .OnDelete(DeleteBehavior.Cascade)
-                .HasConstraintName("FK_Account_CartItemAccessory_CartItem");
+                .HasConstraintName("FK_Account_CartAccessory_Cart");
+
+            entity.HasOne<WarehouseProduct>()
+                .WithMany()
+                .HasForeignKey(e => e.IdProduct)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Account_CartAccessory_Product");
+
+            entity.HasOne<SalesPlanReference>()
+                .WithMany()
+                .HasForeignKey(e => e.IdSalesPlan)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Account_CartAccessory_SalesPlan");
 
             entity.HasOne<StoreProductAccessory>()
                 .WithMany()
                 .HasForeignKey(e => e.IdProductAccessory)
                 .OnDelete(DeleteBehavior.NoAction)
-                .HasConstraintName("FK_Account_CartItemAccessory_ProductAccessory");
+                .HasConstraintName("FK_Account_CartAccessory_ProductAccessory");
         });
 
         modelBuilder.Entity<AccountCompareItem>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountCompareItem> entity)

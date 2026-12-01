@@ -79,8 +79,13 @@ CartAccessories AS
         SUM(line.Quantity) AS Quantity,
         selectedAccessory.IdProductAccessory
     FROM CartLines AS line
-    INNER JOIN Account.CartItemAccessory AS selectedAccessory
-        ON selectedAccessory.IdCartItem = line.IdCartItem
+    INNER JOIN Account.CartAccessory AS selectedAccessory
+        ON selectedAccessory.IdCart = line.IdCart
+       AND selectedAccessory.IdProduct = line.IdProduct
+       AND selectedAccessory.IdSalesPlan = line.IdSalesPlan
+    INNER JOIN Store.ProductAccessory AS productAccessory
+        ON productAccessory.Id = selectedAccessory.IdProductAccessory
+       AND productAccessory.IdProduct = line.IdProduct
     GROUP BY
         line.IdProfile,
         line.IdCart,

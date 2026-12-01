@@ -74,8 +74,10 @@ public sealed class AccountCheckoutData(
             .Where(cartItemPlan => cartItemPlan.cart.IdProfile == profileId)
             .Select(cartItemPlan => new
             {
+                IdCart = cartItemPlan.cart.Id,
                 cartItemPlan.item.Id,
                 cartItemPlan.item.IdProduct,
+                cartItemPlan.item.IdSalesPlan,
                 cartItemPlan.item.IdVariant,
                 cartItemPlan.item.Quantity,
                 SalesPlanId = cartItemPlan.plan.StoreSalesPlanKey
@@ -127,7 +129,7 @@ public sealed class AccountCheckoutData(
             if (row.Quantity > configuration.MaxPurchaseQuantity)
                 return CheckoutResult.Conflict(new { code = "purchase-limit" });
 
-            decimal[] selectedAccessoryIds = (await db.AccountCartItemAccessories
+            decimal[] selectedAccessoryIds = (await db.AccountCartAccessories
                 .AsNoTracking()
                 .Join(
                     db.StoreProductAccessories
@@ -140,8 +142,8 @@ public sealed class AccountCheckoutData(
                         .AsNoTracking(),
                     selectedLink => selectedLink.link.IdAccessory,
                     accessory => accessory.Id,
-                    (selectedLink, accessory) => new { selectedLink.selected, accessory })
-                .Where(selectedAccessory => selectedAccessory.selected.IdCartItem == row.Id)
+                    (selectedLink, accessory) => new { selectedLink.selected, selectedLink.link, accessory })
+                .Where(selectedAccessory => selectedAccessory.selected.IdCart == row.IdCart && selectedAccessory.selected.IdProduct == row.IdProduct && selectedAccessory.selected.IdSalesPlan == row.IdSalesPlan && selectedAccessory.link.IdProduct == row.IdProduct)
                 .Select(selectedAccessory => selectedAccessory.accessory.Id)
                 .ToListAsync(ct))
                 .ToArray();
@@ -214,8 +216,10 @@ public sealed class AccountCheckoutData(
             .OrderBy(cartItemPlan => cartItemPlan.item.Id)
             .Select(cartItemPlan => new
             {
+                IdCart = cartItemPlan.cart.Id,
                 cartItemPlan.item.Id,
                 cartItemPlan.item.IdProduct,
+                cartItemPlan.item.IdSalesPlan,
                 cartItemPlan.item.IdVariant,
                 cartItemPlan.item.Quantity,
                 SalesPlanId = cartItemPlan.plan.StoreSalesPlanKey
@@ -224,8 +228,10 @@ public sealed class AccountCheckoutData(
         if (storedCartRows.Count is < 1 or > 99)
             return CheckoutResult.Conflict(new { code = "account-cart-empty-or-invalid" });
 
-        decimal[] storedCartItemIds = storedCartRows.Select(item => item.Id).ToArray();
-        var storedAccessoryRows = await db.AccountCartItemAccessories
+        decimal[] storedCartIds = storedCartRows.Select(item => item.IdCart).Distinct().ToArray();
+        decimal[] storedProductIds = storedCartRows.Select(item => item.IdProduct).Distinct().ToArray();
+        long[] storedSalesPlanIds = storedCartRows.Select(item => item.IdSalesPlan).Distinct().ToArray();
+        var storedAccessoryRows = await db.AccountCartAccessories
             .AsNoTracking()
             .Join(
                 db.StoreProductAccessories
@@ -238,11 +244,13 @@ public sealed class AccountCheckoutData(
                     .AsNoTracking(),
                 selectedLink => selectedLink.link.IdAccessory,
                 accessory => accessory.Id,
-                (selectedLink, accessory) => new { selectedLink.selected, accessory })
-            .Where(selectedAccessory => storedCartItemIds.Contains(selectedAccessory.selected.IdCartItem))
+                (selectedLink, accessory) => new { selectedLink.selected, selectedLink.link, accessory })
+            .Where(selectedAccessory => storedCartIds.Contains(selectedAccessory.selected.IdCart) && storedProductIds.Contains(selectedAccessory.selected.IdProduct) && storedSalesPlanIds.Contains(selectedAccessory.selected.IdSalesPlan) && selectedAccessory.link.IdProduct == selectedAccessory.selected.IdProduct)
             .Select(selectedAccessory => new
             {
-                selectedAccessory.selected.IdCartItem,
+                selectedAccessory.selected.IdCart,
+                selectedAccessory.selected.IdProduct,
+                selectedAccessory.selected.IdSalesPlan,
                 AccessoryId = selectedAccessory.accessory.Id
             })
             .ToListAsync(ct);
@@ -250,7 +258,7 @@ public sealed class AccountCheckoutData(
         {
             var selections = new
             {
-                accessories = storedAccessoryRows.Where(accessory => accessory.IdCartItem == item.Id)
+                accessories = storedAccessoryRows.Where(accessory => accessory.IdCart == item.IdCart && accessory.IdProduct == item.IdProduct && accessory.IdSalesPlan == item.IdSalesPlan)
                     .Select(accessory => new
                     {
                         id = accessory.AccessoryId.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -506,6 +514,9 @@ public sealed class AccountCheckoutData(
             }).ToList()
         };
         db.StoreCustomerOrders.Add(order);
+        await db.AccountCartAccessories
+            .Where(item => db.AccountCarts.AsNoTracking().Any(cart => cart.Id == item.IdCart && cart.IdProfile == profileId))
+            .ExecuteDeleteAsync(ct);
         await db.AccountCartItems
             .Where(item => db.AccountCarts
                 .AsNoTracking()

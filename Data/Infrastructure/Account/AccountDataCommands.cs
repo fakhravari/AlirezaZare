@@ -337,6 +337,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             db.AccountCarts.Add(cart);
             await db.SaveChangesAsync(cancellationToken);
         }
+        await db.AccountCartAccessories.Where(item => item.IdCart == cart.Id).ExecuteDeleteAsync(cancellationToken);
         await db.AccountCartItems.Where(item => item.IdCart == cart.Id).ExecuteDeleteAsync(cancellationToken);
         DateTime now = DateTime.UtcNow;
         var savedItems = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line)
@@ -353,8 +354,18 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         }).ToArray();
         db.AccountCartItems.AddRange(savedItems);
         await db.SaveChangesAsync(cancellationToken);
+        var savedAccessories = new List<AccountCartAccessory>();
+        var savedAccessoryKeys = new HashSet<(decimal CartId, decimal ProductId, long SalesPlanId, decimal ProductAccessoryId)>();
         for (int index = 0; index < lines.Count; index++)
-            db.AccountCartItemAccessories.AddRange(lines[index].AccessoryIds.Select(delegate (decimal id) { return new AccountCartItemAccessory { IdCartItem = savedItems[index].Id, IdProductAccessory = id }; }));
+        {
+            foreach (decimal accessoryId in lines[index].AccessoryIds)
+            {
+                var accessoryKey = (CartId: cart.Id, ProductId: lines[index].ProductId, SalesPlanId: planIds[lines[index].SalesPlanKey], ProductAccessoryId: accessoryId);
+                if (savedAccessoryKeys.Add(accessoryKey))
+                    savedAccessories.Add(new AccountCartAccessory { IdCart = accessoryKey.CartId, IdProduct = accessoryKey.ProductId, IdSalesPlan = accessoryKey.SalesPlanId, IdProductAccessory = accessoryKey.ProductAccessoryId });
+            }
+        }
+        db.AccountCartAccessories.AddRange(savedAccessories);
         cart.UpdatedAtUtc = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

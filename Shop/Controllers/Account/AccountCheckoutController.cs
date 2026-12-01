@@ -22,7 +22,13 @@ public sealed class AccountCheckoutController(IAccountCheckoutData checkoutServi
         return ToActionResult(await checkoutService.CheckoutAsync(ProfileId, request.AddressId, request.PaymentMethod, request.CouponCode, cancellationToken));
     }
 
-    private long ProfileId => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
+    private long ProfileId
+    {
+        get
+        {
+            return long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
+        }
+    }
 
     private IActionResult ToActionResult(CheckoutResult result)
     {

@@ -14,11 +14,59 @@ public sealed record MagazineArchivePost(
 
 public sealed record MagazineIndexViewModel(IReadOnlyList<MagazineArchivePost> Posts)
 {
-    public int TotalCount => Posts.Count;
-    public int BuyingCount => Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "buying"; });
-    public int EducationCount => Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "education"; });
-    public int SafetyCount => Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "safety"; });
-    public int ToolsCount => Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "tools"; });
-    public int ElectricalCount => Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "electrical"; });
-    public int WorkshopCount => Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "workshop"; });
+    public int TotalCount
+    {
+        get
+        {
+            return Posts.Count;
+        }
+    }
+
+    public int BuyingCount
+    {
+        get
+        {
+            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "buying"; });
+        }
+    }
+
+    public int EducationCount
+    {
+        get
+        {
+            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "education"; });
+        }
+    }
+
+    public int SafetyCount
+    {
+        get
+        {
+            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "safety"; });
+        }
+    }
+
+    public int ToolsCount
+    {
+        get
+        {
+            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "tools"; });
+        }
+    }
+
+    public int ElectricalCount
+    {
+        get
+        {
+            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "electrical"; });
+        }
+    }
+
+    public int WorkshopCount
+    {
+        get
+        {
+            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "workshop"; });
+        }
+    }
 }

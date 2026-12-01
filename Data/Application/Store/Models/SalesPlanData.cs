@@ -287,7 +287,13 @@ public sealed record ProductSalesOffer(
     int MaxPurchaseQuantity,
     bool IsEnabled)
 {
-    public decimal PriceBeforeDiscountAmount => PriceAmount;
+    public decimal PriceBeforeDiscountAmount
+    {
+        get
+        {
+            return PriceAmount;
+        }
+    }
     public decimal FinalPriceAmount { get; init; }
 
     public IReadOnlyDictionary<string, decimal> AccessoryPriceAmounts { get; init; } =
@@ -326,7 +332,13 @@ public sealed record SalesPlanCartLine(
         return new(quote.ProductId, quote.SalesPlanId, variantId, quote.Quantity, quote);
     }
 
-    public string LineKey => SalesPlanLineIdentity.Create(ProductId, SalesPlanId, VariantId);
+    public string LineKey
+    {
+        get
+        {
+            return SalesPlanLineIdentity.Create(ProductId, SalesPlanId, VariantId);
+        }
+    }
 }
 
 /// <summary>

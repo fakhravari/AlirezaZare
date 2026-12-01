@@ -131,7 +131,7 @@ test('tree path IDs and names are stored and rebuilt by SQL triggers', async () 
 test('unused units and empty unit groups can be deleted only by full-access administrators', async () => {
   const api = await read('Data/Infrastructure/Warehouse/WarehouseDefinitionsAdminData.cs', 'utf8');
   const view = await read('Admin/Areas/Warehouse/Views/Features/Definitions.cshtml', 'utf8');
-  assert.match(api, /DeleteUnusedUnitDefinition\([\s\S]*?User\.IsInRole\("system\.full-access"\)/);
+  assert.match(api, /DeleteUnusedDefinition\(string section[\s\S]*?User\.IsInRole\("system\.full-access"\)/);
   assert.match(api, /!db\.WarehouseProductUnits\.Any\(link => link\.IdUnit == x\.Id\)/);
   assert.match(api, /!db\.VoucherLines\.Any\(line => line\.IdUnit == x\.Id\)/);
   assert.match(api, /else if \(await db\.WarehouseUnits\.AnyAsync\(x => x\.IdParent == id/);

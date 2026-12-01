@@ -33,11 +33,11 @@ test('price history uses the shared table without DataTables paging after refres
   await page.evaluate(() => window.AdminVariantPrices.initialize(document));
   await page.waitForFunction(() => document.querySelectorAll('[data-price-history-rows] tr').length === 60);
   assert.deepEqual(await page.locator('[data-price-history-rows] tr').first().locator('td').allTextContents(), ['#1', 'Product', 'Regular', 'ویژگی #7', '۱٬۰۰۰', '۱۰', '۹۰۰', 'سابقه', await page.evaluate(() => window.AdminUI.formatDateTime('2024-03-20T12:00:00Z')), '#42', '#3', '—']);
-  const table = page.locator('table');
+  const table = page.locator('[data-price-history-rows]').locator('xpath=..');
   assert.equal(await table.evaluate(node => window.AdminUI.getDataTable(node).settings()[0].oFeatures.bPaginate), false);
   assert.equal(await page.locator('.dt-paging').count(), 0);
   await page.locator('[data-price-history-refresh]').click();
-  await page.waitForFunction(() => document.querySelectorAll('[data-price-history-rows] tr').length === 60 && !!window.AdminUI.getDataTable(document.querySelector('table')));
+  await page.waitForFunction(() => document.querySelectorAll('[data-price-history-rows] tr').length === 60 && !!window.AdminUI.getDataTable(document.querySelector('[data-price-history-rows]')?.closest('table')));
   assert.equal(requests, 2);
   assert.equal(await page.locator('.dt-paging').count(), 0);
 });
