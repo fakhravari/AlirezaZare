@@ -19,10 +19,12 @@ public sealed class StoreContactMessageAdminData(ShopDbContext db) : IStoreConta
     }
 
     public async Task<(int Total, IReadOnlyList<ContactMessageAdminData> Items)> ReadMessagesAsync(string? status,
-        string search, int offset, int pageSize, CancellationToken cancellationToken)
+        string search, DateTime? fromUtc, DateTime? untilUtc, int offset, int pageSize, CancellationToken cancellationToken)
     {
         var query = db.StoreContactMessages.AsNoTracking().AsQueryable();
         if (!string.IsNullOrEmpty(status)) query = query.Where(item => item.StatusReference.Code == status);
+        if (fromUtc.HasValue) query = query.Where(item => item.CreatedAtUtc >= fromUtc.Value);
+        if (untilUtc.HasValue) query = query.Where(item => item.CreatedAtUtc < untilUtc.Value);
         if (search.Length > 0)
             query = query.Where(item => item.Name.Contains(search) || item.Phone.Contains(search) ||
                 item.Email != null && item.Email.Contains(search) || item.Message.Contains(search));

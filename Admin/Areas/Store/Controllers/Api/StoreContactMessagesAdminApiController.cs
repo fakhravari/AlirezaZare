@@ -25,6 +25,7 @@ public sealed class StoreContactMessagesAdminApiController(
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] string? q,
         [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
+        [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null,
         CancellationToken cancellationToken = default)
     {
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)
@@ -32,8 +33,16 @@ public sealed class StoreContactMessagesAdminApiController(
                 !await data.StatusExistsAsync(status, cancellationToken)))
             return ValidationProblem(detail: "فیلتر یا صفحه‌بندی معتبر نیست.", statusCode: 400);
 
-        var (total, items) = await data.ReadMessagesAsync(status, paging.Search, paging.Offset, paging.PageSize,
-            cancellationToken);
+        if (from.HasValue && to.HasValue && from.Value > to.Value)
+            return ValidationProblem(detail: "تاریخ شروع باید قبل از تاریخ پایان باشد.", statusCode: 400);
+        if (to == DateOnly.MaxValue)
+            return ValidationProblem(detail: "تاریخ پایان معتبر نیست.", statusCode: 400);
+        if (from.HasValue && to.HasValue && to.Value.DayNumber - from.Value.DayNumber > 365)
+            return ValidationProblem(detail: "بازهٔ تاریخ نمی‌تواند بیشتر از ۳۶۶ روز باشد.", statusCode: 400);
+
+        DateTime? fromUtc = from.HasValue ? DateTime.SpecifyKind(from.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc) : null;
+        DateTime? untilUtc = to.HasValue ? DateTime.SpecifyKind(to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc) : null;
+        var (total, items) = await data.ReadMessagesAsync(status, paging.Search, fromUtc, untilUtc, paging.Offset, paging.PageSize, cancellationToken);
 
         return Ok(AdminListQuery.CreateResult(items, total, paging));
     }

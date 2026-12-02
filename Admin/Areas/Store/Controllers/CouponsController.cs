@@ -16,9 +16,9 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
         ViewData["AreaTitle"] = "مدیریت فروشگاه";
         ViewData["FeatureId"] = "coupons";
         q = (q ?? "").Trim();
-        status = (status ?? "").Trim().ToLowerInvariant();
+        status = string.IsNullOrWhiteSpace(status) ? "active" : status.Trim().ToLowerInvariant();
         if (q.Length > 254 || page is < 1 or > 100000 ||
-            status is not ("" or "active" or "disabled" or "expired" or "exhausted")) return BadRequest();
+            status is not ("active" or "disabled" or "expired" or "exhausted")) return BadRequest();
         var model = await ReadIndexModel(q, status, page, cancellationToken);
         return IsAjaxRequest() && !IsAdminShellNavigation() ? PartialView("_CouponContent", model) : View(model);
     }

@@ -24,6 +24,7 @@
         });
 
         function render(items) {
+            ui.destroyDataTable(page.querySelector("[data-admin-datatable]"));
             const body = page.querySelector("[data-home-testimonial-rows]");
             body.replaceChildren();
             for (const item of items) {

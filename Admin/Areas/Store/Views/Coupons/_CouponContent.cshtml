@@ -20,12 +20,12 @@
         <form method="get" asp-action="Index" class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-coupon-filter>
             <label for="coupon-search" class="visually-hidden">جست‌وجوی کد یا ایمیل</label><input id="coupon-search" name="q" value="@Model.Query" maxlength="254" dir="auto" class="form-control" placeholder="جست‌وجوی کد یا ایمیل"/>
             <label for="coupon-status" class="visually-hidden">وضعیت</label>
-            <select id="coupon-status" name="status" class="form-select"><option value="" selected="@(Model.Status == "")">همهٔ وضعیت‌ها</option><option value="active" selected="@(Model.Status == "active")">قابل استفاده</option><option value="disabled" selected="@(Model.Status == "disabled")">غیرفعال</option><option value="expired" selected="@(Model.Status == "expired")">منقضی</option><option value="exhausted" selected="@(Model.Status == "exhausted")">ظرفیت تکمیل</option></select>
+            <select id="coupon-status" name="status" class="form-select"><option value="active" selected="@(Model.Status == "active")">قابل استفاده</option><option value="disabled" selected="@(Model.Status == "disabled")">غیرفعال</option><option value="expired" selected="@(Model.Status == "expired")">منقضی</option><option value="exhausted" selected="@(Model.Status == "exhausted")">ظرفیت تکمیل</option></select>
             <noscript><button class="btn btn-primary" type="submit">اعمال فیلتر</button></noscript><a asp-action="Index" class="btn btn-default" data-coupon-clear>پاک‌کردن فیلتر</a>
         </form>
         <p class="small text-muted">@Model.Total.ToString("N0") کد · @Model.Uses.ToString("N0") مصرف · @Model.Discount.ToString("N0") تومان تخفیف ثبت‌شده در همهٔ وضعیت‌های سفارش</p>
         <div class="table-responsive admin-table-wrap">
-            <table class="table table-striped table-hover align-middle mb-0 admin-styled-table" data-admin-datatable data-admin-table-mode="server">
+            <table class="table table-striped table-hover align-middle mb-0 admin-styled-table coupon-list-table" data-admin-datatable data-admin-table-mode="server">
                 <thead><tr><th scope="col">کد تخفیف</th><th scope="col">مخاطب</th><th scope="col">ایمیل</th><th scope="col">درصد</th><th scope="col">مصرف / سقف</th><th scope="col">تاریخ انقضا</th><th scope="col">وضعیت</th><th scope="col">تخفیف ثبت‌شده</th><th scope="col">عملیات</th></tr></thead>
                 <tbody>
                 @foreach (var coupon in Model.Coupons)
@@ -38,8 +38,8 @@
                         <td>@if (coupon.CustomerEmail is not null) { <bdi dir="ltr">@coupon.CustomerEmail</bdi> } else { <span class="text-muted">—</span> }</td>
                         <td>@coupon.DiscountPercent٪</td><td>@coupon.Uses.ToString("N0") / @coupon.UsageLimit.ToString("N0")</td>
                         <td><time data-admin-date datetime="@coupon.ExpiresOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" dir="ltr">@coupon.ExpiresOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</time></td>
-                        <td><span class="badge @statusClass">@status</span></td><td>@coupon.Discount.ToString("N0") تومان</td>
-                        <td><div class="d-flex align-items-center flex-wrap gap-1">
+                        <td class="text-center"><span class="badge @statusClass">@status</span></td><td>@coupon.Discount.ToString("N0") تومان</td>
+                        <td><div class="admin-row-actions__inner">
                             <button type="button" class="btn btn-default btn-sm" data-bs-toggle="modal" data-bs-target="#coupon-editor-@coupon.Id" aria-label="ویرایش @coupon.Code"><i class="fa fa-pen me-1" aria-hidden="true"></i>ویرایش</button>
                             <button type="button" class="btn btn-default btn-sm" data-coupon-report="@Url.Action("Report", new { id = coupon.Id })" aria-label="گزارش @coupon.Code"><i class="fa fa-chart-column me-1" aria-hidden="true"></i>گزارش</button>
                             @if (coupon.Uses == 0 && !coupon.HasOrders) { <form asp-action="Delete" method="post" data-admin-confirm="این کد تخفیف بدون سابقه حذف شود؟" data-coupon-mutation><input type="hidden" name="id" value="@coupon.Id"/><button type="submit" class="btn btn-outline-danger btn-sm" data-admin-confirm="این کد تخفیف بدون سابقه حذف شود؟"><i class="fa fa-trash-can me-1" aria-hidden="true"></i>حذف</button></form> }

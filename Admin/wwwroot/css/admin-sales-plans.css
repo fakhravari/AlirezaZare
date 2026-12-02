@@ -42,12 +42,23 @@
 .admin-sales-plans__heading { justify-content: space-between; margin-bottom: 1rem; }
 .admin-sales-plans__heading .admin-sales-plans__title { margin: 0; }
 .admin-sales-plans__badge { padding: .3rem .7rem; border-radius: 999px; background: #edf1f4; color: #445b69; font-weight: 700; }
+.admin-sales-plans__count { width: fit-content; }
+.admin-sales-plans__count:empty { display: none !important; }
 .admin-sales-plans__badge[data-active="true"] { background: #e3f5ea; color: #216c42; }
 .admin-sales-plans__subtitle { margin: 1rem 0 .75rem; color: #254b61; font-size: .9rem; font-weight: 700; }
 .admin-sales-plans__publication { margin-top: 1.25rem; padding-top: .25rem; border-top: 1px solid #dce5ea; }
 .admin-sales-plans__actions { margin-top: .8rem; }
 
 .admin-row-actions.admin-pricing-row-actions > .admin-row-actions__inner { justify-content: flex-start; }
+
+#content .admin-page table.admin-offers-table tr > :first-child { width: 13rem; max-width: 13rem !important; }
+#content .admin-page table.admin-offers-table tr > :nth-child(3) { width: 9rem; max-width: 9rem !important; }
+#content .admin-page table.admin-offers-table tr > :last-child { width: 19rem !important; min-width: 19rem; max-width: none !important; }
+#content .admin-page table.admin-offers-table tbody td:nth-child(2),
+#content .admin-page table.admin-offers-table tbody td:nth-child(4) input,
+#content .admin-page table.admin-offers-table tbody td:nth-child(6) input { text-align: center; }
+#content .admin-page table.admin-offers-table .admin-row-actions__inner { flex-wrap: nowrap; }
+#content .admin-page table.admin-offers-table .admin-row-actions__inner .btn { white-space: nowrap; }
 
 @media (max-width: 575px) {
     .admin-sales-plans__section { padding: 1rem; }

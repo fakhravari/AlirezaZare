@@ -14,8 +14,9 @@
             const [result, statuses] = await Promise.all([ui.getJson(`${page.dataset.api}?${query}`), ui.getJson(`${page.dataset.api}/statuses`)]); if (requestId !== serial) return;
             const filter = page.querySelector('[data-contact-filter] select[name="status"]');
             const selected = filter.value;
-            filter.replaceChildren(new Option("همهٔ وضعیت‌ها", ""), ...statuses.map(item => new Option(item.nameFa, item.code)));
+            filter.replaceChildren(...statuses.map(item => new Option(item.nameFa, item.code, item.code === "new")));
             filter.value = selected;
+            ui.destroyDataTable?.(page.querySelector("[data-admin-datatable]"));
             const body = page.querySelector("[data-contact-rows]"); body.replaceChildren();
             for (const item of result.items || []) {
                 const row = document.createElement("tr");

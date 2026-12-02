@@ -295,6 +295,21 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     white-space: normal !important;
 }
 
+#content #coupon-page table.coupon-list-table tr > :first-child {
+    width: 9rem;
+    max-width: 9rem !important;
+}
+
+#content #coupon-page table.coupon-list-table tr > :last-child {
+    width: 16rem !important;
+    min-width: 16rem;
+    max-width: none !important;
+}
+
+#content #coupon-page .coupon-list-table .admin-row-actions__inner {
+    flex-wrap: nowrap;
+}
+
 .dt-container table.dataTable.admin-datatable-tight-actions thead th.admin-datatable-actions,
 .dt-container table.dataTable.admin-datatable-tight-actions tbody td.admin-datatable-actions {
     width: 6rem !important;
