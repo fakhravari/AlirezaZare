@@ -11,11 +11,12 @@ public sealed class StoreHomeTestimonialAdminData(ShopDbContext db) : IStoreHome
     {
         return await db.StoreHomeTestimonials.AsNoTracking()
             .Join(db.Products.AsNoTracking(), item => item.IdProduct, product => product.Id,
-                (item, product) => new HomeTestimonialAdminRow(item.Id, item.IdProduct, item.DisplayName,
-                    item.FeedbackText, item.Rating, item.CreatedAtUtc, product.NameFa, product.ProductKey,
-                    item.IsActive, item.SortOrder, item.ImagePath))
-            .OrderByDescending(x => x.IsActive).ThenBy(x => x.SortOrder)
-            .ThenByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id).ToListAsync(ct);
+                (item, product) => new { item, product })
+            .OrderByDescending(row => row.item.IsActive).ThenBy(row => row.item.SortOrder)
+            .ThenByDescending(row => row.item.CreatedAtUtc).ThenByDescending(row => row.item.Id)
+            .Select(row => new HomeTestimonialAdminRow(row.item.Id, row.item.IdProduct, row.item.DisplayName,
+                row.item.FeedbackText, row.item.Rating, row.item.CreatedAtUtc, row.product.NameFa, row.product.ProductKey,
+                row.item.IsActive, row.item.SortOrder, row.item.ImagePath)).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<HomeTestimonialProduct>> ReadProductsAsync(CancellationToken ct)

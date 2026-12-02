@@ -121,15 +121,16 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
             .Join(db.SalesPlanReferences.AsNoTracking(), x => x.IdSalesPlan, plan => plan.Id,
                 (x, plan) => new { x, plan })
             .Join(db.Products.AsNoTracking(), row => row.x.IdProduct, product => product.Id,
-                (row, product) => new OrderItemRow(row.x.Id, row.x.IdOrder, row.x.IdProduct, row.x.IdSalesPlan,
-                    product.NameFa,
+                (row, product) => new { row.x, row.plan, product })
+            .OrderBy(row => row.x.Id)
+            .Select(row => new OrderItemRow(row.x.Id, row.x.IdOrder, row.x.IdProduct, row.x.IdSalesPlan,
+                    row.product.NameFa,
                     db.ProductVariants.Where(variant => variant.Id == row.x.IdVariant)
                         .Select(variant => variant.VariantName.TreePathNames).FirstOrDefault(),
                     row.x.Quantity, row.x.IdVariant, row.x.IdPriceVersion,
                     row.x.PriceVersion.PriceBeforeDiscountAmount, row.x.PriceVersion.DiscountPercent,
                     row.x.PriceVersion.FinalPriceAmount, row.x.PriceVersion.IsActive,
-                    row.x.PriceVersion.CreatedAtUtc, row.x.PriceVersion.ChangeReason, row.plan.DisplayName))
-            .OrderBy(x => x.Id).ToListAsync(ct);
+                    row.x.PriceVersion.CreatedAtUtc, row.x.PriceVersion.ChangeReason, row.plan.DisplayName)).ToListAsync(ct);
         var references = await db.StoreOrderAccessories.AsNoTracking()
             .Join(db.StorePriceVersions.AsNoTracking(), x => x.IdPriceVersion, version => version.Id,
                 (x, version) => new { x, version })
