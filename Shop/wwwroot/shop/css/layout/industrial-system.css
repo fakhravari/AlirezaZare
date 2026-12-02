@@ -1196,6 +1196,32 @@ input[type="radio"] {
   padding-block: 10px;
 }
 
+#loginModal .login-step form > button.is-loading {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+#loginModal .login-step form > button.is-loading::after {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  margin-inline-start: 10px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  content: "";
+  animation: login-submit-spin 0.7s linear infinite;
+}
+
+@keyframes login-submit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loginModal .login-step form > button.is-loading::after { animation: none; }
+}
+
 #loginModal .login-step form > label {
   margin-bottom: 8px;
 }
@@ -1222,13 +1248,37 @@ input[type="radio"] {
   text-decoration-color: currentColor;
 }
 
-#loginModal .login-step form > .login-error {
+#loginModal .login-step form > :is(.login-error:not(:empty), .form-field-error:not([hidden])) {
+  display: flex;
   flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  margin: 8px 0 4px;
+  padding: 9px 11px;
+  border: 1px solid #efc6c7;
+  border-radius: 9px;
+  background: #fff3f2;
+  color: #a52834;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.8;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
-#loginModal .login-error {
-  min-height: 15px;
-  margin: 4px 0 0;
+#loginModal .login-step form > :is(.login-error, .form-field-error).hn-message--error::before {
+  flex: 0 0 1.35em;
+  margin: .2em 0 0;
+}
+
+#loginModal .login-step form > .login-error:empty {
+  display: none;
+}
+
+#loginModal .modal-content:has(.hn-message--error) {
+  overflow-y: auto !important;
 }
 
 #loginModal .login-back {

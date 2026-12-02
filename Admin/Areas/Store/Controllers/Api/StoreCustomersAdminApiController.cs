@@ -35,7 +35,7 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
         {
             Id = result.Customer.Id, FirstName = result.Customer.FirstName, LastName = result.Customer.LastName,
             Email = result.Customer.Email, Phone = result.Customer.Phone, CreatedAtUtc = result.Customer.CreatedAtUtc,
-            OrderCount = result.Customer.OrderCount, AddressesJson = result.AddressesJson, OrdersJson = result.OrdersJson,
+            OrderCount = result.Customer.OrderCount, Password = result.Password, AddressesJson = result.AddressesJson, OrdersJson = result.OrdersJson,
             FeedbackJson = result.FeedbackJson, CartJson = result.CartJson, FavoriteCount = result.FavoriteCount,
             PriceAlertCount = result.PriceAlertCount, ArticleInteractionCount = result.ArticleInteractionCount
         };
@@ -75,14 +75,20 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
             input.ExpectedLastName.Length > 100 || (input.ExpectedPhone?.Length ?? 0) > 30)
             return BadRequest(new { title = "نام، نام خانوادگی یا تلفن معتبر نیست." });
 
+        bool hasNewPassword = !string.IsNullOrEmpty(input.NewPassword) || !string.IsNullOrEmpty(input.NewPasswordConfirmation);
+        if (hasNewPassword && (string.IsNullOrEmpty(input.NewPassword) || input.NewPassword.Length > 500 ||
+            !string.Equals(input.NewPassword, input.NewPasswordConfirmation, StringComparison.Ordinal)))
+            return BadRequest(new { title = "رمز عبور جدید و تکرار آن باید یکسان و حداکثر ۵۰۰ نویسه باشند." });
+
         var result = await data.UpdateAsync(id, new CustomerAdminUpdate(email, firstName, lastName, phone,
-            input.ExpectedEmail, input.ExpectedFirstName, input.ExpectedLastName, input.ExpectedPhone),
+            input.ExpectedEmail, input.ExpectedFirstName, input.ExpectedLastName, input.ExpectedPhone,
+            hasNewPassword ? input.NewPassword : null),
             cancellationToken);
         return result switch
         {
             CustomerMutationResult.EmailExists => Conflict(new { title = "این ایمیل از قبل برای مشتری دیگری ثبت شده است." }),
             CustomerMutationResult.Changed => Conflict(new { title = "اطلاعات مشتری تغییر کرده یا مشتری پیدا نشد؛ فهرست را دوباره بارگذاری کنید." }),
-            _ => Ok(new { message = "اطلاعات مشتری ذخیره شد." })
+            _ => Ok(new { message = hasNewPassword ? "اطلاعات مشتری و رمز عبور ذخیره شد." : "اطلاعات مشتری ذخیره شد." })
         };
     }
 
@@ -103,7 +109,7 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
 
     private static CustomerRow ToRow(CustomerAdminRow x)
     {
-        return new() { Id = x.Id, FirstName = x.FirstName, LastName = x.LastName, Email = x.Email, Phone = x.Phone, CreatedAtUtc = x.CreatedAtUtc, OrderCount = x.OrderCount };
+        return new() { Id = x.Id, FirstName = x.FirstName, LastName = x.LastName, Email = x.Email, Phone = x.Phone, CreatedAtUtc = x.CreatedAtUtc, OrderCount = x.OrderCount, Password = x.Password };
     }
 
     private static bool ValidName(string value)
@@ -138,7 +144,9 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
         string? ExpectedEmail,
         string? ExpectedFirstName,
         string? ExpectedLastName,
-        string? ExpectedPhone);
+        string? ExpectedPhone,
+        string? NewPassword,
+        string? NewPasswordConfirmation);
 
     public class CustomerRow
     {
@@ -147,6 +155,7 @@ public sealed class StoreCustomersAdminApiController(IStoreCustomersAdminData da
         public string LastName { get; set; } = "";
         public string Email { get; set; } = "";
         public string? Phone { get; set; }
+        public string? Password { get; set; }
         public DateTime CreatedAtUtc { get; set; }
         public int OrderCount { get; set; }
     }

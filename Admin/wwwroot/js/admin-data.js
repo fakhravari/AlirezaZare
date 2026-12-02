@@ -1792,7 +1792,7 @@
             const result = await ui.getJson(api, { signal: controller.signal });
             if (!page.isConnected || requests.get(page) !== controller) return;
             const rows = result.items || [];
-            renderRows(page, rows, item => [`${item.firstName} ${item.lastName}`.trim(), item.email, item.phone, ui.formatNumber(item.orderCount)]);
+            renderRows(page, rows, item => [`${item.firstName} ${item.lastName}`.trim(), item.email, item.password?.startsWith("AQAAAA") ? "رمز هش‌شده" : item.password, item.phone, ui.formatNumber(item.orderCount)]);
             updateCount(page, 0, rows.length, false);
             updatePagination(page, result.page, result.hasNext, Math.ceil((result.total ?? 0) / (result.pageSize ?? pageSize)), target => loadCustomers(page, target));
             status(page, "مشتریان از دیتابیس دریافت شدند.");
@@ -2432,14 +2432,23 @@
             const page = customerEdit.closest('[data-admin-page="customers"]');
             const item = page?.__adminRows?.[Number(customerEdit.dataset.customerEdit)];
             const form = document.querySelector("[data-customer-editor]");
-            if (!item || !form) return;
-            form.reset(); form.elements.id.value = item.id;
-            form.elements.email.value = item.email;
-            form.elements.firstName.value = item.firstName; form.elements.lastName.value = item.lastName;
-            form.elements.phone.value = item.phone || "";
-            form.__expected = { expectedEmail: item.email, expectedFirstName: item.firstName, expectedLastName: item.lastName, expectedPhone: item.phone };
-            document.getElementById("customer-editor-title").textContent = "ویرایش مشتری";
-            window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("customer-editor-modal")).show();
+            if (!item || !form || customerEdit.disabled) return;
+            customerEdit.disabled = true;
+            void ui.getJson(`${page.dataset.adminApi}/${encodeURIComponent(item.id)}`)
+                .then(details => {
+                    form.reset(); form.elements.id.value = item.id;
+                    form.querySelector("[data-customer-password-fields]").hidden = false;
+                    form.elements.email.value = details.email;
+                    form.elements.firstName.value = details.firstName; form.elements.lastName.value = details.lastName;
+                    form.elements.phone.value = details.phone || "";
+                    form.elements.newPassword.value = details.password || "";
+                    form.elements.newPasswordConfirmation.value = details.password || "";
+                    form.__expected = { expectedEmail: details.email, expectedFirstName: details.firstName, expectedLastName: details.lastName, expectedPhone: details.phone };
+                    document.getElementById("customer-editor-title").textContent = "ویرایش مشتری";
+                    window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("customer-editor-modal")).show();
+                })
+                .catch(error => ui.notify(error.message || "دریافت اطلاعات مشتری ناموفق بود.", "danger"))
+                .finally(() => { customerEdit.disabled = false; });
             return;
         }
         const customerCreate = event.target.closest("[data-customer-create]");
@@ -2447,6 +2456,7 @@
             const form = document.querySelector("[data-customer-editor]");
             if (!form) return;
             form.reset(); form.elements.id.value = ""; form.__expected = null;
+            form.querySelector("[data-customer-password-fields]").hidden = true;
             document.getElementById("customer-editor-title").textContent = "ایجاد مشتری";
             window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("customer-editor-modal")).show();
             return;
@@ -2906,6 +2916,7 @@
             if (button.disabled || id && !customerForm.__expected) return;
             const token = customerForm.querySelector('[name="__RequestVerificationToken"]')?.value || "";
             const body = { ...(customerForm.__expected || {}), email: customerForm.elements.email.value, firstName: customerForm.elements.firstName.value, lastName: customerForm.elements.lastName.value, phone: customerForm.elements.phone.value };
+            if (id) { body.newPassword = customerForm.elements.newPassword.value; body.newPasswordConfirmation = customerForm.elements.newPasswordConfirmation.value; }
             button.disabled = true;
             void ui.getJson(`/api/admin/store/customers${id ? `/${encodeURIComponent(id)}` : ""}`, { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
                 .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("customer-editor-modal"))?.hide(); const page = document.querySelector('[data-admin-page="customers"]'); if (page) return loadCustomers(page, id ? Number(page.dataset.adminPageNumber || 1) : 1); })

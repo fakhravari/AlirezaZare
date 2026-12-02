@@ -165,6 +165,22 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     width: 100%;
 }
 
+#content .admin-page table[data-admin-datatable] > thead { display: table-header-group; }
+#content .admin-page table[data-admin-datatable] > tbody { display: table-row-group; }
+#content .admin-page table[data-admin-datatable] > :is(thead, tbody) > tr { display: table-row; }
+#content .admin-page table[data-admin-datatable] > :is(thead, tbody) > tr > :is(th, td) { display: table-cell; }
+
+#content :is(#published-products-section, #product-drafts-section) .table-responsive:has(.admin-catalog-products-table) {
+    max-height: 550px;
+    overflow: auto;
+}
+
+#content :is(#published-products-section, #product-drafts-section) .admin-catalog-products-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
 .dt-container .dt-layout-row.admin-datatable-control-row {
     justify-content: flex-start;
     gap: .75rem;

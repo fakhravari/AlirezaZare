@@ -98,7 +98,7 @@
           const currentPassword = form.elements.currentPassword.value;
           const newPassword = form.elements.newPassword.value;
           const newPasswordConfirmation = form.elements.newPasswordConfirmation.value;
-          const changingPassword = Boolean(currentPassword || newPassword || newPasswordConfirmation);
+          const changingPassword = Boolean(newPassword || newPasswordConfirmation);
           if (changingPassword && (!newPassword || newPassword !== newPasswordConfirmation || (savedProfile.hasPassword && !currentPassword))) {
             document.getElementById('accountStatus').textContent = !newPassword
               ? 'رمز جدید را وارد کنید.'
@@ -113,7 +113,8 @@
             email: form.elements.email.value.trim(),
             phone: normalizePhone(phone.value),
             idGender: Number(form.querySelector('[name="idGender"]:checked').value),
-            newsletter: form.elements.newsletter.checked
+            newsletter: form.elements.newsletter.checked,
+            hasPassword: savedProfile.hasPassword === true
           };
           if (window.HNUI?.auth.isLoggedIn()) {
               if (changingPassword) {
@@ -145,6 +146,7 @@
           if (displayName) displayName.textContent = `${profile.firstName} ${profile.lastName}`;
           renderProfile(profile);
           document.getElementById('accountStatus').textContent = 'اطلاعات پروفایل ذخیره شد.';
+          form.elements.currentPassword.value = '';
           dialog.close();
         });
       })();

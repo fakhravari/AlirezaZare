@@ -1125,6 +1125,9 @@
     $("#loginSubmitLabel").text(usesPassword ? "ورود به حساب" : "دریافت کد ورود");
     window.HNUI.setMessage($loginEmailError[0], "");
   };
+  const setLoginSubmitLoading = ($button, isLoading) => {
+    $button.prop("disabled", isLoading).toggleClass("is-loading", isLoading).attr("aria-busy", isLoading ? "true" : "false");
+  };
   $("#loginOtpMethod").on("click", () => setLoginMethod("otp"));
   $("#loginPasswordMethod").on("click", () => setLoginMethod("password"));
   $("#loginEmail, #loginPassword").on("input", () => window.HNUI.setMessage($loginEmailError[0], ""));
@@ -1132,7 +1135,7 @@
 
   const requestEmailCode = async (email) => {
     const $submit = $("#loginEmailForm button[type='submit']");
-    $submit.prop("disabled", true);
+    setLoginSubmitLoading($submit, true);
     try {
       const response = await window.HNUI.api.request("auth/email-code", {
         method: "POST",
@@ -1145,7 +1148,7 @@
       window.HNUI.setMessage($loginEmailError[0], error.message || "ارتباط با سرویس ارسال ایمیل برقرار نشد.", "error");
       return;
     } finally {
-      $submit.prop("disabled", false);
+      setLoginSubmitLoading($submit, false);
     }
     $("#sentEmail").text(email);
     $("#emailOtpTitle").text("کد ورود را وارد کنید");
@@ -1315,7 +1318,8 @@
       return;
     }
     const password = $("#loginPassword").val();
-    const $submit = $("#loginEmailForm button[type='submit']").prop("disabled", true);
+    const $submit = $("#loginEmailForm button[type='submit']");
+    setLoginSubmitLoading($submit, true);
     try {
       const response = await window.HNUI.api.request("auth/password", {
         method: "POST",
@@ -1328,7 +1332,7 @@
     } catch (error) {
       window.HNUI.setMessage($loginEmailError[0], error.message || "ورود انجام نشد. دوباره تلاش کنید.", "error");
     } finally {
-      $submit.prop("disabled", false);
+      setLoginSubmitLoading($submit, false);
     }
   });
 
@@ -1342,7 +1346,8 @@
     event.preventDefault();
     const code = window.HNUI.toEnglishDigits($emailOtpInput.val().trim());
     window.HNUI.setMessage($emailOtpError[0], "");
-    const $submit = $("#emailOtpForm button[type='submit']").prop("disabled", true);
+    const $submit = $("#emailOtpForm button[type='submit']");
+    setLoginSubmitLoading($submit, true);
     try {
       const response = await window.HNUI.api.request("auth/email-code/verify", {
         method: "POST",
@@ -1360,7 +1365,7 @@
     } catch (error) {
       window.HNUI.setMessage($emailOtpError[0], error.message || "ارتباط با سرویس تأیید برقرار نشد.", "error");
     } finally {
-      $submit.prop("disabled", false);
+      setLoginSubmitLoading($submit, false);
     }
   });
 

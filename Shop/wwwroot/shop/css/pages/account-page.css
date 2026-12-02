@@ -1308,8 +1308,9 @@ dialog.shared-login-modal.profile-edit-dialog {
   bottom: auto;
   left: 50%;
   max-height: calc(100dvh - 28px);
-  min-height: 550px;
+  min-height: min(550px, calc(100dvh - 28px));
   margin: 0;
+  overflow: hidden;
 }
 
 dialog.shared-login-modal.profile-edit-dialog::before {
@@ -1317,6 +1318,8 @@ dialog.shared-login-modal.profile-edit-dialog::before {
 }
 
 dialog.shared-login-modal.profile-edit-dialog[open] {
+  display: flex;
+  flex-direction: column;
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, -50%);
@@ -1326,6 +1329,10 @@ dialog.shared-login-modal.profile-edit-dialog::backdrop {
   backdrop-filter: blur(5px);
 }
 .profile-edit-dialog .login-step {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding-top: 24px;
 }
 .profile-edit-dialog .profile-edit-kicker {
@@ -2699,10 +2706,10 @@ body.inner-page.mobile-page--profile-favorites #favoritesView .favorite-item-car
 
 /* Keep the profile dialog controls anchored in its header while the form scrolls. */
 #profileEditDialog.profile-edit-dialog .profile-edit-dialog-header {
-  position: sticky;
+  position: relative;
   z-index: 5;
-  top: 0;
   display: flex;
+  flex: 0 0 auto;
   flex-direction: row-reverse;
   align-items: center;
   gap: 12px;

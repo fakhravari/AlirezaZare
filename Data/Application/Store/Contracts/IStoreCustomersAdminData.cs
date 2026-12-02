@@ -11,11 +11,11 @@ public interface IStoreCustomersAdminData
 }
 
 public sealed record CustomerAdminRow(decimal Id, string FirstName, string LastName, string Email, string? Phone,
-    DateTime CreatedAtUtc, int OrderCount);
+    DateTime CreatedAtUtc, int OrderCount, string? Password);
 public sealed record CustomerAdminPage(IReadOnlyList<CustomerAdminRow> Items, int Total);
-public sealed record CustomerAdminDetails(CustomerAdminRow Customer, string AddressesJson, string OrdersJson,
+public sealed record CustomerAdminDetails(CustomerAdminRow Customer, string? Password, string AddressesJson, string OrdersJson,
     string FeedbackJson, string CartJson, int FavoriteCount, int PriceAlertCount, int ArticleInteractionCount);
 public sealed record CustomerAdminUpdate(string Email, string FirstName, string LastName, string? Phone,
-    string ExpectedEmail, string ExpectedFirstName, string ExpectedLastName, string? ExpectedPhone);
+    string ExpectedEmail, string ExpectedFirstName, string ExpectedLastName, string? ExpectedPhone, string? Password);
 public sealed record CustomerCreateDataResult(CustomerMutationResult Result, decimal? Id);
 public enum CustomerMutationResult { Saved, Deleted, NotFound, EmailExists, Changed, HasOrdersOrCart }

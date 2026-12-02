@@ -16,15 +16,16 @@ public sealed class StoreCustomersAdminData(ShopDbContext db) : IStoreCustomersA
         int total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(p => p.Id).Skip(offset).Take(pageSize).Select(p =>
             new CustomerAdminRow(p.Id, p.FirstName, p.LastName, p.Email, p.Phone, p.CreatedAtUtc,
-                db.StoreCustomerOrders.Count(o => o.IdProfile == p.Id))).ToListAsync(ct);
+                db.StoreCustomerOrders.Count(o => o.IdProfile == p.Id), p.Password)).ToListAsync(ct);
         return new CustomerAdminPage(rows, total);
     }
 
     public async Task<CustomerAdminDetails?> ReadDetailsAsync(decimal id, CancellationToken ct)
     {
+        string? password = await db.AccountProfiles.AsNoTracking().Where(p => p.Id == id).Select(p => p.Password).SingleOrDefaultAsync(ct);
         var baseRow = await db.AccountProfiles.AsNoTracking().Where(p => p.Id == id).Select(p =>
             new CustomerAdminRow(p.Id, p.FirstName, p.LastName, p.Email, p.Phone, p.CreatedAtUtc,
-                db.StoreCustomerOrders.Count(o => o.IdProfile == p.Id))).SingleOrDefaultAsync(ct);
+                db.StoreCustomerOrders.Count(o => o.IdProfile == p.Id), p.Password)).SingleOrDefaultAsync(ct);
         if (baseRow is null) return null;
         int favorites = await db.AccountFavorites.CountAsync(x => x.IdProfile == id, ct);
         int alerts = await db.AccountPriceAlerts.CountAsync(x => x.IdProfile == id, ct);
@@ -73,7 +74,7 @@ public sealed class StoreCustomersAdminData(ShopDbContext db) : IStoreCustomersA
         string cartJson = JsonSerializer.Serialize(cartItems.Select(item => new { item.ProductName, item.VariantPath,
             item.IdSalesPlan, item.Quantity, Accessories = accessories.Where(x => x.IdCart == item.IdCart && x.IdProduct == item.IdProduct && x.IdSalesPlan == item.IdSalesPlan)
                 .Select(x => new { x.Name, x.IsRequired }) }));
-        return new CustomerAdminDetails(baseRow, JsonSerializer.Serialize(addresses), JsonSerializer.Serialize(orders),
+        return new CustomerAdminDetails(baseRow, password, JsonSerializer.Serialize(addresses), JsonSerializer.Serialize(orders),
             JsonSerializer.Serialize(feedback), cartJson, favorites, alerts, articleInteractions);
     }
 
@@ -104,6 +105,7 @@ public sealed class StoreCustomersAdminData(ShopDbContext db) : IStoreCustomersA
                     update.SetProperty(x => x.Email, input.Email)
                     .SetProperty(x => x.FirstName, input.FirstName).SetProperty(x => x.LastName, input.LastName)
                     .SetProperty(x => x.Phone, input.Phone).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
+                    if (input.Password is not null) update.SetProperty(x => x.Password, input.Password);
                 }, ct);
             return changed == 0 ? CustomerMutationResult.Changed : CustomerMutationResult.Saved;
         }

@@ -800,10 +800,14 @@
     function refreshDataTable(table) {
         if (!table || !table.matches("[data-admin-datatable]")) return;
         decorateTableActions(table);
+        const header = table.tHead?.rows[table.tHead.rows.length - 1];
+        const hasActions = [...(table.tHead?.rows[0]?.cells || [])].some(cell => /عملیات|اقدام/u.test(cell.textContent || "")) || [...(table.tBodies[0]?.rows || [])].some(row => row.lastElementChild?.classList.contains("admin-row-actions"));
+        if (hasActions) header?.cells[header.cells.length - 1]?.classList.add("admin-datatable-actions");
         if (!window.DataTable) return;
         if (window.DataTable.isDataTable?.(table)) {
             const instance = dataTableInstances.get(table) || new window.DataTable(table, { retrieve: true });
             dataTableInstances.set(table, instance);
+            if (hasActions) instance.column(-1).header()?.classList.add("admin-datatable-actions");
             if (table.dataset.adminTableMode !== "tree") {
                 instance.rows().invalidate("dom").draw(false);
                 instance.columns.adjust();
@@ -814,7 +818,6 @@
         if (table.dataset.adminTableMode === "tree") return;
         if ([...(table.tBodies[0]?.rows || [])].some(row => [...row.cells].some(cell => cell.colSpan > 1))) return;
         const rowCount = table.tBodies[0]?.rows.length || 0;
-        const header = table.tHead?.rows[table.tHead.rows.length - 1];
         const expectedColumns = header ? [...header.cells].reduce((total, cell) => total + cell.colSpan, 0) : 0;
         const malformedRow = [...(table.tBodies[0]?.rows || [])].find(row => [...row.cells].reduce((total, cell) => total + cell.colSpan, 0) !== expectedColumns);
         if (expectedColumns && malformedRow) {
@@ -832,10 +835,9 @@
             text: externallyPaged ? "Excel · صفحهٔ جاری" : "خروجی Excel",
             className: "btn btn-default btn-sm",
             title: document.title,
-            exportOptions: { columns: ":not(.admin-datatable-actions)", modifier: { page: "all" } }
+            exportOptions: { columns: ":not(.admin-datatable-actions):not(.admin-sensitive-column)", modifier: { page: "all" } }
         }] });
         if (!externallyPaged && rowCount > pageLength) topStart.push("pageLength");
-        const hasActions = [...(table.tHead?.rows[0]?.cells || [])].some(cell => /عملیات|اقدام/u.test(cell.textContent || ""));
         const columnDefs = [];
         if (catalogProductsGrid) {
             const productColumnWidths = expectedColumns === 8 ? ["4rem", "7rem", "20rem", "12rem", "18rem", "10rem", "9rem", "6rem"] : ["4rem", "7rem", "18rem", "12rem", "20rem", "6rem"];
@@ -863,9 +865,8 @@
             ordering: !externallyPaged,
             order: [],
             autoWidth: false,
-            scrollX: catalogProductsGrid,
-            scrollY: catalogProductsGrid ? "550px" : undefined,
-            scrollCollapse: false,
+            scrollX: false,
+            scrollY: "",
             deferRender: true,
             info: !externallyPaged,
             infoCallback: (settings, start, end, max, total) => `نمایش ${new Intl.NumberFormat("fa-IR").format(start)} تا ${new Intl.NumberFormat("fa-IR").format(end)} از ${new Intl.NumberFormat("fa-IR").format(total)} ردیف`,

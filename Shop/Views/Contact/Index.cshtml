@@ -152,16 +152,27 @@
     {
         <section class="page-section contact-managed-content" aria-label="اطلاعات تکمیلی تماس">
             <div class="container">
-                @foreach (var contentSection in managedPage.Sections)
-                {
-                    <article class="flow-card managed-service-section">
-                        @if (!string.IsNullOrWhiteSpace(contentSection.Heading))
+                <div class="contact-info-shell">
+                    <header class="contact-info-heading">
+                        <span class="contact-info-kicker"><i class="bi bi-chat-square-heart" aria-hidden="true"></i> همراه شما هستیم</span>
+                        <h2>اطلاعات تکمیلی تماس</h2>
+                    </header>
+                    <div class="contact-info-list">
+                        @foreach (var contentSection in managedPage.Sections)
                         {
-                            <h2>@contentSection.Heading</h2>
+                            <article class="flow-card managed-service-section">
+                                <span class="contact-info-icon" aria-hidden="true"><i class="bi bi-chat-dots"></i></span>
+                                <div class="contact-info-copy">
+                                    @if (!string.IsNullOrWhiteSpace(contentSection.Heading))
+                                    {
+                                        <h3>@contentSection.Heading</h3>
+                                    }
+                                    @Html.Raw(StoreHtmlSanitizer.Sanitize(contentSection.Body))
+                                </div>
+                            </article>
                         }
-                        @Html.Raw(StoreHtmlSanitizer.Sanitize(contentSection.Body))
-                    </article>
-                }
+                    </div>
+                </div>
             </div>
         </section>
     }

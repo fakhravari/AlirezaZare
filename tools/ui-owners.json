@@ -102,7 +102,9 @@
             "Data/Application/Store/Contracts/IStoreHomeCollectionAdminData.cs",
             "Data/Infrastructure/Store/StoreHomeCollectionAdminData.cs",
             "Data/Application/Store/Contracts/IStoreMagazineAdminData.cs",
-            "Data/Infrastructure/Store/StoreMagazineAdminData.cs"
+            "Data/Infrastructure/Store/StoreMagazineAdminData.cs",
+            "Data/Application/Store/Contracts/IStoreCustomersAdminData.cs",
+            "Data/Infrastructure/Store/StoreCustomersAdminData.cs"
           ]
         },
         "admin-dashboards": {
