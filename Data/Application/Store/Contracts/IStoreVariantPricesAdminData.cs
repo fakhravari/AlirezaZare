@@ -7,7 +7,7 @@ public interface IStoreVariantPricesAdminData
 {
     Task<AdminOperationResult> Plans(string? q, DateOnly? from, DateOnly? to,
         CancellationToken cancellationToken);
-    Task<AdminOperationResult> PricePlans(CancellationToken cancellationToken);
+    Task<AdminOperationResult> PricePlans(bool offersOnly, CancellationToken cancellationToken);
     Task<AdminOperationResult> Products(string? q, int page = 1,
         CancellationToken cancellationToken = default);
     Task<AdminOperationResult> PriceHistory(decimal? productId, decimal[]? productIds,
@@ -38,6 +38,7 @@ public interface IStoreVariantPricesAdminData
         decimal[]? productIds,
         DateOnly? from,
         DateOnly? to,
+        decimal? salesPlanId,
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default);

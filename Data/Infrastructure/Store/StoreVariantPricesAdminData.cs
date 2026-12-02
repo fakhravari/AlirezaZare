@@ -57,12 +57,12 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         }).ToListAsync(cancellationToken));
     }
 
-    public async Task<AdminOperationResult> PricePlans(CancellationToken cancellationToken)
+    public async Task<AdminOperationResult> PricePlans(bool offersOnly, CancellationToken cancellationToken)
     {
         if (!CanManage()) return Denied();
 
         return Success(await db.SalesPlanReferences.AsNoTracking()
-            .Where(x => x.IdStockOwnerType == 1 && x.IsActive)
+            .Where(x => x.IdStockOwnerType == 1 && (offersOnly ? !x.IsRegular : x.IsActive))
             .OrderBy(x => x.DisplayName).ThenBy(x => x.Id)
             .Select(x => new { x.Id, x.DisplayName, x.Code })
             .ToListAsync(cancellationToken));
@@ -499,6 +499,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         decimal[]? productIds,
         DateOnly? from,
         DateOnly? to,
+        decimal? salesPlanId,
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default)
@@ -533,6 +534,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                 productPlanOffer.product.IsStoreEnabled && !productPlanOffer.plan.IsRegular &&
                 (query == "" || productPlanOffer.product.NameFa.Contains(query) ||
                  productPlanOffer.product.ProductKey.Contains(query) || productPlanOffer.plan.DisplayName.Contains(query)));
+        if (salesPlanId.HasValue) rows = rows.Where(x => x.plan.Id == salesPlanId.Value);
         if (productIds is { Length: > 0 }) rows = rows.Where(x => productIds.Contains(x.product.Id));
         if (start.HasValue) rows = rows.Where(x => x.offer != null && x.offer.CreatedAtUtc >= start.Value);
         if (end.HasValue) rows = rows.Where(x => x.offer != null && x.offer.CreatedAtUtc < end.Value);

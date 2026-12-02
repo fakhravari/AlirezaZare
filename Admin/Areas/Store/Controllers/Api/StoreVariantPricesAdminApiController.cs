@@ -18,9 +18,9 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
     }
 
     [HttpGet("price-plans")]
-    public async Task<IActionResult> PricePlans(CancellationToken cancellationToken)
+    public async Task<IActionResult> PricePlans([FromQuery] bool offersOnly, CancellationToken cancellationToken)
     {
-        return Respond(await data.PricePlans(cancellationToken));
+        return Respond(await data.PricePlans(offersOnly, cancellationToken));
     }
 
     [HttpGet("products")]
@@ -105,11 +105,12 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
         [FromQuery] decimal[]? productIds,
         [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to,
+        [FromQuery] decimal? salesPlanId,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
-        return Respond(await data.ProductOffers(q, productIds, from, to, page, pageSize, cancellationToken));
+        return Respond(await data.ProductOffers(q, productIds, from, to, salesPlanId, page, pageSize, cancellationToken));
     }
 
     [HttpPut("product-offers/{productId:long}/{salesPlanId}")]

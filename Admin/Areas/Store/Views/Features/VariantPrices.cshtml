@@ -160,14 +160,10 @@
         <div class="panel-body">
             <p>قیمت پیش از تخفیف به تومان است. پیشنهاد تازه با متعلقات فعال و قیمت پایهٔ آن‌ها ساخته می‌شود؛ پس از ذخیره، قیمت و مجازبودن متعلقات آن قابل تنظیم است.</p>
             <form class="admin-filter-bar mb-3 d-flex flex-wrap align-items-center gap-2 mb-3" data-offer-filter>
-                <label class="visually-hidden" for="offer-search">جست‌وجوی پیشنهاد</label>
-                <select class="form-select" id="offer-search" name="productIds" multiple data-product-filter aria-label="انتخاب کالا با نام یا کد"></select>
-                <label for="offer-from">از تاریخ ثبت قیمت</label><input id="offer-from" class="form-control" type="date" name="from"/>
-                <label for="offer-to">تا تاریخ ثبت قیمت</label><input id="offer-to" class="form-control" type="date" name="to"/>
-                <button class="btn btn-primary" type="submit">اعمال فیلتر</button><button class="btn btn-default" type="reset">پاک‌کردن</button>
+                <label for="offer-plan-filter">طرح فروش</label><select class="form-select" id="offer-plan-filter" name="salesPlanId" data-offer-plan-filter><option value="">همهٔ طرح‌ها</option></select>
                 <span class="admin-record-count ms-auto small text-muted" data-offer-count aria-live="polite"></span>
             </form>
-            <p class="small text-muted">فیلتر تاریخ فقط پیشنهادهایی را نشان می‌دهد که قیمت آن‌ها ثبت شده است. قیمت تنوع‌های انبار از بخش قیمت تنوع‌ها مدیریت می‌شود.</p>
+            <p class="small text-muted">قیمت تنوع‌های انبار از بخش قیمت تنوع‌ها مدیریت می‌شود.</p>
             <div class="admin-data-status small text-muted" data-offer-status role="status" aria-live="polite">در حال بارگذاری…</div>
             <div class="table-responsive">
                 <table class="table table-striped table-hover align-middle admin-offers-table"

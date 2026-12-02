@@ -127,11 +127,11 @@
         }
         catch (error) { if (requests.get(page) === serial) status(page, error.message || "دریافت قیمت‌ها ناموفق بود.", true); }
     }
-    async function loadPricePlans(page) {
-        const select = page.querySelector("[data-price-plan-filter]");
+    async function loadPricePlans(page, offersOnly = false) {
+        const select = page.querySelector(offersOnly ? "[data-offer-plan-filter]" : "[data-price-plan-filter]");
         select.disabled = true;
         try {
-            const plans = await request(page, `${page.dataset.api}/price-plans`);
+            const plans = await request(page, `${page.dataset.api}/price-plans${offersOnly ? "?offersOnly=true" : ""}`);
             if (!page.isConnected) return;
             for (const plan of plans) {
                 const option = document.createElement("option");
@@ -357,6 +357,8 @@
         const offerFilter = page.querySelector("[data-offer-filter]");
         if (offerFilter) {
             bindFilter(offerFilter, () => void loadOffers(page, 1));
+            offerFilter.elements.salesPlanId.addEventListener("change", () => void loadOffers(page, 1));
+            void loadPricePlans(page, true);
             page.querySelector("[data-offer-refresh]").addEventListener("click", () => void loadOffers(page));
             void loadOffers(page);
             const specificationForm = document.querySelector("[data-offer-specifications-form]");

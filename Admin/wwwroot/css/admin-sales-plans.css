@@ -51,8 +51,13 @@
 
 .admin-row-actions.admin-pricing-row-actions > .admin-row-actions__inner { justify-content: flex-start; }
 
-#content .admin-page table.admin-offers-table tr > :first-child { width: 13rem; max-width: 13rem !important; }
+#content .admin-page table.admin-offers-table tr > :first-child { width: 30%; max-width: none !important; }
+#content .admin-page table.admin-offers-table tr > :nth-child(2) { width: 8rem; max-width: 8rem !important; }
 #content .admin-page table.admin-offers-table tr > :nth-child(3) { width: 9rem; max-width: 9rem !important; }
+#content .admin-page table.admin-offers-table tr > :nth-child(4),
+#content .admin-page table.admin-offers-table tr > :nth-child(6),
+#content .admin-page table.admin-offers-table tr > :nth-child(7) { width: 6rem; max-width: 6rem !important; }
+#content .admin-page table.admin-offers-table tr > :nth-child(5) { width: 8rem; max-width: 8rem !important; }
 #content .admin-page table.admin-offers-table tr > :last-child { width: 19rem !important; min-width: 19rem; max-width: none !important; }
 #content .admin-page table.admin-offers-table tbody td:nth-child(2),
 #content .admin-page table.admin-offers-table tbody td:nth-child(4) input,
