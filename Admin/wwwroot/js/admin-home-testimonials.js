@@ -11,6 +11,8 @@
         let requestId = 0;
         let editingId = null;
         const editor = page.querySelector("[data-home-testimonial-editor]");
+        const modalElement = page.querySelector("[data-home-testimonial-modal]");
+        const modal = modalElement && window.bootstrap?.Modal.getOrCreateInstance(modalElement);
         let productsReady = Promise.resolve();
         const token = () => page.querySelector('[name="__RequestVerificationToken"]')?.value || "";
         const endpoint = page.dataset.api;
@@ -69,8 +71,9 @@
                         editor.elements.removeImage.checked = false;
                         editor.querySelector("[data-home-testimonial-remove-image]").hidden = !item.imageUrl;
                         editor.querySelector("[data-home-testimonial-submit]").textContent = "ذخیره ویرایش";
-                        editor.scrollIntoView({ behavior: "smooth", block: "start" });
-                        editor.elements.productId.focus();
+                        page.querySelector("[data-home-testimonial-title]").textContent = "ویرایش دیدگاه";
+                        editor.elements.productId.dispatchEvent(new Event("change", { bubbles: true }));
+                        modal?.show();
                     });
                     actionGroup.append(edit);
                 }
@@ -95,6 +98,7 @@
 
         if (editor) {
             const submit = editor.querySelector("[data-home-testimonial-submit]");
+            page.querySelector("[data-home-testimonial-create]").addEventListener("click", () => { editor.reset(); modal?.show(); });
             submit.disabled = true;
             productsReady = request(`${endpoint.split("?")[0]}/products?feature=testimonials`).then(products => {
                 for (const product of products) {
@@ -105,7 +109,7 @@
                 submit.disabled = false;
             }).catch(error => { ui.notify(error.message || "دریافت محصولات ناموفق بود.", "danger"); throw error; });
             productsReady.catch(() => {});
-            editor.addEventListener("reset", () => { editingId = null; editor.querySelector("[data-home-testimonial-submit]").textContent = "افزودن دیدگاه"; editor.querySelector("[data-home-testimonial-remove-image]").hidden = true; });
+            editor.addEventListener("reset", () => { editingId = null; submit.textContent = "افزودن دیدگاه"; page.querySelector("[data-home-testimonial-title]").textContent = "افزودن دیدگاه"; editor.querySelector("[data-home-testimonial-remove-image]").hidden = true; });
             editor.addEventListener("submit", async event => {
                 event.preventDefault();
                 const submit = editor.querySelector("[data-home-testimonial-submit]");
@@ -141,7 +145,7 @@
                             await load(); return;
                         }
                     }
-                    ui.notify(result.message, "success"); editor.reset(); await load();
+                    ui.notify(result.message, "success"); modal?.hide(); editor.reset(); await load();
                 } catch (error) { ui.notify(error.message || "ذخیره دیدگاه ناموفق بود.", "danger"); }
                 finally { submit.disabled = false; }
             });
