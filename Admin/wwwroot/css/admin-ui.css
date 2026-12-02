@@ -290,9 +290,9 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 
 .dt-container table.dataTable thead th.admin-datatable-actions,
 .dt-container table.dataTable tbody td.admin-datatable-actions {
-    width: 11rem !important;
-    max-width: 11rem !important;
-    white-space: normal !important;
+    width: 1% !important;
+    max-width: none !important;
+    white-space: nowrap !important;
 }
 
 #content #coupon-page table.coupon-list-table tr > :first-child {
@@ -307,6 +307,16 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 #content #coupon-page .coupon-list-table .admin-row-actions__inner {
+    flex-wrap: nowrap;
+}
+
+#content [data-contact-table] tr > :last-child {
+    width: 13rem !important;
+    min-width: 13rem;
+    max-width: none !important;
+}
+
+#content [data-contact-table] .admin-row-actions__inner {
     flex-wrap: nowrap;
 }
 
@@ -369,10 +379,11 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 #content .admin-page table.admin-customers-table :is(th, td):nth-child(1) { width: 18%; }
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(2) { width: 26%; }
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(3) { width: 15%; }
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(4) { width: 14%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(2) { width: 23%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(3) { width: 12%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(4) { width: 12%; }
 #content .admin-page table.admin-customers-table :is(th, td):nth-child(5) { width: 10%; }
+#content .admin-page table.admin-customers-table :is(th, td):last-child { width: 25%; }
 #content .admin-page table.admin-customers-table tbody td:not(:last-child) { overflow-wrap: anywhere; }
 
 .dt-container table.dataTable.admin-catalog-products-table th,
@@ -1518,17 +1529,19 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 .admin-row-actions {
     text-align: center;
     vertical-align: middle;
-    white-space: normal !important;
+    white-space: nowrap !important;
 }
 
 .admin-row-actions__inner {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-flex;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
     gap: .45rem;
-    min-width: 0;
+    min-width: max-content;
 }
+
+.admin-row-actions > form { display: inline-block; }
 
 .admin-action-btn {
     display: inline-flex;

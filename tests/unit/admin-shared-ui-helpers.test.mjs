@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
+test('admin table actions stay in one row with standalone buttons and forms', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 360, height: 700}});
+  await page.setContent('<div id="content"><div class="admin-page"><div class="table-responsive" style="width:320px"><table class="table" data-admin-datatable><thead><tr><th>نام</th><th>عملیات</th></tr></thead><tbody><tr><td>نمونه</td><td><button class="btn">نمایش</button><button class="btn">ویرایش</button><form><button class="btn">حذف</button></form></td></tr></tbody></table></div></div></div>');
+  await page.addStyleTag({path: 'Admin/wwwroot/css/admin-ui.css'});
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
+  const positions = await page.locator('tbody button').evaluateAll(buttons => buttons.map(button => ({top: button.getBoundingClientRect().top, left: button.getBoundingClientRect().left, right: button.getBoundingClientRect().right})));
+  assert.ok(positions.every(position => Math.abs(position.top - positions[0].top) < 1));
+  assert.ok(positions.every(position => position.right > position.left));
+});
+
 test('shared admin helpers preserve text safety and status options', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
