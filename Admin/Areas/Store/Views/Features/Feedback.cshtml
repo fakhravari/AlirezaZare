@@ -11,13 +11,27 @@
         <div class="panel-body">
             <form class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-feedback-filter>
                 <label class="visually-hidden" for="feedback-search">جست‌وجو</label><input class="form-control" id="feedback-search" name="search" type="search" placeholder="نام یا کد محصول، نام کاربر یا متن"/><label class="visually-hidden" for="feedback-status">وضعیت</label>
-                <select class="form-select" id="feedback-status" name="statusId">
-                    <option value="">همهٔ وضعیت‌ها</option>
+                <select class="form-select" id="feedback-status" name="statusId" data-pending-status="@(type == "questions" ? Shop.Data.Domain.Store.Entities.ProductFeedbackStatus.Pending.ToString() : "")">
+                    @if (type == "questions")
+                    {
+                        <option value="@Shop.Data.Domain.Store.Entities.ProductFeedbackStatus.Pending">در انتظار بررسی</option>
+                    }
+                    else
+                    {
+                        <option value="">همهٔ وضعیت‌ها</option>
+                    }
                 </select>
                 @if (type == "reviews")
                 {
                     <label class="visually-hidden" for="feedback-date-from">از تاریخ</label>
                     <input class="form-control" id="feedback-date-from" name="from" type="date" aria-label="از تاریخ" value="@DateTime.Today.AddDays(-15).ToString("yyyy-MM-dd")"/>
+                    <label class="visually-hidden" for="feedback-date-to">تا تاریخ</label>
+                    <input class="form-control" id="feedback-date-to" name="to" type="date" aria-label="تا تاریخ" value="@DateTime.Today.ToString("yyyy-MM-dd")"/>
+                }
+                else
+                {
+                    <label class="visually-hidden" for="feedback-date-from">از تاریخ</label>
+                    <input class="form-control" id="feedback-date-from" name="from" type="date" aria-label="از تاریخ" value="@DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd")"/>
                     <label class="visually-hidden" for="feedback-date-to">تا تاریخ</label>
                     <input class="form-control" id="feedback-date-to" name="to" type="date" aria-label="تا تاریخ" value="@DateTime.Today.ToString("yyyy-MM-dd")"/>
                 }

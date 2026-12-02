@@ -38,8 +38,10 @@
             for (const select of [page.querySelector('[name="statusId"]'), document.querySelector('[data-feedback-form] [name="statusId"]')]) {
                 const selected = select.value;
                 select.replaceChildren();
-                if (select.closest("[data-feedback-filter]")) select.add(new Option("همهٔ وضعیت‌ها", ""));
-                for (const item of result.statuses || []) select.add(new Option(item.name, String(item.id)));
+                const isFilter = !!select.closest("[data-feedback-filter]");
+                const pendingDefault = isFilter && page.dataset.feedbackType === "questions" ? select.dataset.pendingStatus : null;
+                if (isFilter && !pendingDefault) select.add(new Option("همهٔ وضعیت‌ها", ""));
+                for (const item of result.statuses || []) select.add(new Option(item.name, String(item.id), String(item.id) === pendingDefault));
                 select.value = selected;
             }
             render(page, result.items || []);
