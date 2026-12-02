@@ -347,6 +347,19 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     table-layout: fixed;
 }
 
+#content .admin-page table.admin-customers-table {
+    width: 100%;
+    min-width: 850px;
+    table-layout: fixed;
+}
+
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(1) { width: 18%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(2) { width: 26%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(3) { width: 15%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(4) { width: 14%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(5) { width: 10%; }
+#content .admin-page table.admin-customers-table tbody td:not(:last-child) { overflow-wrap: anywhere; }
+
 .dt-container table.dataTable.admin-catalog-products-table th,
 .dt-container table.dataTable.admin-catalog-products-table td {
     overflow: hidden;
@@ -531,6 +544,14 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     html,
     body {
         overflow-x: clip;
+    }
+
+    #content:has(.admin-page[data-admin-page="customers"]) {
+        padding-inline: 0;
+    }
+
+    #content #admin-page-widget-body:has(> .admin-page[data-admin-page="customers"]) {
+        padding-inline: 0;
     }
 }
 
@@ -1491,6 +1512,15 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     line-height: 1.2;
     white-space: nowrap;
     transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+#content .admin-row-actions .btn,
+.modal .admin-row-actions .btn,
+#content .admin-action-btn,
+.modal .admin-action-btn {
+    min-height: 1.8rem;
+    padding: .2rem .45rem;
+    font-size: .75rem;
 }
 
 .admin-action-btn > i,
