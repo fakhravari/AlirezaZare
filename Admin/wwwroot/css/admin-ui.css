@@ -219,7 +219,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 .admin-table-wrap > table.admin-styled-table tbody td {
     border: 0;
     border-block-end: 1px solid #d8e0e7;
-    border-inline-start: 1px solid #d8e0e7;
+    border-right: 1px solid #d8e0e7;
     text-align: right;
     vertical-align: middle;
 }
@@ -377,7 +377,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 
 .dt-container table.dataTable tr > :first-child,
 .admin-table-wrap > table.admin-styled-table tr > :first-child {
-    border-inline-start: 0;
+    border-right: 0;
 }
 
 .dt-container table.dataTable tbody tr:last-child > *,
@@ -390,6 +390,25 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     background: #f3f6f8;
     color: #253746;
     font-weight: 700;
+}
+
+#content table thead th,
+.modal table thead th {
+    text-align: center !important;
+}
+
+#content table tbody td.admin-cell-number,
+.modal table tbody td.admin-cell-number {
+    direction: ltr;
+    text-align: center;
+    unicode-bidi: isolate;
+}
+
+#content table tbody td.admin-cell-ltr,
+.modal table tbody td.admin-cell-ltr {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
 }
 
 .dt-container table.dataTable tbody tr:hover > *,
@@ -1815,6 +1834,68 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     gap: 1.15rem;
     padding: 1.25rem;
     background: #f8fafb;
+}
+
+#admin-record-modal.admin-record-customer .modal-dialog {
+    width: min(1000px, calc(100vw - 2rem));
+    max-width: min(1000px, calc(100vw - 2rem));
+}
+
+#admin-record-modal.admin-record-customer .modal-body {
+    gap: .85rem;
+    align-content: start;
+}
+
+#admin-record-modal.admin-record-customer .admin-record-section {
+    padding: 1rem;
+    border: 1px solid #dce8eb;
+    border-radius: .85rem;
+    background: #fff;
+    box-shadow: 0 .2rem .75rem rgb(31 55 68 / 4%);
+}
+
+#admin-record-modal.admin-record-customer .admin-record-section-title {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-bottom: .85rem;
+    color: #204755;
+    font-size: .95rem;
+}
+
+#admin-record-modal.admin-record-customer .admin-record-section-title::before {
+    width: .25rem;
+    height: 1.2rem;
+    border-radius: 1rem;
+    background: #13a2a4;
+    content: "";
+}
+
+#admin-record-modal.admin-record-customer .admin-record-field {
+    background: #f8fbfc;
+    line-height: 1.9;
+}
+
+#admin-record-modal.admin-record-customer .admin-record-data-ltr {
+    text-align: left;
+    unicode-bidi: isolate;
+}
+
+#admin-record-modal.admin-record-customer .admin-record-list {
+    padding: 0;
+    list-style: none;
+}
+
+#admin-record-modal.admin-record-customer .admin-record-list > li {
+    border-inline-start: 3px solid #8acccc;
+    background: #fff;
+    line-height: 1.9;
+}
+
+@media (max-width: 575.98px) {
+    #admin-record-modal.admin-record-customer .modal-dialog { width: calc(100vw - 1rem); max-width: none; margin: .5rem auto; }
+    #admin-record-modal.admin-record-customer .modal-body { padding: .65rem; }
+    #admin-record-modal.admin-record-customer .admin-record-section { padding: .8rem; }
 }
 
 .admin-record-section {

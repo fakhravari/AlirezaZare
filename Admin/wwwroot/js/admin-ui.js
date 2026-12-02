@@ -354,6 +354,25 @@
         root.querySelectorAll?.("td").forEach(normalizeActionCell);
     }
 
+    function formatTableCell(cell) {
+        if (!(cell instanceof HTMLTableCellElement) || cell.tagName !== "TD" || !cell.closest("#content table, .modal table")) return;
+        const text = cell.textContent.trim().replace(/[\u200e\u200f\u061c]/gu, "");
+        const header = cell.closest("table")?.tHead?.rows[0]?.cells[cell.cellIndex]?.textContent || "";
+        const interactive = cell.matches(".admin-row-actions") || cell.querySelector("button, input, select, textarea, [contenteditable], .dropdown");
+        const phone = /تلفن|موبایل|همراه|شماره تماس|phone|mobile/iu.test(header);
+        const numeric = /^[+\-−]?[۰-۹٠-٩0-9][۰-۹٠-٩0-9\s,،٬٫.\/%٪:−+\-]*(?:\s*(?:تومان|ریال))?$/u.test(text);
+        const phoneNumber = /[۰-۹٠-٩0-9]/u.test(text) && /^[+()۰-۹٠-٩0-9\s.\-]+$/u.test(text);
+        const latin = /[a-z]/iu.test(text) && !/[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff]/u.test(text.replace(/[۰-۹٠-٩]/gu, ""));
+        cell.classList.toggle("admin-cell-number", Boolean(!interactive && numeric && !phone));
+        cell.classList.toggle("admin-cell-ltr", Boolean(!interactive && (latin || (phone && phoneNumber))));
+    }
+
+    function formatTableCells(root) {
+        if (root instanceof HTMLTableCellElement) formatTableCell(root);
+        else if (root instanceof Element) formatTableCell(root.closest("td"));
+        root.querySelectorAll?.("td").forEach(formatTableCell);
+    }
+
     const iconTooltips = [
         [/\bfa-(?:pen|edit)\b/u, "ویرایش"], [/\bfa-(?:trash|delete)\b/u, "حذف"],
         [/\bfa-key\b/u, "گذرواژه"], [/\bfa-eye-slash\b/u, "پنهان‌کردن"], [/\bfa-eye\b/u, "نمایش"],
@@ -383,13 +402,19 @@
 
     normalizeActionRows(document);
     normalizeIconTooltips(document);
+    formatTableCells(document);
     new MutationObserver(records => {
-        for (const record of records) for (const node of record.addedNodes) {
-            if (!(node instanceof Element)) continue;
-            normalizeActionRows(node);
-            normalizeIconTooltips(node);
+        for (const record of records) {
+            if (record.target instanceof Element) formatTableCell(record.target.closest("td"));
+            else formatTableCell(record.target.parentElement?.closest("td"));
+            for (const node of record.addedNodes) {
+                if (!(node instanceof Element)) continue;
+                normalizeActionRows(node);
+                normalizeIconTooltips(node);
+                formatTableCells(node);
+            }
         }
-    }).observe(document.body, { childList: true, subtree: true });
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
 
     function ensureConfirmModal() {
         let modal = document.getElementById("admin-action-confirm-modal");
@@ -667,6 +692,7 @@
                 const term = document.createElement(productLayout ? "th" : "dt"); term.className = "admin-record-label"; term.textContent = labelFor(key);
                 if (productLayout) term.scope = "col";
                 const description = document.createElement(productLayout ? "td" : "dd"); description.className = "admin-record-data";
+                if (options.layout === "customer" && ["ایمیل", "تلفن"].includes(key)) { description.dir = "ltr"; description.classList.add("admin-record-data-ltr"); }
                 if (options.layout === "product" && key === "media") {
                     description.append(makeProductMedia(value));
                 } else if ((key === "logoPath" || key === "logoUrl") && typeof value === "string" && value.length > 0) {
@@ -725,6 +751,7 @@
         }
         modal.classList.toggle("admin-record-product", options.layout === "product");
         modal.classList.toggle("admin-record-order", options.layout === "order");
+        modal.classList.toggle("admin-record-customer", options.layout === "customer");
         heading.textContent = title;
         renderRecord(body, record, options);
         window.bootstrap.Modal.getOrCreateInstance(modal).show();

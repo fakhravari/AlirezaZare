@@ -2813,14 +2813,21 @@
                     const cart = JSON.parse(customer.cartJson || "[]");
                     ui.showRecord("جزئیات مشتری", {
                         "نام": `${customer.firstName} ${customer.lastName}`.trim(), "ایمیل": customer.email,
-                        "سبد خرید فعلی": cart.map(line => `${line.ProductName}${line.VariantPath ? ` (${line.VariantPath})` : ""}، طرح ${line.SalesPlanName}، ${ui.formatNumber(line.Quantity)} عدد${line.Accessories?.length ? `، متعلقات: ${line.Accessories.map(a => `${a.Name} (${a.IsRequired ? "الزامی" : "اختیاری"})`).join("، ")}` : ""}`).join(" ؛ ") || "سبد خرید خالی است",
+                        "سبد خرید فعلی": cart.length ? cart.map(line => `${line.ProductName}${line.VariantPath ? ` (${line.VariantPath})` : ""}، طرح ${line.SalesPlanName}، ${ui.formatNumber(line.Quantity)} عدد${line.Accessories?.length ? `، متعلقات: ${line.Accessories.map(a => `${a.Name} (${a.IsRequired ? "الزامی" : "اختیاری"})`).join("، ")}` : ""}`) : "سبد خرید خالی است",
                         "تلفن": customer.phone, "تعداد سفارش": customer.orderCount,
-                        "نشانی‌ها": addresses.map(a => [a.Title, a.Recipient, a.Phone, a.Country, a.Province, a.City, a.Street, a.PostalCode, a.IsDefault ? "پیش‌فرض" : ""].filter(Boolean).join("، ")).join(" ؛ ") || "نشانی ثبت نشده است",
-                        "۵۰ سفارش اخیر": orders.map(o => `${o.OrderNumber}، ${o.Status}، ${ui.formatNumber(o.TotalAmount)} تومان`).join(" ؛ ") || "سفارشی ثبت نشده است",
+                        "نشانی‌ها": addresses.length ? addresses.map(a => [a.Title, a.Recipient, a.Phone, a.Country, a.Province, a.City, a.Street, a.PostalCode, a.IsDefault ? "پیش‌فرض" : ""].filter(Boolean).join("، ")) : "نشانی ثبت نشده است",
+                        "۵۰ سفارش اخیر": orders.length ? orders.map(o => `${o.OrderNumber}، ${o.Status}، ${ui.formatNumber(o.TotalAmount)} تومان`) : "سفارشی ثبت نشده است",
                         "تعداد علاقه‌مندی‌ها": customer.favoriteCount, "تعداد پیگیری قیمت": customer.priceAlertCount,
                         "تعداد تعامل‌های مجله": customer.articleInteractionCount,
-                        "۵۰ بازخورد اخیر": feedback.map(f => `${f.ProductName}، ${f.FeedbackType}، ${f.Status}: ${f.FeedbackText}`).join(" ؛ ") || "بازخوردی ثبت نشده است"
-                    });
+                        "۵۰ بازخورد اخیر": feedback.length ? feedback.map(f => `${f.ProductName}، ${f.FeedbackType}، ${f.Status}: ${f.FeedbackText}`) : "بازخوردی ثبت نشده است"
+                    }, { layout: "customer", groups: [
+                        { title: "اطلاعات مشتری", keys: ["نام", "ایمیل", "تلفن"] },
+                        { title: "خلاصه فعالیت", keys: ["تعداد سفارش", "تعداد علاقه‌مندی‌ها", "تعداد پیگیری قیمت", "تعداد تعامل‌های مجله"] },
+                        { title: "نشانی‌ها", keys: ["نشانی‌ها"] },
+                        { title: "سبد خرید", keys: ["سبد خرید فعلی"] },
+                        { title: "سفارش‌ها", keys: ["۵۰ سفارش اخیر"] },
+                        { title: "بازخوردها", keys: ["۵۰ بازخورد اخیر"] }
+                    ] });
                 }).catch(error => ui.notify(error.message || "دریافت جزئیات مشتری ناموفق بود.", "danger"))
                     .finally(() => { detailButton.disabled = false; });
             } else if (item) ui.showRecord("جزئیات رکورد", item);

@@ -140,20 +140,20 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
         var query = dbContext.ProductFeedback.AsNoTracking().Join(dbContext.Products.AsNoTracking(),
             feedback => feedback.IdProduct, product => product.Id,
             (feedback, product) => new { feedback, product })
-            .Where(row => row.feedback.FeedbackType == type)
+            .Where(row => row.feedback.FeedbackType == type);
+        if (statusId.HasValue) query = query.Where(row => row.feedback.IdStatus == statusId.Value);
+        if (fromUtc.HasValue) query = query.Where(row => row.feedback.CreatedAtUtc >= fromUtc.Value);
+        if (untilUtc.HasValue) query = query.Where(row => row.feedback.CreatedAtUtc < untilUtc.Value);
+        if (search.Length > 0)
+            query = query.Where(row => row.product.ProductKey.Contains(search) || row.product.NameFa.Contains(search) ||
+                                       row.feedback.DisplayName.Contains(search) || row.feedback.FeedbackText.Contains(search));
+        int total = await query.CountAsync(cancellationToken);
+        var items = await query.OrderByDescending(row => row.feedback.CreatedAtUtc).ThenByDescending(row => row.feedback.Id)
+            .Skip(offset).Take(pageSize)
             .Select(row => new ProductFeedbackAdminItem(row.feedback.Id, row.feedback.IdProduct,
                 row.product.ProductKey, row.product.NameFa, row.feedback.DisplayName, row.feedback.FeedbackText,
                 row.feedback.Rating, row.feedback.IdStatus, row.feedback.Status.Name, row.feedback.AdminReply,
-                row.feedback.CreatedAtUtc, row.feedback.RepliedAtUtc));
-        if (statusId.HasValue) query = query.Where(item => item.StatusId == statusId.Value);
-        if (fromUtc.HasValue) query = query.Where(item => item.CreatedAtUtc >= fromUtc.Value);
-        if (untilUtc.HasValue) query = query.Where(item => item.CreatedAtUtc < untilUtc.Value);
-        if (search.Length > 0)
-            query = query.Where(item => item.ProductKey.Contains(search) || item.ProductName.Contains(search) ||
-                                        item.DisplayName.Contains(search) || item.Text.Contains(search));
-        int total = await query.CountAsync(cancellationToken);
-        var items = await query.OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.Id)
-            .Skip(offset).Take(pageSize).ToListAsync(cancellationToken);
+                row.feedback.CreatedAtUtc, row.feedback.RepliedAtUtc)).ToListAsync(cancellationToken);
         return (total, items);
     }
 
