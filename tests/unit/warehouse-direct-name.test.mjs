@@ -33,6 +33,6 @@ test('warehouse allocation stores its name directly without a warehouse-type loo
   await page.waitForFunction(() => window.requests.length === 1);
   assert.deepEqual(await page.evaluate(() => window.requests[0]), {
     url: '/api/warehouses',
-    body: {companyId: 1, code: 'SALES-MAIN', name: 'انبار فروش', isSalesWarehouse: false, ownerSalesPlanId: 2, isSiteWarehouse: false, isActive: true}
+    body: {companyId: 1, code: 'SALES-MAIN', name: 'انبار فروش', isSalesWarehouse: false, ownerSalesPlanId: 2, isActive: true}
   });
 });

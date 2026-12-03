@@ -164,6 +164,19 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     max-width: 100%;
 }
 
+.dt-container .dt-layout-start:has(> .dt-buttons) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .75rem;
+    margin-inline-start: auto;
+}
+
+.dt-container .dt-layout-start:has(> .dt-buttons) > *:not(:last-child) { margin-right: 0; }
+.dt-container .dt-layout-start > .dt-buttons { order: 2; }
+.admin-export-toolbar { text-align: left; margin-bottom: .75rem; }
+
 .dt-container table.dataTable {
     width: 100%;
 }
@@ -248,12 +261,15 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    width: fit-content;
+    justify-content: space-between;
+    width: 100%;
     max-width: 100%;
     gap: .5rem 1rem;
-    min-height: 3rem;
     margin-block-end: .75rem;
+}
+
+#content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length]:not(:empty) {
+    min-height: 3rem;
     padding: .5rem .75rem;
     border: 1px solid #d8e0e7;
     border-radius: .6rem;

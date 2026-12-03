@@ -45,8 +45,7 @@
         item?.classList.add("active");
         const section = item?.closest("details.admin-sidebar-group");
         if (section) section.open = true;
-        const group = item?.parentElement?.closest(".menu-item.has-sub");
-        if (group) {
+        for (let group = item?.parentElement?.closest(".menu-item.has-sub"); group; group = group.parentElement?.closest(".menu-item.has-sub")) {
             group.classList.add("active", "expand");
             group.querySelector(":scope > .menu-link")?.setAttribute("aria-expanded", "true");
         }

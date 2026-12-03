@@ -11,7 +11,7 @@
         const flagStatus = page.querySelector("[data-geo-upload-status]");
         const existingFlag = page.querySelector("[data-geo-existing-flag]");
         const modalInstance = window.bootstrap?.Modal?.getOrCreateInstance(modal);
-        let data = { countries: [], provinces: [], cities: [] }, kind = "countries", provinceCountryFilter = "", cityProvinceFilter = "", busy = true, available = false, countryLengthHome = null, hasLoadedDefaults = false;
+        let data = { countries: [], provinces: [], cities: [] }, kind = "countries", provinceCountryFilter = "", cityProvinceFilter = "", busy = true, available = false, countryLengthHome = null, countryButtonsHome = null, hasLoadedDefaults = false;
         const tabs = [...page.querySelectorAll("[data-geo-tab]")], submit = form.querySelector('[type="submit"]'), retry = page.querySelector("[data-geo-retry]");
         submit.disabled = true;
         const request = (url, method = "GET", body) => ui.getJson(url, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { RequestVerificationToken: form.querySelector('[name="__RequestVerificationToken"]').value } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -75,6 +75,10 @@
             const table = page.querySelector("[data-admin-datatable]");
             const toolbar = page.querySelector("[data-geo-table-toolbar]");
             const pageLengthSlot = page.querySelector("[data-geo-page-length]");
+            const exportSlot = page.querySelector("[data-geo-export]");
+            const movedButtons = exportSlot.querySelector(".dt-buttons");
+            if (movedButtons && countryButtonsHome?.isConnected) countryButtonsHome.append(movedButtons);
+            countryButtonsHome = null;
             const movedLength = pageLengthSlot.querySelector(".dt-length");
             if (movedLength && countryLengthHome?.isConnected) {
                 const homeRow = countryLengthHome.closest(".dt-layout-row");
@@ -148,6 +152,8 @@
             }
             ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
             if (kind === "countries") {
+                const buttons = table.closest(".dt-container")?.querySelector(".dt-buttons");
+                if (buttons) { countryButtonsHome = buttons.parentElement; exportSlot.append(buttons); }
                 const lengthControl = table.closest(".dt-container")?.querySelector(".dt-length");
                 if (lengthControl) {
                     countryLengthHome = lengthControl.parentElement;

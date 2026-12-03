@@ -1,5 +1,6 @@
 @model Shop.Admin.Models.FeaturePageViewModel
-<div class="admin-page" data-admin-vouchers data-api="@ViewData["ApiUrl"]" data-voucher-feature="@Model.FeatureId" data-can-create="@(User.HasClaim("admin_permission", "Warehouse:VouchersApi:Create") ? "true" : "false")" data-can-edit="@(User.HasClaim("admin_permission", "Warehouse:VouchersApi:Update") ? "true" : "false")" data-can-delete="@(User.HasClaim("admin_permission", "Warehouse:VouchersApi:Delete") ? "true" : "false")">
+@{ bool Can(string permission) => User.IsInRole("system.full-access") || User.HasClaim("admin_permission", permission); }
+<div class="admin-page" data-admin-vouchers data-api="@ViewData["ApiUrl"]" data-voucher-feature="@Model.FeatureId" data-can-create="@(Can("Warehouse:VouchersApi:Create") ? "true" : "false")" data-can-edit="@(Can("Warehouse:VouchersApi:Update") ? "true" : "false")" data-can-delete="@(Can("Warehouse:VouchersApi:Delete") ? "true" : "false")">
     @await Html.PartialAsync("_AdminPageIntro", (Model.Title, Model.Description))
     <p class="alert alert-info" role="note">این فهرست همهٔ سندهای انبار را نشان می‌دهد. برای محدودکردن نتایج از فیلترهای انبار و وضعیت استفاده کنید.</p>
     <section class="panel panel-inverse">

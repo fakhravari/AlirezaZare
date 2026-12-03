@@ -23,9 +23,6 @@
     <section class="panel panel-inverse" aria-labelledby="store-reports-title">
         <div class="panel-heading d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 class="panel-title" id="store-reports-title">@reportTitle</h2>
-            <a class="btn btn-sm btn-default" data-report-export href="/api/admin/store/reports/export?type=@reportType">
-                <i class="fa fa-file-excel me-1" aria-hidden="true"></i>خروجی Excel
-            </a>
         </div>
         <div class="panel-body">
             <form class="admin-filter-bar d-flex flex-wrap align-items-end gap-2 mb-4" data-report-filter>
@@ -45,6 +42,7 @@
                 <button class="btn btn-primary" type="submit"><i class="fa fa-filter me-1" aria-hidden="true"></i>اعمال فیلتر</button>
                 <button class="btn btn-default" type="button" data-report-reset>۳۰ روز اخیر</button>
             </form>
+            <div class="admin-export-toolbar"><a class="btn btn-sm btn-default" data-report-export href="/api/admin/store/reports/export?type=@reportType"><i class="fa fa-file-excel me-1" aria-hidden="true"></i>خروجی Excel</a></div>
 
             <div class="row g-3 mb-4" data-report-summary aria-live="polite"></div>
             <p class="small text-muted mb-3" data-report-note></p>

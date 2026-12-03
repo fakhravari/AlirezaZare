@@ -874,17 +874,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (!ownerIsActive && !isExistingInactiveDefaultOwner)
                     return Validation("برای هر انبار، مالک فعال الزامی است.");
 
-                if (input.IsSiteWarehouse && !input.IsSalesWarehouse)
-                    return Validation("انبار پیش‌فرض سایت باید انبار فروش باشد.");
-
-                if (!input.IsActive &&
-                    (input.IsSiteWarehouse || await IsSiteWarehouseAsync(id ?? 0, cancellationToken)))
+                if (!input.IsActive && await IsSiteWarehouseAsync(id ?? 0, cancellationToken))
                     return Validation("انبار متصل به سایت باید فعال باشد.");
 
                 if (await IsSiteWarehouseAsync(id ?? 0, cancellationToken) && !input.IsSalesWarehouse)
                     return Conflict(new { detail = "انبار متصل به سایت باید تا زمان جابه‌جایی اتصال، انبار فروش بماند." });
-
-                if (input.IsSiteWarehouse && !User.IsInRole("system.full-access")) return Denied();
 
                 WarehouseEntity entity = id.HasValue
                     ? await db.Warehouses.SingleOrDefaultAsync(x => x.Id == id, cancellationToken) ?? null!
@@ -936,9 +930,6 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
                 selectedOwnerLink.IsDefault = true;
                 await db.SaveChangesAsync(cancellationToken);
-                if (input.IsSiteWarehouse && !await SetSiteWarehouseAsync(entity.Id, cancellationToken))
-                    return Conflict(new { detail = "تنظیمات سایت پیدا نشد." });
-
                 await transaction.CommitAsync(cancellationToken);
 
                 return Success(new { entity.Id, message = "انبار ذخیره شد." });
@@ -1702,18 +1693,6 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         return Success(new { companies, warehouses, plans, units, products });
     }
 
-    private async Task<bool> SetSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
-    {
-        var settings = await db.StoreSiteIdentities.SingleOrDefaultAsync(x => x.Id == 1, cancellationToken);
-        if (settings is null) return false;
-
-        settings.IdWarehouse = warehouseId;
-        settings.IdentityUpdatedAtUtc = DateTime.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
-
-        return true;
-    }
-
     private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
     {
         return db.StoreSiteIdentities.AsNoTracking().AnyAsync(x => x.Id == 1 && x.IdWarehouse == warehouseId, cancellationToken);
@@ -1784,8 +1763,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         string Name,
         bool IsSalesWarehouse,
         long? OwnerSalesPlanId,
-        bool IsActive,
-        bool IsSiteWarehouse);
+        bool IsActive);
 
     private sealed record VoucherTypeInput(
         string Name,

@@ -6,7 +6,6 @@
     <section class="panel panel-inverse">
         <div class="panel-heading">
             <h2 class="panel-title">اعضای خبرنامه</h2>
-            <a class="btn btn-xs btn-default" data-newsletter-export href="/api/admin/store/newsletter-subscribers/export">خروجی Excel</a>
         </div>
         <div class="panel-body">
             <form data-newsletter-filter class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -19,6 +18,7 @@
                 <button class="btn btn-primary" type="submit">اعمال</button>
                 <span class="admin-record-count ms-auto small text-muted" data-newsletter-status aria-live="polite"></span>
             </form>
+            <div class="admin-export-toolbar"><a class="btn btn-xs btn-default" data-newsletter-export href="/api/admin/store/newsletter-subscribers/export">خروجی Excel</a></div>
 
             <div class="admin-data-status small text-muted" data-newsletter-load-status role="status" aria-live="polite"></div>
             <div class="table-responsive admin-table-wrap">

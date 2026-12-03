@@ -175,7 +175,7 @@
             void ui.getJson(`${page.dataset.api}?type=warehouses`).then(result => {
                 for (const warehouse of result.items || []) warehouseSelect.add(new Option(warehouse.label, warehouse.id));
                 if (result.defaultWarehouseId != null) warehouseSelect.value = String(result.defaultWarehouseId);
-                else warehouseSelect.add(new Option("انبار فروش مجاز در دسترس نیست", "", true, true));
+                else warehouseSelect.add(new Option("انبار سایت تنظیم نشده یا در دسترس نیست", "", true, true));
                 void load();
             }).catch(error => {
                 page.querySelector("[data-report-status]").textContent = error.message || "دریافت فهرست انبارها ناموفق بود.";

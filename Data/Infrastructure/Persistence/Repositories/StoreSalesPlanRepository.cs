@@ -18,7 +18,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
         })
             .ToList();
 
-        var siteWarehouseIds = await dbContext.StoreSiteIdentities.AsNoTracking().Where(x => x.IdWarehouse.HasValue)
+        var siteWarehouseIds = await dbContext.StoreSiteIdentities.AsNoTracking().Where(x => x.Id == 1 && x.IdWarehouse.HasValue)
             .Select(x => x.IdWarehouse!.Value).Distinct().ToListAsync(cancellationToken);
         var stockRows = await dbContext.StockBalances
             .AsNoTracking()

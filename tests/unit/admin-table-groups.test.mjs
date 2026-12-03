@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
 test('group buttons preserve collapsed rows across searches and table rebuilds', {skip: !existsSync(chromium.executablePath())}, async t => {
@@ -51,4 +51,39 @@ test('table can keep a single aligned header without DataTables scrolling', {ski
   const measurements = await page.evaluate(() => { const container = document.querySelector('.dt-layout-table > .dt-layout-cell'), header = document.querySelector('thead th').getBoundingClientRect(), cell = document.querySelector('tbody td').getBoundingClientRect(); return {overflow: container.scrollWidth > container.clientWidth, aligned: Math.abs(header.left - cell.left) < 1 && Math.abs(header.width - cell.width) < 1}; });
   assert.equal(measurements.overflow, true);
   assert.equal(measurements.aligned, true);
+});
+
+test('Excel button sits at the left edge with space from page length', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true}); t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1200, height: 800}});
+  await page.setContent(`<html dir="rtl"><body><div id="content"><div class="admin-page"><table data-admin-datatable><thead><tr><th>نام</th></tr></thead><tbody>${Array.from({length: 30}, (_, index) => `<tr><td>${index}</td></tr>`).join('')}</tbody></table></div></div></body></html>`);
+  for (const file of ['Admin/wwwroot/color_admin/assets/css/vendor.min.css', 'Admin/wwwroot/color_admin/assets/css/default/app-rtl.min.css', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/css/dataTables.bootstrap5.min.css', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons-bs5/css/buttons.bootstrap5.min.css', 'Admin/wwwroot/css/admin-ui.css']) await page.addStyleTag({path: file});
+  for (const file of ['Admin/wwwroot/color_admin/assets/plugins/jquery/dist/jquery.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/js/dataTables.bootstrap5.min.js', 'Admin/wwwroot/color_admin/assets/plugins/jszip/dist/jszip.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/dataTables.buttons.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons-bs5/js/buttons.bootstrap5.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/buttons.html5.min.js', 'Admin/wwwroot/js/admin-ui.js']) await page.addScriptTag({path: file});
+  await page.evaluate(() => window.AdminUI.refreshDataTable(document.querySelector('table')));
+  const positions = await page.evaluate(() => { const table = document.querySelector('table').getBoundingClientRect(), button = document.querySelector('.dt-buttons').getBoundingClientRect(), length = document.querySelector('.dt-length').getBoundingClientRect(); return {edge: Math.abs(button.left - table.left), gap: length.left - button.right}; });
+  assert.ok(positions.edge < 20, `button is ${positions.edge}px from the left edge`);
+  assert.ok(positions.gap >= 10, `controls are ${positions.gap}px apart`);
+});
+
+test('geography keeps page length and Excel aligned when the table is rebuilt', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true}); t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1200, height: 800}});
+  const markup = readFileSync('Admin/Areas/Store/Views/Features/Geography.cshtml', 'utf8').replace(/^@model.*$/m, '').replace(/^\s*@await.*$/m, '').replace('@Html.AntiForgeryToken()', '');
+  await page.setContent(`<html dir="rtl"><body><div id="content">${markup}</div></body></html>`);
+  for (const file of ['Admin/wwwroot/color_admin/assets/css/vendor.min.css', 'Admin/wwwroot/color_admin/assets/css/default/app-rtl.min.css', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/css/dataTables.bootstrap5.min.css', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons-bs5/css/buttons.bootstrap5.min.css', 'Admin/wwwroot/css/admin-ui.css']) await page.addStyleTag({path: file});
+  for (const file of ['Admin/wwwroot/color_admin/assets/plugins/jquery/dist/jquery.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/js/dataTables.bootstrap5.min.js', 'Admin/wwwroot/color_admin/assets/plugins/jszip/dist/jszip.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/dataTables.buttons.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons-bs5/js/buttons.bootstrap5.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/buttons.html5.min.js', 'Admin/wwwroot/js/admin-ui.js']) await page.addScriptTag({path: file});
+  await page.evaluate(() => { window.AdminUI = {...window.AdminUI, getJson: async () => ({countries: Array.from({length: 25}, (_, index) => ({id: index + 1, nameFa: `کشور ${index}`, nameEn: `Country ${index}`, code: `C${index}`})), provinces: [], cities: []})}; });
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-geography.js'});
+  await page.evaluate(() => window.AdminGeography.initialize(document));
+  await page.locator('[data-geo-export] .dt-buttons').waitFor();
+  const measure = async () => page.evaluate(() => { const table = document.querySelector('table').getBoundingClientRect(), button = document.querySelector('[data-geo-export] .dt-buttons').getBoundingClientRect(), length = document.querySelector('[data-geo-page-length] .dt-length').getBoundingClientRect(); return {edge: Math.abs(button.left - table.left), vertical: Math.abs((button.top + button.bottom) / 2 - (length.top + length.bottom) / 2)}; });
+  let position = await measure();
+  assert.ok(position.edge < 32 && position.vertical < 2, JSON.stringify(position));
+  await page.locator('[data-geo-search]').fill('کشور');
+  position = await measure();
+  assert.ok(position.edge < 32 && position.vertical < 2, JSON.stringify(position));
+  await page.locator('[data-geo-tab="provinces"]').click();
+  await page.locator('[data-geo-tab="countries"]').click();
+  position = await measure();
+  assert.ok(position.edge < 32 && position.vertical < 2, JSON.stringify(position));
 });

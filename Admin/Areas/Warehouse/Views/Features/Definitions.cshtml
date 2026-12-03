@@ -1,5 +1,6 @@
 @model Shop.Admin.Models.FeaturePageViewModel
-<div class="admin-page" data-admin-definitions data-api="@ViewData["ApiUrl"]" data-stock-owners-url="@Url.Action("Index", "Features", new { area = "Warehouse", feature = "stock-owners" })" data-definition-section="@Model.FeatureId" data-full-access="@(User.IsInRole("system.full-access") ? "true" : "false")" data-can-create="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Create") ? "true" : "false")" data-can-edit="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Save") ? "true" : "false")" data-can-deactivate="@(User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Deactivate") ? "true" : "false")" data-can-delete="@(User.IsInRole("system.full-access") ? "true" : "false")">
+@{ bool Can(string permission) => User.IsInRole("system.full-access") || User.HasClaim("admin_permission", permission); }
+<div class="admin-page" data-admin-definitions data-api="@ViewData["ApiUrl"]" data-stock-owners-url="@Url.Action("Index", "Features", new { area = "Warehouse", feature = "stock-owners" })" data-definition-section="@Model.FeatureId" data-full-access="@(User.IsInRole("system.full-access") ? "true" : "false")" data-can-create="@(Can("Warehouse:DefinitionsApi:Create") ? "true" : "false")" data-can-edit="@(Can("Warehouse:DefinitionsApi:Save") ? "true" : "false")" data-can-deactivate="@(Can("Warehouse:DefinitionsApi:Deactivate") ? "true" : "false")" data-can-delete="@(User.IsInRole("system.full-access") ? "true" : "false")">
     @await Html.PartialAsync("_AdminPageIntro", (Model.Title, Model.Description))
     @if (Model.FeatureId == "sales-plan-mapping")
     {
@@ -58,7 +59,7 @@
             <section class="panel panel-inverse">
                 <div class="panel-heading d-flex align-items-center justify-content-between">
                     <h2 class="panel-title">تنوع محصول</h2>
-                    <button type="button" class="btn btn-primary btn-sm" data-variant-name-create hidden="@(!User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Create"))">
+                    <button type="button" class="btn btn-primary btn-sm" data-variant-name-create hidden="@(!Can("Warehouse:DefinitionsApi:Create"))">
                         <i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن نام
                     </button>
                 </div>
@@ -103,9 +104,7 @@
                     {
                         <div class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3">
                             <label class="visually-hidden" for="variant-product-filter">فیلتر کالا</label>
-                            <select class="form-select" id="variant-product-filter" data-variant-product-filter>
-                                <option value="">همهٔ کالاها</option>
-                            </select>
+                            <select class="form-select" id="variant-product-filter" multiple data-checkbox-filter data-placeholder="همهٔ کالاها" data-variant-product-filter></select>
                             <label class="visually-hidden" for="variant-status-filter">فیلتر وضعیت</label>
                             <select class="form-select" id="variant-status-filter" data-variant-status-filter>
                                 <option value="">همهٔ وضعیت‌ها</option><option value="active">فعال</option><option value="inactive">غیرفعال</option>

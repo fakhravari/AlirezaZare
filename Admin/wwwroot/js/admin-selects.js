@@ -56,6 +56,7 @@
                 language: "fa",
                 width: "100%",
                 minimumResultsForSearch: 0,
+                ...(select.dataset.placeholder ? { placeholder: select.dataset.placeholder } : {}),
                 ...(remoteProductUrl ? {
                     placeholder: "انتخاب کالا با نام یا کد",
                     allowClear: true,

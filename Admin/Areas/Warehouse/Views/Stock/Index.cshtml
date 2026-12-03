@@ -1,10 +1,9 @@
-<div class="admin-page" data-admin-page="stock" data-admin-api="/api/admin/warehouse/stock" data-admin-warehouses-api="/api/admin/warehouse/warehouses" data-admin-page-number="1" data-can-minimum="@(User.HasClaim("admin_permission", "Warehouse:WarehouseAdminApi:SetMinimum") ? "true" : "false")">
+<div class="admin-page" data-admin-page="stock" data-admin-api="/api/admin/warehouse/stock" data-admin-warehouses-api="/api/admin/warehouse/warehouses" data-admin-page-number="1" data-can-minimum="@(User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Warehouse:WarehouseAdminApi:SetMinimum") ? "true" : "false")">
     @await Html.PartialAsync("_AdminPageIntro", ((string)ViewData["Title"]!, "ماندهٔ واقعی کالاها بر اساس انبار و طرح فروش."))
     <section class="panel panel-inverse">
         <div class="panel-heading">
             <h2 class="panel-title">فهرست موجودی</h2>
             <div class="panel-heading-btn">
-                <a class="btn btn-xs btn-default" href="/api/admin/warehouse/stock/export" data-stock-export><i class="fa fa-file-excel ms-1" aria-hidden="true"></i> خروجی Excel</a>
                 <button class="btn btn-xs btn-icon btn-default" type="button" data-admin-refresh aria-label="بارگذاری دوباره">
                     <i class="fa fa-rotate" aria-hidden="true"></i>
                 </button>
@@ -31,6 +30,7 @@
                 <button class="btn btn-default" type="button" data-admin-reset-filter>پاک‌کردن فیلتر</button>
                 <span class="admin-record-count ms-auto small text-muted" data-admin-count aria-live="polite"></span>
             </form>
+            <div class="admin-export-toolbar"><a class="btn btn-xs btn-default" href="/api/admin/warehouse/stock/export" data-stock-export><i class="fa fa-file-excel ms-1" aria-hidden="true"></i> خروجی Excel</a></div>
             <div class="admin-data-status small text-muted" data-admin-status role="status" aria-live="polite">در حال خواندن داده از دیتابیس…</div>
             <div class="table-responsive admin-table-wrap">
                 <table class="table table-striped table-hover align-middle mb-0" data-admin-datatable data-admin-table-mode="server">
