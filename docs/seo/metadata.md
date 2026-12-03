@@ -1,6 +1,6 @@
 # Metadata، canonical و crawl
 
-مدل SEO در `Shop/Models/SeoModel.cs` و options در `SeoMetadataOptions.cs`؛ خروجی مشترک در `Shop/Views/Shared/_SeoMetadata.cshtml` است. `Shop/Controllers/SeoController.cs` مسئول endpointهای crawl از جمله sitemap/robots است. صفحه‌ها metadata را هنگام ساخت ViewModel تنظیم می‌کنند.
+مدل SEO در `Shop/Models/PageModel.cs` و options در `SeoMetadataOptions.cs`؛ خروجی مشترک در `Shop/Views/Shared/_SeoMetadata.cshtml` است. `Shop/Controllers/SeoController.cs` مسئول endpointهای crawl از جمله sitemap/robots است. صفحه‌ها metadata را هنگام ساخت ViewModel تنظیم می‌کنند.
 
 ## هنگام تغییر
 
