@@ -92,9 +92,9 @@
                     : `${item.companyName} / ${item.name} (${item.code})`;
                 if (format === "active" && page.dataset.definitionSection === "voucher-types") {
                     const cell = element("td", null, "text-center");
-                    const switchLabel = element("label", null, "form-check form-switch d-inline-flex align-items-center gap-2 mb-0");
-                    const toggle = element("input", null, "form-check-input");
-                    toggle.type = "checkbox"; toggle.checked = Boolean(item.isActive); toggle.setAttribute("role", "switch");
+                    const switchLabel = element("label", null, "d-inline-flex align-items-center gap-2 mb-0");
+                    const toggle = element("input");
+                    toggle.type = "checkbox"; ui.initStatusSwitch(toggle); toggle.checked = Boolean(item.isActive);
                     toggle.setAttribute("aria-label", `${toggle.checked ? "غیرفعال‌کردن" : "فعال‌کردن"} ${item.name}`);
                     toggle.disabled = page.dataset.canEdit !== "true" || page.dataset.canDeactivate !== "true";
                     toggle.addEventListener("change", async () => {
@@ -162,7 +162,7 @@
                     edit.addEventListener("click", () => void openForm(page, item, config).catch(error => ui.notify(error.message || "بازکردن فرم ناموفق بود.", "danger")));
                     actions.append(edit);
                 }
-                if (page.dataset.canDeactivate === "true" && page.dataset.definitionSection !== "stock-owners") {
+                if (page.dataset.canDeactivate === "true" && !["stock-owners", "voucher-types"].includes(page.dataset.definitionSection)) {
                 const deactivate = actionButton("غیرفعال‌سازی", "fa-toggle-off", "btn btn-sm btn-outline-danger");
                 if (page.dataset.definitionSection === "variants" && item.canDeactivate !== true) {
                     deactivate.disabled = true;
@@ -182,6 +182,42 @@
                 if (page.dataset.definitionSection === "variants") appendAction(actions, deactivate);
                 else actions.append(deactivate);
                 }
+            }
+            if (page.dataset.definitionSection === "stock-owners" && item.idStockOwnerType === 2 && page.dataset.canDelete === "true") {
+                const remove = actionButton("حذف", "fa-trash", "btn btn-sm btn-outline-danger ms-1", true);
+                remove.disabled = item.canDelete !== true;
+                if (remove.disabled) {
+                    remove.title = item.deleteBlockReason || "این مالک قابل حذف نیست.";
+                    remove.setAttribute("aria-label", remove.title);
+                } else {
+                    remove.dataset.adminConfirm = `مالک «${item.displayName}» برای همیشه حذف شود؟`;
+                    remove.addEventListener("click", async () => {
+                        if (remove.disabled) return;
+                        remove.disabled = true;
+                        try { const result = await request(page, `${page.dataset.api}/stock-owners/${item.id}`, "DELETE"); ui.notify(result.message, "success"); await load(page); }
+                        catch (error) { ui.notify(error.message, "danger"); }
+                        finally { if (remove.isConnected) remove.disabled = false; }
+                    });
+                }
+                appendAction(actions, remove);
+            }
+            if (page.dataset.definitionSection === "voucher-types" && page.dataset.canDelete === "true") {
+                const remove = actionButton("حذف", "fa-trash", "btn btn-sm btn-outline-danger ms-1");
+                remove.disabled = item.canDelete !== true;
+                if (remove.disabled) {
+                    remove.title = item.deleteBlockReason || "این نوع سند قابل حذف نیست.";
+                    remove.setAttribute("aria-label", remove.title);
+                } else {
+                    remove.dataset.adminConfirm = `نوع سند «${item.name}» برای همیشه حذف شود؟`;
+                    remove.addEventListener("click", async () => {
+                        if (remove.disabled) return;
+                        remove.disabled = true;
+                        try { const result = await request(page, `${page.dataset.api}/voucher-types/${item.id}`, "DELETE"); ui.notify(result.message, "success"); await load(page); }
+                        catch (error) { ui.notify(error.message, "danger"); }
+                        finally { if (remove.isConnected) remove.disabled = false; }
+                    });
+                }
+                appendAction(actions, remove);
             }
             if (page.dataset.definitionSection === "warehouses" && page.dataset.canDelete === "true") {
                 const remove = actionButton("حذف", "fa-trash", "btn btn-sm btn-outline-danger ms-1", true);
@@ -616,6 +652,7 @@
         if (page.dataset.definitionSection === "units") lookups["unit-groups"] = await request(page, page.dataset.api + "/unit-groups");
         if (!page.isConnected || formRequests.get(page) !== sequence) return;
         host.replaceChildren(); form.reset(); form.elements.id.value = data?.id || "";
+        if (page.dataset.definitionSection === "voucher-types") form.dataset.voucherTypeActive = data?.isActive === false ? "false" : "true";
         for (const originalField of config.fields) {
             const field = page.dataset.definitionSection === "variants" && data?.id && originalField[0] === "productId"
                 ? [originalField[0], originalField[1], "product-fixed", false] : originalField;
@@ -972,7 +1009,7 @@
                         if (incomplete) { ui.notify("برای هر ردیف، ویژگی و مقدار آن را از درخت تنوع انتخاب کنید.", "danger"); incomplete.querySelector("select")?.focus(); return; }
                         body.attributes = rows.map(row => Object.fromEntries([...row.querySelectorAll("[data-attribute-field]")].map(input => [input.dataset.attributeField, Number(input.value) || null])));
                     }
-                    if (section !== "units") body.isActive = true;
+                    if (section !== "units") body.isActive = section === "voucher-types" ? form.dataset.voucherTypeActive !== "false" : true;
                     const submit = form.querySelector('[type="submit"]');
                     form.dataset.saving = "true"; submit.disabled = true;
                     try { const result = await request(page, `${page.dataset.api}/${section}${id ? `/${id}` : ""}`, id ? "PUT" : "POST", body); ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("admin-definition-modal"))?.hide(); await load(page); }

@@ -3,26 +3,29 @@ input[type="checkbox"][data-admin-switch] {
     appearance: none;
     display: inline-grid;
     place-content: center;
-    width: 2.5rem;
-    height: 1.4rem;
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 1.5rem;
     flex: none;
     vertical-align: middle;
-    border: 1px solid #8796a4;
+    border: 1px solid #8393a2;
     border-radius: 999px;
-    background: #aab6c1;
+    background: #a2b0bc;
     background-image: none;
+    box-shadow: inset 0 1px 2px rgba(25, 45, 60, .18);
     cursor: pointer;
-    transition: background-color .15s ease;
+    transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
 input[type="checkbox"][data-admin-switch]::before {
     content: "";
-    width: 1rem;
-    height: 1rem;
+    width: 1.125rem;
+    height: 1.125rem;
     border-radius: 50%;
     background: #fff;
-    transform: translateX(-.5rem);
-    transition: transform .15s ease;
+    box-shadow: 0 1px 3px rgba(25, 45, 60, .3);
+    transform: translateX(-.5625rem);
+    transition: transform .2s ease;
 }
 
 input[type="checkbox"][data-admin-switch]:checked {
@@ -31,8 +34,8 @@ input[type="checkbox"][data-admin-switch]:checked {
     background-image: none;
 }
 
-input[type="checkbox"][data-admin-switch]:checked::before { transform: translateX(.5rem); }
-input[type="checkbox"][data-admin-switch]:focus-visible { outline: 2px solid #1568a9; outline-offset: 2px; }
+input[type="checkbox"][data-admin-switch]:checked::before { transform: translateX(.5625rem); }
+input[type="checkbox"][data-admin-switch]:focus-visible { outline: 3px solid #1568a9; outline-offset: 3px; }
 input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacity: .55; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -318,12 +321,6 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 
 #content [data-contact-table] .admin-row-actions__inner {
     flex-wrap: nowrap;
-}
-
-.dt-container table.dataTable.admin-datatable-tight-actions thead th.admin-datatable-actions,
-.dt-container table.dataTable.admin-datatable-tight-actions tbody td.admin-datatable-actions {
-    width: 6rem !important;
-    max-width: 6rem !important;
 }
 
 /* Keep wide data grids inside their panel; scroll the table, not the page. */
@@ -2112,6 +2109,8 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     min-width: 0;
     max-width: 100%;
 }
+
+.admin-stock-owner-filter { width: min(100%, 12rem); }
 
 .admin-product-filter-option { display: flex; align-items: center; gap: .5rem; }
 .admin-product-filter-option input { pointer-events: none; }
