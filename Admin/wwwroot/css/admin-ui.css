@@ -2130,6 +2130,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 .admin-stock-owner-filter { width: min(100%, 12rem); }
+.admin-mapping-warehouse-filter { width: min(100%, 22rem); }
 
 .admin-product-filter-option { display: flex; align-items: center; gap: .5rem; }
 .admin-product-filter-option input { pointer-events: none; }
