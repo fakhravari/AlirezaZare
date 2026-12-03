@@ -269,7 +269,6 @@
         }
         const table = page.querySelector("[data-admin-datatable]");
         if (page.dataset.definitionSection === "voucher-types") { table.dataset.adminGroupColumn = "1"; table.dataset.adminOrderColumn = "2"; }
-        if (page.dataset.definitionSection === "references") table.dataset.adminTableScrollX = "false";
         ui.refreshDataTable(table);
         setStatus(page, visibleRows.length ? "" : (referenceType ? "مرجعی با این نوع پیدا نشد." : (productFilter || statusFilter) ? "تنوعی با این فیلترها پیدا نشد." : "موردی ثبت نشده است."));
     }

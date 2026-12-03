@@ -923,7 +923,7 @@
                 }
             } : {}),
             autoWidth: false,
-            scrollX: !Number.isInteger(groupColumn) && table.dataset.adminTableScrollX !== "false",
+            scrollX: false,
             scrollY: "",
             deferRender: true,
             info: !externallyPaged,

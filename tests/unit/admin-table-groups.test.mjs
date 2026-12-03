@@ -38,7 +38,9 @@ test('table can keep a single aligned header without DataTables scrolling', {ski
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setContent('<div class="table-responsive"><table data-admin-datatable data-admin-table-scroll-x="false"><thead><tr><th>نام</th><th>نوع</th><th>عملیات</th></tr></thead><tbody><tr><td>مرجع</td><td>شخص</td><td>ویرایش</td></tr></tbody></table></div>');
+  await page.setViewportSize({width: 360, height: 800});
+  await page.setContent('<div id="content"><div class="admin-page"><table data-admin-datatable style="min-width: 700px"><thead><tr><th>نام</th><th>نوع</th><th>عملیات</th></tr></thead><tbody><tr><td>مرجع</td><td>شخص</td><td>ویرایش</td></tr></tbody></table></div></div>');
+  await page.addStyleTag({path: 'Admin/wwwroot/css/admin-ui.css'});
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/jquery/dist/jquery.min.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
@@ -46,4 +48,7 @@ test('table can keep a single aligned header without DataTables scrolling', {ski
   assert.equal(await page.locator('.dt-scroll-head').count(), 0);
   assert.equal(await page.locator('thead th').count(), 3);
   assert.equal(await page.locator('tbody tr:first-child td').count(), 3);
+  const measurements = await page.evaluate(() => { const container = document.querySelector('.dt-layout-table > .dt-layout-cell'), header = document.querySelector('thead th').getBoundingClientRect(), cell = document.querySelector('tbody td').getBoundingClientRect(); return {overflow: container.scrollWidth > container.clientWidth, aligned: Math.abs(header.left - cell.left) < 1 && Math.abs(header.width - cell.width) < 1}; });
+  assert.equal(measurements.overflow, true);
+  assert.equal(measurements.aligned, true);
 });

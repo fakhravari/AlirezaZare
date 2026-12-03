@@ -170,6 +170,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 
 .dt-container .dt-scroll { min-width: 0; max-width: 100%; }
 .dt-container .dt-scroll-body { overscroll-behavior-x: contain; }
+.dt-container .dt-layout-table > .dt-layout-cell:not(:has(.admin-catalog-products-table)) { min-width: 0; max-width: 100%; overflow-x: auto; }
 
 #content .admin-page table[data-admin-datatable] > thead { display: table-header-group; }
 #content .admin-page table[data-admin-datatable] > tbody { display: table-row-group; }
