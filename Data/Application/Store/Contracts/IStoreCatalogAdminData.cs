@@ -5,7 +5,9 @@ namespace Shop.Data.Application.Store.Contracts;
 
 public interface IStoreCatalogAdminData
 {
-    Task<AdminOperationResult> PurchaseLimits(string? q, int page, int pageSize, CancellationToken cancellationToken);
+    Task<AdminOperationResult> SavePaymentInstitution(long? id, PaymentInstitutionInput input, CancellationToken cancellationToken);
+    Task<AdminOperationResult> PurchaseLimits(string? q, decimal[]? productIds, long? salesPlanId, int page, int pageSize, CancellationToken cancellationToken);
+    Task<AdminOperationResult> PurchaseLimitPlans(CancellationToken cancellationToken);
     Task<AdminOperationResult> UpdatePurchaseLimits(long id, ProductPurchaseLimitsInput input, CancellationToken cancellationToken);
     Task<AdminOperationResult> ProductAccessories(long id, CancellationToken cancellationToken);
     Task<AdminOperationResult> CreateProductAccessory(long id, ProductAccessoryInput input,
@@ -107,6 +109,8 @@ public sealed record BrandInput(
     string? NameEn,
     string? CountryCode,
     bool? ShowInStore);
+
+public sealed record PaymentInstitutionInput(string? Code, string? NameFa, bool IsActive);
 
 public sealed record CategoryInput(string? Key, string? NameFa, string? NameEn, long? ParentId);
 

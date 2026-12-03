@@ -11,8 +11,12 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) : AdminOperationController
 {
     [HttpGet("purchase-limits")]
-    public async Task<IActionResult> PurchaseLimits([FromQuery] string? q, [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize, CancellationToken cancellationToken = default)
-        => Respond(await data.PurchaseLimits(q, page, pageSize, cancellationToken));
+    public async Task<IActionResult> PurchaseLimits([FromQuery] string? q, [FromQuery] decimal[]? productId, [FromQuery] long? salesPlanId, [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize, CancellationToken cancellationToken = default)
+        => Respond(await data.PurchaseLimits(q, productId, salesPlanId, page, pageSize, cancellationToken));
+
+    [HttpGet("purchase-limits/plans")]
+    public async Task<IActionResult> PurchaseLimitPlans(CancellationToken cancellationToken)
+        => Respond(await data.PurchaseLimitPlans(cancellationToken));
 
     [HttpPut("purchase-limits/{id:long}")]
     [ValidateAntiForgeryToken]

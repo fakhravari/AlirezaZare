@@ -164,7 +164,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     max-width: 100%;
 }
 
-.dt-container .dt-layout-start:has(> .dt-buttons) {
+.dt-container :is(.dt-layout-start, .dt-layout-full):has(> .dt-buttons) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -173,8 +173,9 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     margin-inline-start: auto;
 }
 
-.dt-container .dt-layout-start:has(> .dt-buttons) > *:not(:last-child) { margin-right: 0; }
-.dt-container .dt-layout-start > .dt-buttons { order: 2; }
+.dt-container :is(.dt-layout-start, .dt-layout-full):has(> .dt-buttons) > *:not(:last-child) { margin-right: 0; }
+.dt-container :is(.dt-layout-start, .dt-layout-full) > .dt-buttons { order: 2; }
+.dt-container .dt-layout-full > .dt-buttons:only-child { margin-left: 0; margin-right: 0; }
 .admin-export-toolbar { text-align: left; margin-bottom: .75rem; }
 
 .dt-container table.dataTable {
@@ -191,7 +192,8 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 #content .admin-page table[data-admin-datatable] > tbody > tr[hidden] { display: none; }
 #content .admin-page table[data-admin-datatable] > :is(thead, tbody) > tr > :is(th, td) { display: table-cell; }
 
-#content :is(#published-products-section, #product-drafts-section) .table-responsive:has(.admin-catalog-products-table) {
+#content :is(#published-products-section, #product-drafts-section) .table-responsive:has(.admin-catalog-products-table),
+#content .admin-page[data-admin-section="payment-institutions"] .table-responsive {
     max-height: 550px;
     overflow: auto;
 }
@@ -459,7 +461,13 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     background-color: #f4f9fb;
 }
 
-.dt-container table.dataTable tbody tr.admin-datatable-group > th { padding: 0; border-block-end: 1px solid #b6cfdf; background: #c4dceb; box-shadow: inset 0 0 0 9999px #c4dceb; }
+.dt-container table.dataTable tbody tr.admin-datatable-group > th,
+[data-purchase-limits-rows] tr.admin-datatable-group > th { padding: 0; border-block-end: 1px solid #b6cfdf; background: #c4dceb; box-shadow: inset 0 0 0 9999px #c4dceb; }
+#content .admin-page[data-definition-section="voucher-types"] table[data-admin-datatable] > tbody > tr.admin-datatable-group > th {
+    --bs-table-accent-bg: #c4dceb;
+    background-color: #c4dceb;
+    box-shadow: inset 0 0 0 9999px #c4dceb;
+}
 .admin-datatable-group-toggle { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 2.5rem; padding: .5rem .75rem; border: 0; background: transparent; color: #253746; text-align: right; font-size: 1rem; font-weight: 700; cursor: pointer; }
 .admin-datatable-group-toggle::before { content: "▸"; display: inline-block; font-size: 1.25rem; line-height: 1; transform: rotate(180deg); }
 .admin-datatable-group-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
@@ -549,6 +557,15 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     margin-left: .75rem;
 }
 
+#content.app-content {
+    padding: 0;
+}
+
+.pace .pace-activity {
+    top: auto;
+    bottom: 12px;
+}
+
 .admin-page-widget > .panel-heading {
     gap: 1rem;
 }
@@ -612,10 +629,6 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     html,
     body {
         overflow-x: clip;
-    }
-
-    #content:has(.admin-page[data-admin-page="customers"]) {
-        padding-inline: 0;
     }
 
     #content #admin-page-widget-body:has(> .admin-page[data-admin-page="customers"]) {
@@ -753,6 +766,43 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 .modal-body {
     padding: 1.4rem;
 }
+
+.modal-body.admin-product-edit-body {
+    display: grid;
+    gap: 1rem;
+    background: #f4f7fa;
+}
+
+.admin-product-edit-section {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid #dce5ed;
+    border-radius: .75rem;
+    background: #fff;
+}
+
+.modal-body :is(h3, h4, h5, h6, legend, .admin-record-section-title):not(.accordion-header) {
+    margin: 0 0 1rem;
+    padding-bottom: .65rem;
+    border-bottom: 1px solid #e5ebf0;
+    color: #253c50;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.modal-body legend {
+    float: none;
+    width: 100%;
+}
+
+.admin-product-edit-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .9rem 1rem;
+}
+
+#product-edit-final-price { background: #f2f6fa; }
 
 .modal-body.admin-modal-grid-two,
 .modal-body.admin-modal-grid-three {
@@ -1011,6 +1061,8 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
         grid-template-columns: repeat(12, minmax(0, 1fr));
     }
 
+    .admin-product-edit-fields { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+
     .admin-product-name,
     .admin-product-english { grid-column: span 5; }
     .admin-product-unit { grid-column: span 2; }
@@ -1018,6 +1070,9 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     .admin-product-brand { grid-column: span 4; }
     .admin-product-price,
     .admin-product-discount { grid-column: span 6; }
+    #product-editor-modal .admin-product-price,
+    #product-editor-modal .admin-product-discount,
+    #product-editor-modal .admin-product-final-price { grid-column: span 4; }
 }
 
 @media (min-width: 1200px) {
@@ -2121,8 +2176,8 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     text-align: center;
 }
 
-.admin-voucher-type-filters { display: flex; flex-wrap: wrap; gap: .75rem; }
-.admin-voucher-type-filters fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; margin: 0; padding: .65rem .8rem .8rem; border: 1px solid #cbdbe7; border-radius: .65rem; background: #f6fafc; }
+.admin-voucher-type-filters { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
+.admin-voucher-type-filters fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-width: 0; margin: 0; padding: .75rem 1rem 1rem; border: 1px solid #cbdbe7; border-radius: .65rem; background: #f6fafc; }
 .admin-voucher-type-filters legend { float: none; width: auto; margin: 0; padding: 0 .3rem; color: #34566d; font-size: .8rem; font-weight: 700; }
 .admin-voucher-type-filters label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.25rem; margin: 0; padding: .35rem .7rem; border: 1px solid #d4e2eb; border-radius: .45rem; background: #fff; color: #263e50; cursor: pointer; }
 .admin-voucher-type-filters label:has(input:checked) { border-color: #8bbce0; background: #eaf5fd; }

@@ -7,7 +7,8 @@ test('group buttons preserve collapsed rows across searches and table rebuilds',
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setContent('<div id="content"><div class="admin-page"><div class="table-responsive"><table class="table" data-admin-datatable data-admin-group-column="1" data-admin-order-column="2"><thead><tr><th>نام</th><th>جهت</th><th>اثر موجودی</th></tr></thead><tbody><tr><td>الف</td><td>رسید</td><td data-order="1">ندارد</td></tr><tr><td>ب</td><td>حواله</td><td data-order="1">ندارد</td></tr><tr><td>پ</td><td>رسید</td><td data-order="0">دارد</td></tr><tr><td>ت</td><td>حواله</td><td data-order="0">دارد</td></tr></tbody></table></div></div></div>');
+  await page.setContent('<div id="content"><div class="admin-page" data-definition-section="voucher-types"><div class="table-responsive"><table class="table table-striped table-hover" data-admin-datatable data-admin-group-column="1" data-admin-order-column="2"><thead><tr><th>نام</th><th>جهت</th><th>اثر موجودی</th></tr></thead><tbody><tr><td>الف</td><td>رسید</td><td data-order="1">ندارد</td></tr><tr><td>ب</td><td>حواله</td><td data-order="1">ندارد</td></tr><tr><td>پ</td><td>رسید</td><td data-order="0">دارد</td></tr><tr><td>ت</td><td>حواله</td><td data-order="0">دارد</td></tr></tbody></table></div></div></div>');
+  for (const file of ['Admin/wwwroot/color_admin/assets/css/vendor.min.css', 'Admin/wwwroot/color_admin/assets/css/default/app-rtl.min.css', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/css/dataTables.bootstrap5.min.css']) await page.addStyleTag({path: file});
   await page.addStyleTag({path: 'Admin/wwwroot/css/admin-ui.css'});
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/jquery/dist/jquery.min.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js'});
@@ -19,6 +20,7 @@ test('group buttons preserve collapsed rows across searches and table rebuilds',
   const receipt = page.getByRole('button', {name: /رسید/});
   assert.equal(await receipt.textContent(), 'جهت: رسید');
   assert.equal(await receipt.evaluate(button => getComputedStyle(button.closest('th')).backgroundColor), 'rgb(196, 220, 235)');
+  assert.match(await receipt.evaluate(button => getComputedStyle(button.closest('th')).boxShadow), /rgb\(196, 220, 235\)/);
   await receipt.click();
   assert.equal(await receipt.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('tbody tr').filter({hasText: 'الف'}).getAttribute('hidden'), '');
@@ -63,6 +65,20 @@ test('Excel button sits at the left edge with space from page length', {skip: !e
   const positions = await page.evaluate(() => { const table = document.querySelector('table').getBoundingClientRect(), button = document.querySelector('.dt-buttons').getBoundingClientRect(), length = document.querySelector('.dt-length').getBoundingClientRect(); return {edge: Math.abs(button.left - table.left), gap: length.left - button.right}; });
   assert.ok(positions.edge < 20, `button is ${positions.edge}px from the left edge`);
   assert.ok(positions.gap >= 10, `controls are ${positions.gap}px apart`);
+});
+
+test('Excel stays left without internal search or page length', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true}); t.after(() => browser.close());
+  for (const width of [1200, 390]) {
+    const page = await browser.newPage({viewport: {width, height: 800}});
+    await page.setContent('<html dir="rtl"><body><div id="content"><div class="admin-page"><table data-admin-datatable data-admin-table-mode="server"><thead><tr><th>نام</th></tr></thead><tbody><tr><td>بانک</td></tr></tbody></table></div></div></body></html>');
+    for (const file of ['Admin/wwwroot/color_admin/assets/css/vendor.min.css', 'Admin/wwwroot/color_admin/assets/css/default/app-rtl.min.css', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/css/dataTables.bootstrap5.min.css', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons-bs5/css/buttons.bootstrap5.min.css', 'Admin/wwwroot/css/admin-ui.css']) await page.addStyleTag({path: file});
+    for (const file of ['Admin/wwwroot/color_admin/assets/plugins/jquery/dist/jquery.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-bs5/js/dataTables.bootstrap5.min.js', 'Admin/wwwroot/color_admin/assets/plugins/jszip/dist/jszip.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/dataTables.buttons.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons-bs5/js/buttons.bootstrap5.min.js', 'Admin/wwwroot/color_admin/assets/plugins/datatables.net-buttons/js/buttons.html5.min.js', 'Admin/wwwroot/js/admin-ui.js']) await page.addScriptTag({path: file});
+    await page.evaluate(() => window.AdminUI.refreshDataTable(document.querySelector('table')));
+    const edge = await page.evaluate(() => Math.abs(document.querySelector('.dt-buttons').getBoundingClientRect().left - document.querySelector('table').getBoundingClientRect().left));
+    assert.ok(edge < 20, `at ${width}px button is ${edge}px from the left edge`);
+    await page.close();
+  }
 });
 
 test('geography keeps page length and Excel aligned when the table is rebuilt', {skip: !existsSync(chromium.executablePath())}, async t => {

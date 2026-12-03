@@ -4,10 +4,13 @@
         <div class="panel-heading"><h2 class="panel-title">محدودیت تعداد خرید</h2></div>
         <div class="panel-body">
             @Html.AntiForgeryToken()
-            <form class="admin-filter-bar d-flex gap-2 mb-3" data-admin-filter><label class="visually-hidden" for="purchase-limits-search">جست‌وجوی کالا</label><input id="purchase-limits-search" name="q" class="form-control" type="search" placeholder="نام یا کد کالا"/><button class="btn btn-primary" type="submit">جست‌وجو</button></form>
-            <p class="text-muted small">کف موجودی پس از فروش باقی می‌ماند؛ حداکثر صفر یعنی بدون محدودیت تعداد در سبد.</p>
+            <form class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-admin-filter>
+                <label class="visually-hidden" for="purchase-limits-products">انتخاب کالا</label><select id="purchase-limits-products" name="productId" class="form-select" multiple data-checkbox-filter data-remote-product-url="/api/admin/warehouse/movements/products" aria-label="انتخاب کالا با نام یا کد"></select>
+                <label class="visually-hidden" for="purchase-limits-plan">طرح فروش</label><select id="purchase-limits-plan" name="salesPlanId" class="form-select" data-purchase-limits-plans><option value="">همهٔ طرح‌ها</option></select>
+                <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+            </form>
             <div data-admin-status role="status" aria-live="polite" class="small text-muted"></div>
-            <div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>کد کالا</th><th>نام کالا</th><th>تنوع</th><th>کف موجودی فروش</th><th>حداکثر در سبد</th><th>عملیات</th></tr></thead><tbody data-purchase-limits-rows></tbody></table></div>
+            <div class="table-responsive admin-table-wrap"><table class="table table-striped table-hover align-middle mb-0 admin-styled-table"><thead><tr><th>تنوع</th><th>طرح‌های فروش</th><th>کف موجودی فروش</th><th>حداکثر در سبد</th><th>عملیات</th></tr></thead><tbody data-purchase-limits-rows></tbody></table></div>
             <div class="admin-pagination d-flex justify-content-center mt-3" data-admin-pagination hidden></div>
         </div>
     </section>

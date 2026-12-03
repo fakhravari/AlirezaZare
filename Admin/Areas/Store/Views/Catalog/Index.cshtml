@@ -74,6 +74,10 @@
                 {
                     <button class="btn btn-xs btn-primary" type="button" data-brand-create><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن برند</button>
                 }
+                @if (catalogSection == "payment-institutions" && User.IsInRole("system.full-access"))
+                {
+                    <button class="btn btn-xs btn-primary" type="button" data-payment-institution-create><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن مؤسسه</button>
+                }
                 @if (catalogSection == "attributes" && User.IsInRole("system.full-access"))
                 {
                     <button class="btn btn-xs btn-primary" type="button" data-attribute-create><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن ویژگی</button>
@@ -125,11 +129,11 @@
                             @if (catalogSection == "products")
                             {
                                 <th scope="col">ردیف</th>
+                                <th scope="col">عملیات</th>
                                 <th scope="col">کد</th>
                                 <th scope="col">نام کالا</th>
                                 <th scope="col">برند</th>
                                 <th scope="col">دسته‌بندی</th>
-                                <th scope="col">عملیات</th>
                             }
                             else if (catalogSection == "categories")
                             {
@@ -157,6 +161,7 @@
                                 <th scope="col">شناسه</th>
                                 <th scope="col">لوگو</th>
                                 <th scope="col">مسیر فایل</th>
+                                <th scope="col">وضعیت</th>
                                 <th scope="col">عملیات</th>
                             }
                             else
@@ -266,7 +271,7 @@
                         <label class="form-label" for="new-product-unit">واحد پایه</label><select class="form-select" id="new-product-unit" name="unitId" required></select>
                     </div>
                     <fieldset class="admin-modal-field-wide border rounded p-3">
-                        <legend class="float-none w-auto px-1 fs-6 fw-semibold">واحدهای تبدیل کالا</legend>
+                        <legend>واحدهای تبدیل کالا</legend>
                         <p class="small text-muted">واحدهای تعریف‌شده را اضافه کنید و ضریب هرکدام را نسبت به واحد پایه وارد کنید.</p>
                         <div class="d-grid gap-2" data-product-create-unit-conversions></div>
                         <button class="btn btn-default btn-sm mt-2" type="button" data-add-unit-conversion="create"><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن واحد تبدیل</button>
@@ -376,7 +381,10 @@
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="product-editor-title">ویرایش اطلاعات کالا</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
                 </div>
-                <div class="modal-body admin-modal-grid-two admin-product-editor-grid">
+                <div class="modal-body admin-product-edit-body">
+                    <section class="admin-product-edit-section" aria-labelledby="product-edit-details-title">
+                        <h3 id="product-edit-details-title" class="admin-product-edit-section-title">مشخصات کالا</h3>
+                        <div class="admin-product-edit-fields">
                     <div class="admin-modal-field admin-modal-field-wide">
                         <label for="product-edit-key" class="form-label">کد کالا</label><input id="product-edit-key" name="key" class="form-control" maxlength="100" dir="ltr" required/>
                     </div>
@@ -389,29 +397,42 @@
                     <div class="admin-modal-field admin-product-unit">
                         <label for="product-edit-unit" class="form-label">واحد پایه</label><select id="product-edit-unit" name="unitId" class="form-select" aria-describedby="product-edit-unit-help" required></select><small id="product-edit-unit-help" class="text-muted" data-product-unit-help></small>
                     </div>
-                    <fieldset class="admin-modal-field-wide border rounded p-3">
-                        <legend class="float-none w-auto px-1 fs-6 fw-semibold">واحدهای تبدیل کالا</legend>
-                        <p class="small text-muted">واحدهای فعال کالا را ویرایش کنید یا واحد تبدیل دیگری اضافه کنید. حذف ردیف، اتصال را غیرفعال می‌کند و فقط در تاریخچه دیده می‌شود.</p>
-                        <div class="small text-warning-emphasis mb-2" data-product-unit-reset-warning hidden>با تغییر واحد پایه، ضرایب قبلی باید دوباره تعریف شوند.</div>
-                        <div class="d-grid gap-2" data-product-edit-unit-conversions></div>
-                        <button class="btn btn-default btn-sm mt-2" type="button" data-add-unit-conversion="edit"><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن واحد تبدیل</button>
-                    </fieldset>
+                        </div>
+                    </section>
+                    <section class="admin-product-edit-section" aria-labelledby="product-edit-classification-title">
+                        <h3 id="product-edit-classification-title" class="admin-product-edit-section-title">دسته‌بندی و برند</h3>
+                        <div class="admin-product-edit-fields">
                     <div class="admin-modal-field admin-product-category">
                         <label for="product-edit-category" class="form-label">دستهٔ برگ</label><select id="product-edit-category" name="categoryId" class="form-select" required></select>
                     </div>
                     <div class="admin-modal-field admin-product-brand">
                         <label for="product-edit-brand" class="form-label">برند</label><select id="product-edit-brand" name="brandId" class="form-select" required></select>
                     </div>
+                        </div>
+                    </section>
+                    <section class="admin-product-edit-section" aria-labelledby="product-edit-pricing-title">
+                        <h3 id="product-edit-pricing-title" class="admin-product-edit-section-title">قیمت‌گذاری</h3>
+                        <div class="admin-product-edit-fields">
                     <div class="admin-modal-field admin-product-price">
                         <label for="product-edit-price" class="form-label">مبلغ پیش از تخفیف (تومان)</label><input id="product-edit-price" name="priceAmount" type="text" inputmode="numeric" dir="ltr" data-admin-price max="9007199254740991" class="form-control" required/>
                     </div>
                     <div class="admin-modal-field admin-product-discount">
                         <label for="product-edit-discount" class="form-label">درصد تخفیف واقعی</label><input id="product-edit-discount" name="discountPercent" type="number" min="0" max="99.99" step="0.01" class="form-control" required/>
                     </div>
-                    <div class="admin-modal-field admin-modal-field-wide">
-                        <label for="product-edit-final-price" class="form-label">آخرین مبلغ نهایی ثبت‌شده (تومان)</label><input id="product-edit-final-price" name="finalPricePreview" type="text" class="form-control" readonly/>
+                    <div class="admin-modal-field admin-product-final-price">
+                        <label for="product-edit-final-price" class="form-label" data-product-final-price-label>آخرین مبلغ نهایی ثبت‌شده (تومان)</label><input id="product-edit-final-price" name="finalPricePreview" type="text" class="form-control" aria-describedby="product-edit-price-check" readonly/>
                     </div>
+                    <p id="product-edit-price-check" class="admin-modal-field-wide mb-0" role="status" aria-live="polite" hidden></p>
                     <p class="admin-modal-field-wide text-muted mb-0">مبلغ نهایی جدید پس از ذخیره ثبت می‌شود؛ قیمت اختصاصی تنوع یا طرح جداگانه تنظیم می‌شود.</p>
+                        </div>
+                    </section>
+                    <section class="admin-product-edit-section" aria-labelledby="product-edit-conversions-title">
+                        <h3 id="product-edit-conversions-title" class="admin-product-edit-section-title">واحدهای تبدیل کالا</h3>
+                        <p class="small text-muted">واحدهای فعال کالا را ویرایش کنید یا واحد تبدیل دیگری اضافه کنید. حذف ردیف، اتصال را غیرفعال می‌کند و فقط در تاریخچه دیده می‌شود.</p>
+                        <div class="small text-warning-emphasis mb-2" data-product-unit-reset-warning hidden>با تغییر واحد پایه، ضرایب قبلی باید دوباره تعریف شوند.</div>
+                        <div class="d-grid gap-2" data-product-edit-unit-conversions></div>
+                        <button class="btn btn-default btn-sm mt-2" type="button" data-add-unit-conversion="edit"><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن واحد تبدیل</button>
+                    </section>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk me-1" aria-hidden="true"></i>ذخیره</button>
@@ -525,6 +546,24 @@
 }
 @if (catalogSection == "payment-institutions" && User.IsInRole("system.full-access"))
 {
+    <div class="modal fade" id="payment-institution-editor-modal" tabindex="-1" aria-labelledby="payment-institution-editor-title" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" data-payment-institution-editor data-admin-confirm="اطلاعات مؤسسه پرداخت ذخیره شود؟">
+                @Html.AntiForgeryToken()<input type="hidden" name="id"/>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="payment-institution-editor-title">افزودن مؤسسه پرداخت</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
+                </div>
+                <div class="modal-body admin-modal-grid-two">
+                    <div class="admin-modal-field"><label for="payment-institution-code" class="form-label">شناسه لاتین</label><input id="payment-institution-code" name="code" class="form-control" dir="ltr" maxlength="40" required/><small class="text-muted">حروف کوچک انگلیسی، عدد و خط تیره؛ شناسه پس از ثبت ثابت است.</small></div>
+                    <div class="admin-modal-field"><label for="payment-institution-name" class="form-label">نام مؤسسه</label><input id="payment-institution-name" name="nameFa" class="form-control" maxlength="150" required/></div>
+                    <div class="form-check"><input id="payment-institution-active" name="isActive" class="form-check-input" type="checkbox" checked/><label for="payment-institution-active" class="form-check-label">نمایش در فروشگاه</label></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary">ذخیره</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <div class="modal fade" id="payment-institution-image-modal" tabindex="-1" aria-labelledby="payment-institution-image-title" aria-hidden="true">
         <div class="modal-dialog">
             <form class="modal-content" data-payment-institution-image-form data-admin-confirm="نشان درگاه بارگذاری شود؟" enctype="multipart/form-data">

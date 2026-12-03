@@ -471,11 +471,15 @@
         }));
     }
 
-    function updateProductFinalPricePreview(form) {
+    function updateProductFinalPricePreview(form, savedFinalPrice) {
         const amountInput = form.elements.priceAmount;
         const discountInput = form.elements.discountPercent;
         const preview = form.elements.finalPricePreview;
         if (!amountInput || !discountInput || !preview) return;
+        const label = form.querySelector("[data-product-final-price-label]");
+        const check = form.querySelector("#product-edit-price-check");
+        if (label) label.textContent = savedFinalPrice === undefined ? "مبلغ نهایی محاسبه‌شده (تومان)" : "آخرین مبلغ نهایی ثبت‌شده (تومان)";
+        if (savedFinalPrice !== undefined && check) check.hidden = true;
         const amount = ui.priceValue(amountInput);
         const discountPercent = Number(discountInput.value);
         if (!Number.isSafeInteger(amount) || amount < 0 || !discountInput.value.trim() || !Number.isFinite(discountPercent)
@@ -487,6 +491,16 @@
         const discountedAmount = BigInt(amount) * BigInt(10000 - discountBasisPoints);
         let finalAmount = discountedAmount / 10000n;
         if ((discountedAmount % 10000n) * 2n >= 10000n) finalAmount++;
+        if (savedFinalPrice !== undefined && check) {
+            const saved = Number(savedFinalPrice);
+            const validSaved = savedFinalPrice !== null && savedFinalPrice !== "" && Number.isSafeInteger(saved) && saved >= 0;
+            const matches = validSaved && BigInt(saved) === finalAmount;
+            check.hidden = false;
+            check.className = `admin-modal-field-wide mb-0 ${matches ? "text-success" : "text-danger"}`;
+            check.textContent = matches ? "مبلغ ثبت‌شده با قیمت و تخفیف مطابقت دارد." : `مبلغ ثبت‌شده با محاسبه مطابقت ندارد؛ مبلغ محاسبه‌شده ${ui.formatNumber(finalAmount)} تومان است.`;
+            preview.value = validSaved ? ui.formatNumber(saved) : "";
+            return;
+        }
         preview.value = ui.formatNumber(finalAmount);
     }
 
@@ -1022,6 +1036,7 @@
                 actions.append(edit);
             }
             if (page.dataset.adminSection === "payment-institutions" && page.dataset.canUploadImage === "true") {
+                const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn btn-xs btn-default ms-1"; edit.dataset.paymentInstitutionEdit = String(index); edit.textContent = "ویرایش"; actions.append(edit);
                 const upload = document.createElement("button"); upload.type = "button"; upload.className = "btn btn-xs btn-default ms-1"; upload.dataset.paymentInstitutionImage = String(index); upload.textContent = item.logoPath ? "تغییر لوگو" : "بارگذاری لوگو"; actions.append(upload);
             }
             if (page.dataset.adminSection === "attributes" && page.dataset.canUploadImage === "true") {
@@ -1043,7 +1058,7 @@
                 minimum.dataset.adminMinimum = String(index); minimum.textContent = "تنظیم حداقل";
                 actions.append(minimum);
             }
-            row.append(actions);
+            if (productDetails) row.insertBefore(actions, row.children[1]); else row.append(actions);
             body.append(row);
         });
         empty?.classList.toggle("d-none", rows.length > 0);
@@ -1555,7 +1570,7 @@
                     : section === "brands"
                         ? [item.id, item.name, item.englishName, item.countryCode, item.isActive ? "منتشر" : "پیش‌نویس", item.showInStore ? "نمایش داده شود" : "مخفی"]
                         : section === "payment-institutions"
-                            ? [item.nameFa, item.code, item.logoUrl ? "ثبت شده" : "—", item.logoPath]
+                            ? [item.nameFa, item.code, item.logoUrl ? "ثبت شده" : "—", item.logoPath, item.isActive ? "فعال" : "غیرفعال"]
                         : [item.key, item.label || item.name, item.sourceKey || item.source, item.filterKey, item.isFilterable ? "بله" : "خیر", item.isHighlight ? "بله" : "خیر", item.isActive ? "منتشر" : "پیش‌نویس"];
             if (section === "attributes") renderAttributeTree(page, rows);
             else renderRows(page, rows, columns);
@@ -2258,15 +2273,41 @@
 
     async function loadPurchaseLimits(page, pageNumber = 1) {
         page.dataset.adminPageNumber = String(pageNumber);
-        const query = new URLSearchParams({ q: queryValue(page.querySelector("[data-admin-filter]"), "q") || "", page: String(pageNumber), pageSize: String(pageSize) });
+        const form = page.querySelector("[data-admin-filter]");
+        const query = new URLSearchParams({ page: String(pageNumber), pageSize: String(pageSize) });
+        const search = queryValue(form, "q"), plan = queryValue(form, "salesPlanId");
+        if (search) query.set("q", search);
+        if (plan) query.set("salesPlanId", plan);
+        for (const productId of new FormData(form).getAll("productId")) if (productId) query.append("productId", String(productId));
+        const controller = beginRequest(page);
         status(page, "در حال دریافت کالاها…");
         try {
-            const result = await ui.getJson(`/api/admin/store/catalog/purchase-limits?${query}`);
-            if (!page.isConnected) return;
+            const result = await ui.getJson(`/api/admin/store/catalog/purchase-limits?${query}`, { signal: controller.signal });
+            if (!page.isConnected || requests.get(page) !== controller) return;
             const body = page.querySelector("[data-purchase-limits-rows]"); body.replaceChildren();
+            const collapsed = page.__purchaseLimitCollapsed ||= new Set();
+            let productId = null, groupRows = [];
             for (const item of result.items || []) {
+                const key = String(item.productId);
+                if (key !== productId) {
+                    productId = key; groupRows = [];
+                    const heading = document.createElement("tr"), cell = document.createElement("th");
+                    heading.className = "admin-datatable-group"; cell.colSpan = 5; cell.scope = "rowgroup";
+                    const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "admin-datatable-group-toggle";
+                    toggle.textContent = `کالا: ${item.nameFa} (کد: ${item.productKey})`; toggle.setAttribute("aria-expanded", String(!collapsed.has(key)));
+                    const rows = groupRows;
+                    toggle.addEventListener("click", () => {
+                        const expanded = toggle.getAttribute("aria-expanded") !== "true";
+                        toggle.setAttribute("aria-expanded", String(expanded));
+                        if (expanded) collapsed.delete(key); else collapsed.add(key);
+                        rows.forEach(row => { row.hidden = !expanded; });
+                    });
+                    cell.append(toggle); heading.append(cell); body.append(heading);
+                }
                 const row = document.createElement("tr");
-                for (const value of [item.productKey, item.nameFa, item.variantName || "بدون تنوع"]) { const cell = document.createElement("td"); cell.textContent = value; row.append(cell); }
+                row.hidden = collapsed.has(key); groupRows.push(row);
+                const variant = document.createElement("td"); variant.textContent = item.variantName || "بدون تنوع"; row.append(variant);
+                const plans = document.createElement("td"); plans.textContent = item.plans?.length ? item.plans.join("، ") : "—"; row.append(plans);
                 for (const [name, value] of [["minimumRemainingQuantity", item.minimumRemainingQuantity], ["maxPurchaseQuantity", item.maxPurchaseQuantity]]) {
                     const cell = document.createElement("td"), input = document.createElement("input"); input.type = "number"; input.min = "0"; input.max = "2147483647"; input.step = "1"; input.required = true; input.className = "form-control"; input.name = name; input.value = String(value); input.setAttribute("aria-label", `${name === "minimumRemainingQuantity" ? "کف موجودی فروش" : "حداکثر در سبد"} ${item.nameFa}`); cell.append(input); row.append(cell);
                 }
@@ -2274,7 +2315,18 @@
             }
             updatePagination(page, pageNumber, pageNumber * pageSize < result.total, Math.ceil(result.total / pageSize), target => loadPurchaseLimits(page, target));
             status(page, result.items?.length ? "" : "کالایی پیدا نشد.");
-        } catch (error) { status(page, error.message || "دریافت کالاها ناموفق بود.", true); }
+        } catch (error) { if (error.name !== "AbortError" && requests.get(page) === controller) status(page, error.message || "دریافت کالاها ناموفق بود.", true); }
+        finally { finishRequest(page, controller); }
+    }
+
+    async function loadPurchaseLimitPlans(page) {
+        const select = page.querySelector("[data-purchase-limits-plans]");
+        if (!select) return;
+        try {
+            const plans = await ui.getJson("/api/admin/store/catalog/purchase-limits/plans");
+            if (!page.isConnected) return;
+            for (const plan of plans) select.add(new Option(plan.name, String(plan.id)));
+        } catch (error) { if (page.isConnected) ui.notify(error.message || "دریافت طرح‌های فروش ناموفق بود.", "danger"); }
     }
 
     function initialize(root = document) {
@@ -2298,7 +2350,7 @@
             else if (page.dataset.adminPage === "product-details") void loadProductDetails(page);
             else if (page.dataset.adminPage === "warehouses") void loadWarehouses(page, false);
             else if (page.dataset.adminPage === "stock") void loadStock(page, 1, false);
-            else if (page.dataset.adminPage === "purchase-limits") void loadPurchaseLimits(page);
+            else if (page.dataset.adminPage === "purchase-limits") { void loadPurchaseLimits(page); void loadPurchaseLimitPlans(page); }
             else if (page.dataset.adminPage === "orders") void loadOrders(page, 1, false);
             else if (page.dataset.adminPage === "customers") void loadCustomers(page, 1, false);
             else if (page.dataset.adminPage === "faq") void loadFaq(page);
@@ -2432,7 +2484,7 @@
                 for (const [field, items] of [["brandId", data.brands], ["categoryId", data.categories], ["unitId", data.units]])
                     form.elements[field].replaceChildren(new Option("انتخاب کنید", ""), ...items.map(item => new Option(item.name, String(item.id))));
                 setProductUnitConversions(form, "create", data.units);
-                updateProductFinalPricePreview(form);
+                updateProductFinalPricePreview(form, product.finalPriceAmount);
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("product-create-modal")).show();
             }).catch(error => ui.notify(error.message || "دریافت اطلاعات ناموفق بود.", "danger"))
                 .finally(() => { productCreate.disabled = false; });
@@ -2560,6 +2612,18 @@
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("product-editor-modal")).show();
             }).catch(error => ui.notify(error.message || "دریافت اطلاعات کالا ناموفق بود.", "danger"))
                 .finally(() => { productEdit.disabled = false; });
+            return;
+        }
+        const institutionEdit = event.target.closest("[data-payment-institution-edit], [data-payment-institution-create]");
+        if (institutionEdit) {
+            const page = institutionEdit.closest('[data-admin-section="payment-institutions"]'), form = document.querySelector("[data-payment-institution-editor]");
+            const item = institutionEdit.hasAttribute("data-payment-institution-edit") ? page?.__adminRows?.[Number(institutionEdit.dataset.paymentInstitutionEdit)] : null;
+            if (!page || !form || (institutionEdit.hasAttribute("data-payment-institution-edit") && !item)) return;
+            form.reset(); form.elements.id.value = item?.id || ""; form.elements.code.value = item?.code || ""; form.elements.code.readOnly = !!item;
+            if (item) form.elements.code.removeAttribute("pattern"); else form.elements.code.pattern = "[a-z0-9]+(?:-[a-z0-9]+)*";
+            form.elements.nameFa.value = item?.nameFa || ""; form.elements.isActive.checked = item ? !!item.isActive : true; form.elements.isActive.disabled = !item;
+            document.getElementById("payment-institution-editor-title").textContent = item ? "ویرایش مؤسسه پرداخت" : "افزودن مؤسسه پرداخت";
+            window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("payment-institution-editor-modal")).show();
             return;
         }
         const brandEdit = event.target.closest("[data-brand-edit], [data-brand-create]");
@@ -3020,6 +3084,20 @@
                     return loadProductBenefits();
                 })
                 .catch(error => ui.notify(error.message || "ذخیرهٔ مزیت کالا ناموفق بود.", "danger"))
+                .finally(() => { save.disabled = false; });
+            return;
+        }
+        const institutionEditor = event.target.closest("[data-payment-institution-editor]");
+        if (institutionEditor) {
+            event.preventDefault();
+            const save = institutionEditor.querySelector('[type="submit"]'), id = institutionEditor.elements.id.value;
+            if (save.disabled) return;
+            const token = institutionEditor.querySelector('[name="__RequestVerificationToken"]')?.value || "";
+            const body = { code: institutionEditor.elements.code.value, nameFa: institutionEditor.elements.nameFa.value, isActive: institutionEditor.elements.isActive.checked };
+            save.disabled = true;
+            void ui.getJson(`/api/admin/store/payment-institutions${id ? `/${encodeURIComponent(id)}` : ""}`, { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
+                .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("payment-institution-editor-modal"))?.hide(); const page = document.querySelector('[data-admin-section="payment-institutions"]'); if (page) return loadCatalog(page, 1); })
+                .catch(error => ui.notify(error.message || "ذخیرهٔ مؤسسه ناموفق بود.", "danger"))
                 .finally(() => { save.disabled = false; });
             return;
         }

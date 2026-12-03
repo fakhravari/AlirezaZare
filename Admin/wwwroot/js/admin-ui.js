@@ -829,13 +829,15 @@
         if (!table || !table.matches("[data-admin-datatable]")) return;
         decorateTableActions(table);
         const header = table.tHead?.rows[table.tHead.rows.length - 1];
-        const hasActions = [...(table.tHead?.rows[0]?.cells || [])].some(cell => /عملیات|اقدام/u.test(cell.textContent || "")) || [...(table.tBodies[0]?.rows || [])].some(row => row.lastElementChild?.classList.contains("admin-row-actions"));
-        if (hasActions) header?.cells[header.cells.length - 1]?.classList.add("admin-datatable-actions");
+        const actionHeaderIndex = [...(header?.cells || [])].findIndex(cell => /عملیات|اقدام/u.test(cell.textContent || ""));
+        const actionColumnIndex = actionHeaderIndex >= 0 ? actionHeaderIndex : [...(table.tBodies[0]?.rows[0]?.cells || [])].findIndex(cell => cell.classList.contains("admin-row-actions"));
+        const hasActions = actionColumnIndex >= 0;
+        if (hasActions) header?.cells[actionColumnIndex]?.classList.add("admin-datatable-actions");
         if (!window.DataTable) return;
         if (window.DataTable.isDataTable?.(table)) {
             const instance = dataTableInstances.get(table) || new window.DataTable(table, { retrieve: true });
             dataTableInstances.set(table, instance);
-            if (hasActions) instance.column(-1).header()?.classList.add("admin-datatable-actions");
+            if (hasActions) instance.column(actionColumnIndex).header()?.classList.add("admin-datatable-actions");
             if (table.dataset.adminTableMode !== "tree") {
                 instance.rows().invalidate("dom").draw(false);
                 instance.columns.adjust();
@@ -873,10 +875,10 @@
         if (!externallyPaged && rowCount > pageLength) topStart.push("pageLength");
         const columnDefs = [];
         if (catalogProductsGrid) {
-            const productColumnWidths = expectedColumns === 8 ? ["4rem", "7rem", "20rem", "12rem", "18rem", "10rem", "9rem", "6rem"] : ["4rem", "7rem", "18rem", "12rem", "20rem", "6rem"];
+            const productColumnWidths = expectedColumns === 8 ? ["4rem", "7rem", "20rem", "12rem", "18rem", "10rem", "9rem", "6rem"] : ["4rem", "6rem", "7rem", "18rem", "12rem", "20rem"];
             columnDefs.push(...productColumnWidths.map((width, target) => ({ targets: target, width })));
         }
-        if (hasActions) columnDefs.push({ targets: -1, orderable: false, searchable: false, className: "admin-datatable-actions" });
+        if (hasActions) columnDefs.push({ targets: actionColumnIndex, orderable: false, searchable: false, className: "admin-datatable-actions" });
         const localizePaging = () => {
             const controls = table.closest(".dt-container")?.querySelectorAll(".dt-paging-button .page-link:not(.first):not(.previous):not(.next):not(.last)") || [];
             controls.forEach(control => { control.textContent = control.textContent.replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]); });
@@ -936,6 +938,7 @@
         table.closest(".dt-container")?.querySelector(".dt-length select")?.setAttribute("data-native-select", "");
         instance.on("draw", localizePaging);
         dataTableInstances.set(table, instance);
+        table.closest(".dt-container")?.querySelector(".dt-buttons")?.closest(".dt-layout-start, .dt-layout-full")?.classList.remove("ms-auto", "me-auto");
         const controlRow = table.closest(".dt-container")?.querySelector(".dt-search")?.closest(".dt-layout-end")?.parentElement;
         const searchCell = controlRow?.querySelector(":scope > .dt-layout-end");
         if (searchCell) {

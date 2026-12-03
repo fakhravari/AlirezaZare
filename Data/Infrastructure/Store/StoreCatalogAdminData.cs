@@ -15,15 +15,50 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     IMediaCdnBaseUrlProvider mediaCdn,
     IStorePriceVersionService priceVersions, System.Security.Claims.ClaimsPrincipal User) : IStoreCatalogAdminData
 {
-    public async Task<AdminOperationResult> PurchaseLimits(string? q, int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<AdminOperationResult> SavePaymentInstitution(long? id, PaymentInstitutionInput input, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("system.full-access")) return Denied();
+        string code = input.Code?.Trim() ?? "", name = input.NameFa?.Trim() ?? "";
+        if (name.Length is < 1 or > 150 || (id is null && (code.Length is < 1 or > 40 || !System.Text.RegularExpressions.Regex.IsMatch(code, "^[a-z0-9]+(?:-[a-z0-9]+)*$")))) return Invalid(new { title = "شناسه یا نام مؤسسه معتبر نیست." });
+        var bank = id.HasValue ? await db.StoreBanks.SingleOrDefaultAsync(item => item.Id == id, cancellationToken) : null;
+        if (id.HasValue && bank is null) return Missing();
+        if (bank is not null && !string.Equals(bank.Code, code, StringComparison.Ordinal)) return Invalid(new { title = "شناسهٔ مؤسسه پس از ثبت قابل تغییر نیست." });
+        if (bank is null) { bank = new StoreBank { Code = code, IsActive = true }; db.StoreBanks.Add(bank); }
+        else bank.IsActive = input.IsActive;
+        bank.NameFa = name;
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 2601 or 2627 }) { return Conflict(new { title = "این شناسه یا نام مؤسسه قبلاً ثبت شده است." }); }
+        return Success(new { message = "اطلاعات مؤسسه ذخیره شد." });
+    }
+
+    private IQueryable<Shop.Data.Domain.Warehouse.Entities.SalesPlanReference> PurchaseLimitSalesPlans()
+        => db.SalesPlanReferences.AsNoTracking().Where(plan => plan.IsActive && plan.IdStockOwnerType == 1 && db.WarehouseStockOwners.Any(link => link.IdStockOwner == plan.Id && db.StoreSiteIdentities.Any(identity => identity.Id == 1 && identity.IdWarehouse == link.IdWarehouse) && db.Warehouses.Any(warehouse => warehouse.Id == link.IdWarehouse && warehouse.IsActive && warehouse.IsSalesWarehouse)));
+
+    public async Task<AdminOperationResult> PurchaseLimitPlans(CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("system.full-access")) return Denied();
+        var plans = await PurchaseLimitSalesPlans().OrderBy(plan => plan.DisplayName).Select(plan => new { plan.Id, Name = plan.DisplayName }).ToListAsync(cancellationToken);
+        return Success(plans);
+    }
+
+    public async Task<AdminOperationResult> PurchaseLimits(string? q, decimal[]? productIds, long? salesPlanId, int page, int pageSize, CancellationToken cancellationToken)
     {
         if (!User.IsInRole("system.full-access")) return Denied();
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)) return Validation("فیلتر صفحه معتبر نیست.");
         var query = db.InventoryItems.AsNoTracking().Where(item => item.IsActive && (item.IdVariant.HasValue ? item.ProductVariant!.IsActive : !db.ProductVariants.Any(variant => variant.IdProduct == item.IdProduct && variant.IsActive)));
         if (paging.Search.Length > 0) query = query.Where(item => item.Product.NameFa.Contains(paging.Search) || item.Product.ProductKey.Contains(paging.Search));
-        int total = await query.CountAsync(cancellationToken);
-        var items = await query.OrderBy(item => item.Product.NameFa).ThenBy(item => item.Id).Skip(paging.Offset).Take(paging.PageSize).Select(item => new { item.Id, item.Product.ProductKey, item.Product.NameFa, VariantName = item.ProductVariant == null ? null : item.ProductVariant.VariantName.Name, MinimumRemainingQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MinimumRemainingQuantity, MaxPurchaseQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity }).ToListAsync(cancellationToken);
-        return Success(AdminListQuery.CreateResult(items, total, paging));
+        if (productIds is { Length: > 0 }) query = query.Where(item => productIds.Contains(item.IdProduct));
+        var availablePlans = PurchaseLimitSalesPlans();
+        if (salesPlanId.HasValue) query = query.Where(item => availablePlans.Any(plan => plan.Id == salesPlanId && (plan.IsRegular || db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && offer.IsEnabled)) && !db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && !offer.IsEnabled)) && (!item.IdVariant.HasValue || db.StoreProductVariantSalesPlanOffers.Any(offer => offer.IdVariant == item.IdVariant && offer.IdSalesPlan == salesPlanId && offer.IsEnabled)));
+        var products = query.Select(item => new { item.IdProduct, item.Product.NameFa }).Distinct();
+        int total = await products.CountAsync(cancellationToken);
+        var productPage = await products.OrderBy(item => item.NameFa).ThenBy(item => item.IdProduct).Skip(paging.Offset).Take(paging.PageSize).Select(item => item.IdProduct).ToArrayAsync(cancellationToken);
+        var pageItems = query.Where(item => productPage.Contains(item.IdProduct));
+        var items = await pageItems.OrderBy(item => item.Product.NameFa).ThenBy(item => item.IdProduct).ThenBy(item => item.Id).Select(item => new { item.Id, ProductId = item.IdProduct, item.Product.ProductKey, item.Product.NameFa, VariantName = item.ProductVariant == null ? null : item.ProductVariant.VariantName.Name, MinimumRemainingQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MinimumRemainingQuantity, MaxPurchaseQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity }).ToListAsync(cancellationToken);
+        var itemPlans = await pageItems.SelectMany(item => availablePlans.Where(plan => (plan.IsRegular || db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && offer.IsEnabled)) && !db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && !offer.IsEnabled) && (!item.IdVariant.HasValue || db.StoreProductVariantSalesPlanOffers.Any(offer => offer.IdVariant == item.IdVariant && offer.IdSalesPlan == plan.Id && offer.IsEnabled))), (item, plan) => new { ItemId = item.Id, Name = plan.DisplayName }).OrderBy(plan => plan.Name).ToListAsync(cancellationToken);
+        var plansByItem = itemPlans.ToLookup(plan => plan.ItemId, plan => plan.Name);
+        var result = items.Select(item => new { item.Id, item.ProductId, item.ProductKey, item.NameFa, item.VariantName, item.MinimumRemainingQuantity, item.MaxPurchaseQuantity, Plans = plansByItem[item.Id].ToArray() }).ToArray();
+        return Success(AdminListQuery.CreateResult(result, total, paging));
     }
 
     public async Task<AdminOperationResult> UpdatePurchaseLimits(long id, ProductPurchaseLimitsInput input, CancellationToken cancellationToken)
