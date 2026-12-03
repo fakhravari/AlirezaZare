@@ -5,6 +5,15 @@ namespace Shop.Admin.Areas.Store.Controllers;
 [Area("Store")]
 public sealed class CatalogController : Controller
 {
+    public IActionResult PurchaseLimits()
+    {
+        if (!User.IsInRole("system.full-access")) return Forbid();
+        ViewData["Title"] = "محدودیت تعداد خرید";
+        ViewData["AreaTitle"] = "مدیریت فروشگاه";
+        ViewData["FeatureId"] = "purchase-limits";
+        return View();
+    }
+
     public IActionResult Products()
     {
         return CatalogPage("products", "کالاها و پیش‌نویس‌ها", "کالاهای منتشرشده و پیش‌نویس‌های کاتالوگ فروشگاه.");

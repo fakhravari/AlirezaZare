@@ -15,6 +15,30 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     IMediaCdnBaseUrlProvider mediaCdn,
     IStorePriceVersionService priceVersions, System.Security.Claims.ClaimsPrincipal User) : IStoreCatalogAdminData
 {
+    public async Task<AdminOperationResult> PurchaseLimits(string? q, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("system.full-access")) return Denied();
+        if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)) return Validation("فیلتر صفحه معتبر نیست.");
+        var query = db.InventoryItems.AsNoTracking().Where(item => item.IsActive && (item.IdVariant.HasValue ? item.ProductVariant!.IsActive : !db.ProductVariants.Any(variant => variant.IdProduct == item.IdProduct && variant.IsActive)));
+        if (paging.Search.Length > 0) query = query.Where(item => item.Product.NameFa.Contains(paging.Search) || item.Product.ProductKey.Contains(paging.Search));
+        int total = await query.CountAsync(cancellationToken);
+        var items = await query.OrderBy(item => item.Product.NameFa).ThenBy(item => item.Id).Skip(paging.Offset).Take(paging.PageSize).Select(item => new { item.Id, item.Product.ProductKey, item.Product.NameFa, VariantName = item.ProductVariant == null ? null : item.ProductVariant.VariantName.Name, MinimumRemainingQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MinimumRemainingQuantity, MaxPurchaseQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity }).ToListAsync(cancellationToken);
+        return Success(AdminListQuery.CreateResult(items, total, paging));
+    }
+
+    public async Task<AdminOperationResult> UpdatePurchaseLimits(long id, ProductPurchaseLimitsInput input, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("system.full-access")) return Denied();
+        if (input.MinimumRemainingQuantity < 0 || input.MaxPurchaseQuantity < 0) return Validation("مقادیر واردشده معتبر نیست.");
+        var item = await db.InventoryItems.Include(item => item.StorePurchaseLimit).SingleOrDefaultAsync(item => item.Id == id && item.IsActive, cancellationToken);
+        if (item is null) return Missing();
+        if (item.StorePurchaseLimit is null) { item.StorePurchaseLimit = new StoreInventoryPurchaseLimit { IdInventoryItem = item.Id }; db.Set<StoreInventoryPurchaseLimit>().Add(item.StorePurchaseLimit); }
+        item.StorePurchaseLimit.MinimumRemainingQuantity = input.MinimumRemainingQuantity;
+        item.StorePurchaseLimit.MaxCartQuantity = input.MaxPurchaseQuantity;
+        await db.SaveChangesAsync(cancellationToken);
+        return Success(new { message = "محدودیت خرید ذخیره شد." });
+    }
+
     private IQueryable<StorePriceVersion> RegularProductPrices()
     {
         return db.StorePriceVersions
@@ -207,7 +231,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
         var product = await db.Products.AsNoTracking().Where(x => x.Id == id)
             .Select(x => new
-                { x.Id, code = x.ProductKey, Name = x.NameFa, EnglishName = x.NameEn, x.IdBrand, x.IdCategory, x.MaxPurchaseQuantity })
+                { x.Id, code = x.ProductKey, Name = x.NameFa, EnglishName = x.NameEn, x.IdBrand, x.IdCategory })
             .SingleOrDefaultAsync(cancellationToken);
         if (product is null) return Missing();
         var price = await RegularProductPrices().FirstOrDefaultAsync(x => x.IdProduct == id, cancellationToken);
@@ -250,8 +274,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             {
                 product.Id, product.code, product.Name, product.EnglishName, product.IdBrand, product.IdCategory,
                 IdBaseUnit = baseUnitId.Value, PriceAmount = price?.PriceBeforeDiscountAmount ?? 0m,
-                DiscountPercent = price?.DiscountPercent ?? 0m, FinalPriceAmount = price?.FinalPriceAmount ?? 0m,
-                product.MaxPurchaseQuantity
+                DiscountPercent = price?.DiscountPercent ?? 0m, FinalPriceAmount = price?.FinalPriceAmount ?? 0m
             },
             brands, categories, units, unitConversions, unavailableUnitIds = historicalUnitIds, hasVouchers
         });
@@ -274,7 +297,6 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         var product = await db.Products.AsNoTracking().Where(x => x.Id == id).Select(x => new
         {
             x.Id, x.ProductKey, Code = x.ProductKey, Name = x.NameFa, EnglishName = x.NameEn, x.IdBrand, x.IdCategory,
-            x.MaxPurchaseQuantity,
             x.Slug, Badge = x.ProductBadge == null ? null : x.ProductBadge.Title, x.IsStoreEnabled,
             x.IsWarehouseEnabled, x.CreatedAtUtc, x.UpdatedAtUtc
         }).SingleOrDefaultAsync(cancellationToken);
@@ -589,7 +611,6 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             PriceBeforeDiscountAmount = price?.PriceBeforeDiscountAmount ?? 0m,
             DiscountPercent = price?.DiscountPercent ?? 0m,
             FinalPriceAmount = FinalPrice(price),
-            product.MaxPurchaseQuantity,
             product.Slug,
             product.Badge,
             product.IsStoreEnabled,
@@ -633,9 +654,8 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             !ValidUnitConversions(input.UnitConversions, input.UnitId) || input.PriceAmount < 0 ||
             input.PriceAmount > 9007199254740991m || input.PriceAmount != decimal.Truncate(input.PriceAmount) ||
             input.DiscountPercent is < 0 or >= 100 ||
-            decimal.Round(input.DiscountPercent, 2) != input.DiscountPercent ||
-            input.MaxPurchaseQuantity is < 1 or > 99)
-            return Invalid(new { title = "نام، دسته، برند، قیمت، تخفیف یا حداکثر خرید معتبر نیست." });
+            decimal.Round(input.DiscountPercent, 2) != input.DiscountPercent)
+            return Invalid(new { title = "نام، دسته، برند، قیمت یا تخفیف معتبر نیست." });
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         bool validCategory = await db.StoreCategories.AnyAsync(c => c.Id == input.CategoryId && c.IsActive &&
@@ -749,7 +769,6 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         product.NameEn = englishName;
         product.IdBrand = input.BrandId;
         product.IdCategory = input.CategoryId;
-        product.MaxPurchaseQuantity = input.MaxPurchaseQuantity;
         product.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
 
@@ -1032,8 +1051,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             !ValidUnitConversions(input.UnitConversions, input.UnitId) || input.PriceAmount < 0 ||
             input.PriceAmount > 9007199254740991m || input.PriceAmount != decimal.Truncate(input.PriceAmount) ||
             input.DiscountPercent is < 0 or >= 100 ||
-            decimal.Round(input.DiscountPercent, 2) != input.DiscountPercent ||
-            input.MaxPurchaseQuantity is < 1 or > 99)
+            decimal.Round(input.DiscountPercent, 2) != input.DiscountPercent)
             return Invalid(new { title = "اطلاعات کالا معتبر نیست." });
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -1064,7 +1082,6 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             NameEn = english,
             IdBrand = input.BrandId,
             IdCategory = input.CategoryId,
-            MaxPurchaseQuantity = input.MaxPurchaseQuantity,
             Slug = slug,
             IsStoreEnabled = false,
             IsWarehouseEnabled = true,
@@ -1125,7 +1142,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                           media.ThumbnailPath?.StartsWith("content/products/images/thumbnail/",
                               StringComparison.OrdinalIgnoreCase) == true;
         bool hasPrice = await RegularProductPrices().AnyAsync(x => x.IdProduct == id, cancellationToken);
-        bool validProduct = hasPrice && product.MaxPurchaseQuantity is >= 1 and <= 99 &&
+        bool validProduct = hasPrice &&
                             !string.IsNullOrWhiteSpace(product.Slug) &&
                             !string.IsNullOrWhiteSpace(product.NameEn);
         if (!validCategory || !validBrand || !validMedia || !validProduct)

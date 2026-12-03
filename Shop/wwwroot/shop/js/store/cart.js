@@ -221,8 +221,8 @@
   const productCartLimit = (product) => {
     const rawLimit = Number(product?.maxCartQuantity);
     return Number.isFinite(rawLimit) && rawLimit > 0
-      ? Math.min(99, Math.floor(rawLimit))
-      : 99;
+      ? Math.floor(rawLimit)
+      : 2147483647;
   };
   const availableStock = (item) => {
     const product = productForCartItem(item);
@@ -248,9 +248,16 @@
     return Math.floor(offerStock);
   };
 
+  const effectiveCartLimit = (item) => {
+    const productLimit = productCartLimit(productForCartItem(item));
+    const offer = (getSalesPlanData().offers || []).find((entry) => Number(entry.productId) === Number(item.id) && String(entry.salesPlanId) === String(item.salesPlanId || "regular"));
+    const offerLimit = Number(offer?.maxPurchaseQuantity);
+    return Math.min(productLimit, Number.isFinite(offerLimit) && offerLimit > 0 ? Math.floor(offerLimit) : 2147483647);
+  };
+
   const enforceCartLimits = (items) =>
     items.flatMap((item) => {
-      const cartLimit = productCartLimit(productForCartItem(item));
+      const cartLimit = effectiveCartLimit(item);
       const stock = availableStock(item);
       if (stock === null)
         return [{ ...item, quantity: Math.min(item.quantity, cartLimit) }];
@@ -286,7 +293,7 @@
       const plusLabel = atLimit
         ? `افزایش تعداد در دسترس نیست؛ حداکثر ${formatNumber(quantityLimit)} عدد قابل خرید است`
         : "افزایش تعداد";
-      return `<div class="hn-cart-controls" data-cart-line-key="${escapeHtml(this.identity(item))}" data-sales-plan-id="${escapeHtml(item.salesPlanId || "regular")}" role="group" aria-label="تعداد ${escapeHtml(item.name)}"><div class="hn-cart-quantity"><button type="button" ${attribute("plus")} aria-label="${escapeHtml(plusLabel)}" title="${escapeHtml(plusLabel)}" ${atLimit ? "disabled" : ""}><i class="bi bi-plus" aria-hidden="true"></i></button><span class="cart-quantity-value">${formatNumber(item.quantity)}</span><button type="button" ${attribute("minus")} aria-label="کاهش تعداد" ${item.quantity <= 1 ? "disabled" : ""}><i class="bi bi-dash" aria-hidden="true"></i></button></div><button type="button" class="hn-cart-remove" ${attribute("remove")} aria-label="حذف ${escapeHtml(item.name)} از سبد"><i class="bi bi-trash3" aria-hidden="true"></i></button></div>`;
+      return `<div class="hn-cart-controls" data-cart-line-key="${escapeHtml(this.identity(item))}" data-sales-plan-id="${escapeHtml(item.salesPlanId || "regular")}" role="group" aria-label="تعداد ${escapeHtml(item.name)}"><div class="hn-cart-quantity"><button type="button" ${attribute("plus")} aria-label="${escapeHtml(plusLabel)}" title="${escapeHtml(plusLabel)}" ${atLimit ? "disabled" : ""}><i class="bi bi-plus" aria-hidden="true"></i></button><span class="cart-quantity-value">${formatNumber(item.quantity)}</span><button type="button" ${attribute("minus")} aria-label="کاهش تعداد" ${item.quantity <= this.minimumQuantity(item) ? "disabled" : ""}><i class="bi bi-dash" aria-hidden="true"></i></button></div><button type="button" class="hn-cart-remove" ${attribute("remove")} aria-label="حذف ${escapeHtml(item.name)} از سبد"><i class="bi bi-trash3" aria-hidden="true"></i></button></div>`;
     },
     renderOptions(item) {
       const accessories = Array.isArray(item.options?.accessories)
@@ -365,15 +372,19 @@
       if (!requireLogin(() => cart.add(product, quantity, trigger)))
         return null;
       const items = this.read();
-      const requestedQuantity = Math.max(1, Number.parseInt(quantity, 10) || 1);
       const safeProduct = normalizeCart([{ ...product, quantity }])[0];
       if (!safeProduct) return items;
       const existing = items.find((item) => this.identity(item) === this.identity(safeProduct));
+      const requestedQuantity = Math.max(1, Number.parseInt(quantity, 10) || 1);
       const stock = availableStock(safeProduct);
-      const cartLimit = productCartLimit(productForCartItem(safeProduct));
+      const cartLimit = effectiveCartLimit(safeProduct);
       const quantityLimit = stock === null ? cartLimit : Math.min(stock, cartLimit);
       const currentQuantity = existing?.quantity || 0;
       const remaining = Math.max(0, quantityLimit - currentQuantity);
+      if (!existing && remaining < 1) {
+        emit("hn:cart-stock-limit", { product: safeProduct, operation: "add", stock, maxCartQuantity: cartLimit, limit: quantityLimit, requested: requestedQuantity, remaining, reason: stock !== null && stock <= cartLimit ? "stock" : "cart" });
+        return items;
+      }
       const requested = requestedQuantity;
       safeProduct.quantity = Math.min(requested, remaining);
       if (safeProduct.quantity < requested) {
@@ -415,7 +426,7 @@
         return this.remove(id, salesPlanId, variantId, lineIdentity);
       }
       const stock = availableStock(item);
-      const cartLimit = productCartLimit(productForCartItem(item));
+      const cartLimit = effectiveCartLimit(item);
       const quantityLimit = stock === null ? cartLimit : Math.min(stock, cartLimit);
       const limitedQuantity = Math.min(nextQuantity, quantityLimit);
       if (limitedQuantity < nextQuantity) {
@@ -436,9 +447,10 @@
     },
     quantityLimit(item) {
       const stock = availableStock(item);
-      const cartLimit = productCartLimit(productForCartItem(item));
+      const cartLimit = effectiveCartLimit(item);
       return stock === null ? cartLimit : Math.min(stock, cartLimit);
     },
+    minimumQuantity() { return 1; },
     remove(id, salesPlanId = "regular", variantId = null, lineIdentity = null) {
       return this.write(this.read().filter((item) => lineIdentity ? this.identity(item) !== lineIdentity : item.id !== String(id) || item.salesPlanId !== String(salesPlanId || "regular") || item.variantId !== (variantId ?? null)));
     },

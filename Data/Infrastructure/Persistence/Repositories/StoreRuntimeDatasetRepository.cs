@@ -344,7 +344,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 ["price"] = regularPrice is null ? 0m : regularPrice.FinalPriceAmount / 1_000_000m,
                 ["finalPriceAmount"] = regularPrice?.FinalPriceAmount ?? 0m,
                 ["stockQuantity"] = stockQty,
-                ["maxCartQuantity"] = product.MaxPurchaseQuantity,
+                ["maxCartQuantity"] = 0,
                 ["discountPercent"] = regularPrice?.DiscountPercent ?? 0m,
                 ["badge"] = badge?.Title,
                 ["badgeColor"] = badge?.BackgroundColor,

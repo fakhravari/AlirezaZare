@@ -122,11 +122,11 @@ public sealed class AccountCheckoutData(
             else if (row.IdVariant.HasValue)
                 return CheckoutResult.Conflict(new { code = "product-variant-unavailable" });
 
-            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)row.IdProduct), row.SalesPlanId, ct);
+            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)row.IdProduct), row.SalesPlanId, row.IdVariant, ct);
             if (configuration is null)
                 return CheckoutResult.Conflict(new { code = "product-options-unavailable" });
 
-            if (row.Quantity > configuration.MaxPurchaseQuantity)
+            if (configuration.MaxPurchaseQuantity > 0 && storedRows.Where(item => item.IdProduct == row.IdProduct && item.IdVariant == row.IdVariant).Sum(item => (long)item.Quantity) > configuration.MaxPurchaseQuantity)
                 return CheckoutResult.Conflict(new { code = "purchase-limit" });
 
             decimal[] selectedAccessoryIds = (await db.AccountCartAccessories
@@ -271,7 +271,7 @@ public sealed class AccountCheckoutData(
         }).ToList();
         if (cartLines.Any(delegate (global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine item)
         {
-            return item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity is < 1 or > 99 || string.IsNullOrWhiteSpace(item.SalesPlanId);
+            return item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity < 1 || string.IsNullOrWhiteSpace(item.SalesPlanId);
         }))
             return CheckoutResult.Conflict(new { code = "invalid-account-cart" });
 
@@ -368,10 +368,10 @@ public sealed class AccountCheckoutData(
                     .SingleOrDefaultAsync(ct);
                 if (productName is null) return CheckoutResult.Conflict(new { code = "product-unavailable" });
 
-                ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)line.ProductId), line.SalesPlanId, ct);
+                ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)line.ProductId), line.SalesPlanId, line.VariantId, ct);
                 if (configuration is null) return CheckoutResult.Conflict(new { code = "product-options-unavailable" });
 
-                if (line.Quantity > configuration.MaxPurchaseQuantity) return CheckoutResult.Conflict(new { code = "purchase-limit" });
+                if (configuration.MaxPurchaseQuantity > 0 && cartLines.Where(item => item.ProductId == line.ProductId && item.VariantId == line.VariantId).Sum(item => (long)item.Quantity) > configuration.MaxPurchaseQuantity) return CheckoutResult.Conflict(new { code = "purchase-limit" });
 
                 var accessoryIds = parsedOptions.AccessoryIds;
 

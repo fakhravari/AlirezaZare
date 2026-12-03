@@ -154,6 +154,6 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
                     x.plan.IsRegular && x.balance != null ? x.balance.MinimumQuantity : 0m,
                     x.plan.IsRegular && x.balance != null && x.balance.MinimumQuantity > 0 &&
                     x.balance.Quantity <= x.balance.MinimumQuantity,
-                    x.inventoryItem.Product.MaxPurchaseQuantity)).ToListAsync(cancellationToken);
+                    x.inventoryItem.StorePurchaseLimit == null ? 0 : x.inventoryItem.StorePurchaseLimit.MaxCartQuantity)).ToListAsync(cancellationToken);
     }
 }

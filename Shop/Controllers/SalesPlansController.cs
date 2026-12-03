@@ -110,7 +110,7 @@ public sealed class SalesPlansController(
     [HttpPost("quote")]
     public async Task<IActionResult> Quote([FromBody] QuoteRequest request, CancellationToken cancellationToken)
     {
-        if (request.ProductId < 1 || request.Quantity is < 1 or > 99)
+        if (request.ProductId < 1 || request.Quantity < 1)
             return BadRequest(new { code = "invalid-request" });
 
         try
@@ -199,6 +199,9 @@ public sealed class SalesPlansController(
         var result = new List<object>();
         foreach (CartLineRequest line in request.Lines)
         {
+            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadAsync(line.ProductId, line.SalesPlanId, line.VariantId, cancellationToken);
+            if (configuration is null) return Conflict(new { code = "product-options-unavailable" });
+            if (configuration.MaxPurchaseQuantity > 0 && request.Lines.Where(item => item.ProductId == line.ProductId && item.VariantId == line.VariantId).Sum(item => (long)item.Quantity) > configuration.MaxPurchaseQuantity) return Conflict(new { code = "purchase-limit" });
             IActionResult quoteResult = await Quote(new QuoteRequest(line.ProductId, line.SalesPlanId,
                 line.Quantity, line.VariantId, line.AccessoryIds), cancellationToken);
             if (quoteResult is not OkObjectResult { Value: { } value }) return quoteResult;
@@ -212,12 +215,12 @@ public sealed class SalesPlansController(
     private async Task<(decimal, IReadOnlyDictionary<string, decimal>, int)> GetValidatedAdjustments(
         QuoteRequest request, ProductSalesOffer offer, CancellationToken cancellationToken)
     {
-        ProductPurchaseConfiguration? product = await purchaseConfigurations.ReadAsync(request.ProductId, offer.SalesPlanId, cancellationToken);
+        ProductPurchaseConfiguration? product = await purchaseConfigurations.ReadAsync(request.ProductId, offer.SalesPlanId, request.VariantId, cancellationToken);
         if (product is null) throw new InvalidDataException();
         decimal adjustments = 0m;
         Dictionary<string, decimal> accessoryAmounts = new(StringComparer.Ordinal);
         int maxQuantity = product.MaxPurchaseQuantity;
-        maxQuantity = Math.Clamp(maxQuantity, 1, 99);
+        maxQuantity = maxQuantity > 0 ? maxQuantity : int.MaxValue;
         if (request.AccessoryIds is { } accessoryIds &&
             accessoryIds.Count != accessoryIds.Distinct(StringComparer.Ordinal).Count())
             throw new InvalidDataException();

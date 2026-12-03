@@ -186,9 +186,12 @@
                     <button type="button" class="btn btn-default btn-sm" data-admin-page-step="1">بعدی</button>
                 </div>
             }
-            <p class="admin-readonly-note alert alert-info small d-flex align-items-start gap-2 mt-3">
-                <i class="fa fa-circle-info" aria-hidden="true"></i> @(catalogSection == "categories" ? "محتوای مشترک محصول در دسته قابل ویرایش است." : catalogSection == "products" ? "مدیر دارای دسترسی کامل می‌تواند تصویر، ویدئو و فایل کالا را بارگذاری کند." : catalogSection == "brands" ? "مدیر دارای دسترسی کامل می‌تواند برند را ایجاد یا ویرایش و نشان آن را بارگذاری کند." : catalogSection == "payment-institutions" ? "تصویرها به WebP و فایل SVG پس از پاک‌سازی ذخیره می‌شود؛ فایل در FTP قرار می‌گیرد و مسیر آن در جدول ثبت می‌شود." : "مدیر دارای دسترسی کامل می‌تواند ویژگی را ایجاد و ویرایش کند؛ کلید ویژگی پس از استفاده ثابت می‌ماند.")
-            </p>
+            @if (catalogSection != "products")
+            {
+                <p class="admin-readonly-note alert alert-info small d-flex align-items-start gap-2 mt-3">
+                    <i class="fa fa-circle-info" aria-hidden="true"></i> @(catalogSection == "categories" ? "محتوای مشترک محصول در دسته قابل ویرایش است." : catalogSection == "brands" ? "مدیر دارای دسترسی کامل می‌تواند برند را ایجاد یا ویرایش و نشان آن را بارگذاری کند." : catalogSection == "payment-institutions" ? "تصویرها به WebP و فایل SVG پس از پاک‌سازی ذخیره می‌شود؛ فایل در FTP قرار می‌گیرد و مسیر آن در جدول ثبت می‌شود." : "مدیر دارای دسترسی کامل می‌تواند ویژگی را ایجاد و ویرایش کند؛ کلید ویژگی پس از استفاده ثابت می‌ماند.")
+                </p>
+            }
         </div>
     </section>
     }
@@ -279,9 +282,6 @@
                     </div>
                     <div class="admin-modal-field admin-product-discount">
                         <label class="form-label" for="new-product-discount">درصد تخفیف واقعی</label><input class="form-control" id="new-product-discount" name="discountPercent" type="number" min="0" max="99.99" step="0.01" value="0" required/>
-                    </div>
-                    <div class="admin-modal-field admin-product-limit">
-                        <label class="form-label" for="new-product-limit">حداکثر تعداد خرید</label><input class="form-control" id="new-product-limit" name="maxPurchaseQuantity" type="number" min="1" max="99" step="1" value="99" required/>
                     </div>
                     <div class="admin-modal-field admin-modal-field-wide">
                         <label class="form-label" for="new-product-final-price">مبلغ نهایی فروش (تومان)</label><input class="form-control" id="new-product-final-price" name="finalPricePreview" type="text" placeholder="با وارد کردن مبلغ و تخفیف محاسبه می‌شود" readonly/>
@@ -407,9 +407,6 @@
                     </div>
                     <div class="admin-modal-field admin-product-discount">
                         <label for="product-edit-discount" class="form-label">درصد تخفیف واقعی</label><input id="product-edit-discount" name="discountPercent" type="number" min="0" max="99.99" step="0.01" class="form-control" required/>
-                    </div>
-                    <div class="admin-modal-field admin-product-limit">
-                        <label for="product-edit-limit" class="form-label">حداکثر تعداد خرید</label><input id="product-edit-limit" name="maxPurchaseQuantity" type="number" min="1" max="99" step="1" class="form-control" required/>
                     </div>
                     <div class="admin-modal-field admin-modal-field-wide">
                         <label for="product-edit-final-price" class="form-label">آخرین مبلغ نهایی ثبت‌شده (تومان)</label><input id="product-edit-final-price" name="finalPricePreview" type="text" class="form-control" readonly/>

@@ -35,7 +35,7 @@ public sealed class AccountCartController : AccountApiControllerBase
     {
         if (request.Items is null || request.Items.Count > 99 || request.Items.Any(delegate (global::Shop.Controllers.CartLineRequest i)
         {
-            return i is null || i.ProductId is < 1 or > int.MaxValue || i.VariantId is < 1 || i.Quantity is < 1 or > 99 ||
+            return i is null || i.ProductId is < 1 or > int.MaxValue || i.VariantId is < 1 || i.Quantity < 1 ||
                 string.IsNullOrWhiteSpace(i.SalesPlanId) || i.SalesPlanId.Length > 64;
         }))
             return BadRequest(new { code = "invalid-cart" });
@@ -80,8 +80,9 @@ public sealed class AccountCartController : AccountApiControllerBase
                     .ContainsKey(item.SalesPlanId))
                 return Conflict(new { code = "variant-price-unavailable" });
 
-            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadAsync(checked((int)item.ProductId), item.SalesPlanId, ct);
+            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadAsync(checked((int)item.ProductId), item.SalesPlanId, item.VariantId, ct);
             if (configuration is null) return Conflict(new { code = "product-options-unavailable" });
+            if (configuration.MaxPurchaseQuantity > 0 && request.Items.Where(line => line.ProductId == item.ProductId && line.VariantId == item.VariantId).Sum(line => (long)line.Quantity) > configuration.MaxPurchaseQuantity) return Conflict(new { code = "purchase-limit" });
 
             decimal[] accessoryIds = item.AccessoryIds?.ToArray() ?? [];
             if (accessoryIds.Distinct().Count() != accessoryIds.Length || accessoryIds.Any(delegate (decimal id) { return id < 1; }))
@@ -99,8 +100,7 @@ public sealed class AccountCartController : AccountApiControllerBase
                 selectedAccessories.Any(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData accessory)
                 {
                     return cartOffer.AccessoryIds is { } allowed && !allowed.Contains(accessory.AccessoryId.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparer.Ordinal);
-                }) ||
-                item.Quantity > configuration.MaxPurchaseQuantity)
+                }))
                 return Conflict(new { code = "invalid-product-options" });
         }
 

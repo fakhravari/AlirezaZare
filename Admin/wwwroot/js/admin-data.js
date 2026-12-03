@@ -842,6 +842,7 @@
             }
             for (const [columnIndex, value] of columns(item).entries()) {
                 const cell = document.createElement("td");
+                if (page.dataset.adminPage === "stock" && [3, 4, 8].includes(columnIndex)) cell.classList.add("text-center");
                 if (page.dataset.adminSection === "payment-institutions" && columnIndex === 2 && item.logoUrl) {
                     const image = document.createElement("img"); image.className = "admin-brand-logo"; image.src = item.logoUrl; image.alt = ""; image.width = 44; image.height = 44; image.loading = "lazy"; image.addEventListener("error", () => image.remove(), { once: true }); cell.append(image);
                 } else if (page.dataset.adminSection === "brands" && columnIndex === 1) {
@@ -2230,7 +2231,7 @@
                 groups: [
                     { title: "مشخصات کالا", keys: ["name", "englishName", "code", "productKey", "brandName", "categoryName", "unitName", "slug", "badge"] },
                     { title: "واحدهای فرعی و ضرایب تبدیل", keys: ["secondaryUnits"] },
-                    { title: "قیمت و شرایط خرید", keys: ["priceAmount", "discountPercent", "maxPurchaseQuantity"] },
+                    { title: "قیمت و شرایط خرید", keys: ["priceAmount", "discountPercent"] },
                     { title: "وضعیت و زمان", keys: ["isStoreEnabled", "isWarehouseEnabled", "createdAtUtc", "updatedAtUtc"] },
                     { title: "تنوع‌های کالا", keys: ["variants"] },
                     { title: "ویژگی‌ها و مقادیر قابل انتخاب", keys: ["attributeDefinitions"] },
@@ -2255,6 +2256,27 @@
         }
     }
 
+    async function loadPurchaseLimits(page, pageNumber = 1) {
+        page.dataset.adminPageNumber = String(pageNumber);
+        const query = new URLSearchParams({ q: queryValue(page.querySelector("[data-admin-filter]"), "q") || "", page: String(pageNumber), pageSize: String(pageSize) });
+        status(page, "در حال دریافت کالاها…");
+        try {
+            const result = await ui.getJson(`/api/admin/store/catalog/purchase-limits?${query}`);
+            if (!page.isConnected) return;
+            const body = page.querySelector("[data-purchase-limits-rows]"); body.replaceChildren();
+            for (const item of result.items || []) {
+                const row = document.createElement("tr");
+                for (const value of [item.productKey, item.nameFa, item.variantName || "بدون تنوع"]) { const cell = document.createElement("td"); cell.textContent = value; row.append(cell); }
+                for (const [name, value] of [["minimumRemainingQuantity", item.minimumRemainingQuantity], ["maxPurchaseQuantity", item.maxPurchaseQuantity]]) {
+                    const cell = document.createElement("td"), input = document.createElement("input"); input.type = "number"; input.min = "0"; input.max = "2147483647"; input.step = "1"; input.required = true; input.className = "form-control"; input.name = name; input.value = String(value); input.setAttribute("aria-label", `${name === "minimumRemainingQuantity" ? "کف موجودی فروش" : "حداکثر در سبد"} ${item.nameFa}`); cell.append(input); row.append(cell);
+                }
+                const actions = document.createElement("td"), button = document.createElement("button"); button.type = "button"; button.className = "btn btn-primary btn-sm"; button.textContent = "ذخیره"; button.dataset.purchaseLimitsSave = String(item.id); actions.append(button); row.append(actions); body.append(row);
+            }
+            updatePagination(page, pageNumber, pageNumber * pageSize < result.total, Math.ceil(result.total / pageSize), target => loadPurchaseLimits(page, target));
+            status(page, result.items?.length ? "" : "کالایی پیدا نشد.");
+        } catch (error) { status(page, error.message || "دریافت کالاها ناموفق بود.", true); }
+    }
+
     function initialize(root = document) {
         root.querySelectorAll("[data-media-library]").forEach(page => {
             if (page.dataset.mediaLibraryInitialized === "true") return;
@@ -2276,6 +2298,7 @@
             else if (page.dataset.adminPage === "product-details") void loadProductDetails(page);
             else if (page.dataset.adminPage === "warehouses") void loadWarehouses(page, false);
             else if (page.dataset.adminPage === "stock") void loadStock(page, 1, false);
+            else if (page.dataset.adminPage === "purchase-limits") void loadPurchaseLimits(page);
             else if (page.dataset.adminPage === "orders") void loadOrders(page, 1, false);
             else if (page.dataset.adminPage === "customers") void loadCustomers(page, 1, false);
             else if (page.dataset.adminPage === "faq") void loadFaq(page);
@@ -2294,6 +2317,16 @@
     });
 
     document.addEventListener("click", event => {
+        const saveLimit = event.target.closest("[data-purchase-limits-save]");
+        if (saveLimit) {
+            const page = saveLimit.closest('[data-admin-page="purchase-limits"]'), row = saveLimit.closest("tr");
+            const min = row.querySelector('[name="minimumRemainingQuantity"]'), max = row.querySelector('[name="maxPurchaseQuantity"]');
+            if (!min.reportValidity() || !max.reportValidity()) { ui.notify("مقادیر واردشده معتبر نیست.", "danger"); return; }
+            const token = page.querySelector('[name="__RequestVerificationToken"]').value;
+            saveLimit.disabled = true;
+            void ui.getJson(`/api/admin/store/catalog/purchase-limits/${encodeURIComponent(saveLimit.dataset.purchaseLimitsSave)}`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ minimumRemainingQuantity: Number(min.value), maxPurchaseQuantity: Number(max.value) }) }).then(result => ui.notify(result.message, "success")).catch(error => ui.notify(error.message || "ذخیره ناموفق بود.", "danger")).finally(() => { saveLimit.disabled = false; });
+            return;
+        }
         const manager = event.target.closest("[data-catalog-feature-manager]");
         const openFeatureCreate = event.target.closest("[data-reference-feature-open]");
         if (openFeatureCreate && manager) {
@@ -2524,7 +2557,6 @@
                         : "وضعیت اسناد مشخص نیست؛ تغییر واحد پایه ممکن نیست.";
                 ui.setPriceValue(form.elements.priceAmount, product.priceAmount ?? ""); form.elements.discountPercent.value = product.discountPercent ?? 0;
                 updateProductFinalPricePreview(form);
-                form.elements.maxPurchaseQuantity.value = product.maxPurchaseQuantity ?? 99;
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("product-editor-modal")).show();
             }).catch(error => ui.notify(error.message || "دریافت اطلاعات کالا ناموفق بود.", "danger"))
                 .finally(() => { productEdit.disabled = false; });
@@ -2908,7 +2940,7 @@
             event.preventDefault();
             const save = productCreateForm.querySelector('[type="submit"]'); if (save.disabled) return;
             const fields = productCreateForm.elements;
-            const body = { key: fields.key.value, name: fields.name.value, englishName: fields.englishName.value, brandId: Number(fields.brandId.value), categoryId: Number(fields.categoryId.value), unitId: Number(fields.unitId.value), unitConversions: readProductUnitConversions(productCreateForm), priceAmount: ui.priceValue(fields.priceAmount), discountPercent: Number(fields.discountPercent.value), maxPurchaseQuantity: Number(fields.maxPurchaseQuantity.value) };
+            const body = { key: fields.key.value, name: fields.name.value, englishName: fields.englishName.value, brandId: Number(fields.brandId.value), categoryId: Number(fields.categoryId.value), unitId: Number(fields.unitId.value), unitConversions: readProductUnitConversions(productCreateForm), priceAmount: ui.priceValue(fields.priceAmount), discountPercent: Number(fields.discountPercent.value) };
             if (!Number.isSafeInteger(body.priceAmount)) { ui.notify("قیمت صحیح و معتبر وارد کنید.", "danger"); return; }
             const token = productCreateForm.querySelector('[name="__RequestVerificationToken"]')?.value || ""; save.disabled = true;
             void ui.getJson("/api/admin/store/catalog/products/manage", { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
@@ -2952,7 +2984,7 @@
             const save = productEditor.querySelector('[type="submit"]');
             if (save.disabled) return;
             const token = productEditor.querySelector('[name="__RequestVerificationToken"]')?.value || "";
-            const body = { key: productEditor.elements.key.value, name: productEditor.elements.name.value, englishName: productEditor.elements.englishName.value, brandId: Number(productEditor.elements.brandId.value), categoryId: Number(productEditor.elements.categoryId.value), unitId: Number(productEditor.elements.unitId.value), unitConversions: readProductUnitConversions(productEditor), priceAmount: ui.priceValue(productEditor.elements.priceAmount), discountPercent: Number(productEditor.elements.discountPercent.value), maxPurchaseQuantity: Number(productEditor.elements.maxPurchaseQuantity.value) };
+            const body = { key: productEditor.elements.key.value, name: productEditor.elements.name.value, englishName: productEditor.elements.englishName.value, brandId: Number(productEditor.elements.brandId.value), categoryId: Number(productEditor.elements.categoryId.value), unitId: Number(productEditor.elements.unitId.value), unitConversions: readProductUnitConversions(productEditor), priceAmount: ui.priceValue(productEditor.elements.priceAmount), discountPercent: Number(productEditor.elements.discountPercent.value) };
             if (!Number.isSafeInteger(body.priceAmount)) { ui.notify("قیمت صحیح و معتبر وارد کنید.", "danger"); return; }
             save.disabled = true;
             void ui.getJson(`/api/admin/store/catalog/products/manage/${encodeURIComponent(productEditor.elements.id.value)}`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
@@ -3157,6 +3189,7 @@
         else if (page?.dataset.adminPage === "product-drafts") void loadProductDrafts(page, 1);
         else if (page?.dataset.adminPage === "warehouses") void loadWarehouses(page);
         else if (page?.dataset.adminPage === "stock") void loadStock(page, 1);
+        else if (page?.dataset.adminPage === "purchase-limits") void loadPurchaseLimits(page);
         else if (page?.dataset.adminPage === "orders") void loadOrders(page, 1);
         else if (page?.dataset.adminPage === "orders") void loadOrders(page, 1);
         else if (page?.dataset.adminPage === "customers") void loadCustomers(page, 1);

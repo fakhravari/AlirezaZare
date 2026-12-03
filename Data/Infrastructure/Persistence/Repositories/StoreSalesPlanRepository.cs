@@ -56,7 +56,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             {
                 stockGroup.Key.IdProduct,
                 stockGroup.Key.IdSalesPlanReference,
-                Quantity = stockGroup.Sum(balanceInventoryPlan => balanceInventoryPlan.balance.Quantity)
+                Quantity = stockGroup.Sum(row => row.balance.Quantity > (row.inventory.StorePurchaseLimit == null ? 0 : row.inventory.StorePurchaseLimit.MinimumRemainingQuantity) ? (row.inventory.StorePurchaseLimit != null && row.inventory.StorePurchaseLimit.MaxCartQuantity > 0 && row.balance.Quantity - row.inventory.StorePurchaseLimit.MinimumRemainingQuantity > row.inventory.StorePurchaseLimit.MaxCartQuantity ? row.inventory.StorePurchaseLimit.MaxCartQuantity : row.balance.Quantity - (row.inventory.StorePurchaseLimit == null ? 0 : row.inventory.StorePurchaseLimit.MinimumRemainingQuantity)) : 0)
             })
             .ToListAsync(cancellationToken);
         var siteStock = stockRows.ToDictionary(x => (x.IdProduct, x.IdSalesPlanReference), x => x.Quantity);
@@ -118,7 +118,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             decimal price = priceVersion?.PriceBeforeDiscountAmount ?? 0;
             decimal stock = siteStock.GetValueOrDefault((product.Id, plan.Id));
             int stockQuantity = stock >= int.MaxValue ? int.MaxValue : checked((int)Math.Floor(stock));
-            int maxQuantity = custom?.MaxPurchaseQuantity ?? product.MaxPurchaseQuantity;
+            int maxQuantity = custom?.MaxPurchaseQuantity ?? int.MaxValue;
             bool enabled = (custom?.IsEnabled ?? true) && product.IsStoreEnabled && plan.IsActive;
             offers[(checked((int)product.Id), plan.StoreSalesPlanKey)] = new(checked((int)product.Id),
                 plan.StoreSalesPlanKey, price, discount, stockQuantity, maxQuantity, enabled, priceVersion?.Id ?? 0,
@@ -210,7 +210,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
                 IdProductVariant = inventoryBalancePlan.inventory.IdVariant,
                 inventoryBalancePlan.inventory.IdProduct,
                 inventoryBalancePlan.plan.StoreSalesPlanKey,
-                inventoryBalancePlan.balance.Quantity
+                Quantity = inventoryBalancePlan.balance.Quantity > (inventoryBalancePlan.inventory.StorePurchaseLimit == null ? 0 : inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity) ? (inventoryBalancePlan.inventory.StorePurchaseLimit != null && inventoryBalancePlan.inventory.StorePurchaseLimit.MaxCartQuantity > 0 && inventoryBalancePlan.balance.Quantity - inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity > inventoryBalancePlan.inventory.StorePurchaseLimit.MaxCartQuantity ? inventoryBalancePlan.inventory.StorePurchaseLimit.MaxCartQuantity : inventoryBalancePlan.balance.Quantity - (inventoryBalancePlan.inventory.StorePurchaseLimit == null ? 0 : inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity)) : 0
             })
             .ToListAsync(cancellationToken);
         var productByVariantId = eligibleVariants.GroupBy(x => x.VariantId)
@@ -340,13 +340,10 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
     }
 
     public async Task<ProductPurchaseConfiguration?> ReadProductPurchaseConfigurationAsync(int productId,
-        string salesPlanId, CancellationToken cancellationToken)
+        string salesPlanId, long? variantId, CancellationToken cancellationToken)
     {
-        var product = await dbContext.Products.AsNoTracking().Where(x => x.Id == productId && x.IsStoreEnabled)
-            .Select(x => new { x.MaxPurchaseQuantity }).SingleOrDefaultAsync(cancellationToken);
-        if (product is null) return null;
-
-        int maxPurchaseQuantity = product.MaxPurchaseQuantity;
+        int? maxPurchaseQuantity = await dbContext.InventoryItems.AsNoTracking().Where(item => item.IdProduct == productId && item.IdVariant == variantId && item.IsActive && item.Product.IsStoreEnabled).Select(item => (int?)(item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity)).SingleOrDefaultAsync(cancellationToken);
+        if (!maxPurchaseQuantity.HasValue) return null;
 
         long? planId = await dbContext.SalesPlanReferences.AsNoTracking()
             .Where(x => x.IdStockOwnerType == 1 && x.StoreSalesPlanKey == salesPlanId).Select(x => (long?)x.Id)
@@ -372,7 +369,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
                 new ProductAccessoryRow(x.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), x.IsRequired))
             .ToArray();
 
-        return new(maxPurchaseQuantity, accessories);
+        return new(maxPurchaseQuantity.Value, accessories);
     }
 
     private sealed class OfferBuilder(

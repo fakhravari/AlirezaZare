@@ -46,3 +46,16 @@ test("store reports cover four views and restrict inventory to allowed warehouse
     assert.match(data, /PaidOrders\(\)[\s\S]*?SalesStatuses\.Contains\(order\.StatusReference\.NameEn\)[\s\S]*?payment\.StatusReference\.Code == "verified"[\s\S]*?payment\.Amount == order\.TotalAmount/);
     assert.match(data, /payment\.StatusReference\.Code == "verified"/);
 });
+
+test("site settings are the sole source of the store warehouse", async () => {
+    const settings = await source("Data/Infrastructure/Store/StoreSiteSettingsAdminData.cs");
+    const definitions = await source("Data/Infrastructure/Warehouse/WarehouseDefinitionsAdminData.cs");
+    const reports = await source("Data/Infrastructure/Store/StoreReportsAdminData.cs");
+    const sales = await source("Data/Infrastructure/Persistence/Repositories/StoreSalesPlanRepository.cs");
+    assert.match(settings, /w\.IsActive && w\.IsSalesWarehouse && w\.Company\.IsActive/);
+    assert.match(settings, /settings\.IdWarehouse = model\.IdWarehouse/);
+    assert.doesNotMatch(definitions, /SetSiteWarehouseAsync|input\.IsSiteWarehouse/);
+    assert.match(definitions, /IsSiteWarehouseAsync\(id \?\? 0, cancellationToken\)/);
+    assert.match(reports, /configured\.HasValue && await warehouses\.AnyAsync\(x => x\.Id == configured\.Value, ct\) \? configured : null/);
+    assert.match(sales, /StoreSiteIdentities\.AsNoTracking\(\)\.Where\(x => x\.Id == 1 && x\.IdWarehouse\.HasValue\)/);
+});

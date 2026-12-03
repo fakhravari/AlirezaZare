@@ -1,0 +1,14 @@
+<div class="admin-page" data-admin-page="purchase-limits" data-admin-page-number="1">
+    @await Html.PartialAsync("_AdminPageIntro", ((string)ViewData["Title"]!, "تنظیم کف موجودی فروش و حداکثر تعداد سبد برای هر کالا یا تنوع."))
+    <section class="panel panel-inverse">
+        <div class="panel-heading"><h2 class="panel-title">محدودیت تعداد خرید</h2></div>
+        <div class="panel-body">
+            @Html.AntiForgeryToken()
+            <form class="admin-filter-bar d-flex gap-2 mb-3" data-admin-filter><label class="visually-hidden" for="purchase-limits-search">جست‌وجوی کالا</label><input id="purchase-limits-search" name="q" class="form-control" type="search" placeholder="نام یا کد کالا"/><button class="btn btn-primary" type="submit">جست‌وجو</button></form>
+            <p class="text-muted small">کف موجودی پس از فروش باقی می‌ماند؛ حداکثر صفر یعنی بدون محدودیت تعداد در سبد.</p>
+            <div data-admin-status role="status" aria-live="polite" class="small text-muted"></div>
+            <div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>کد کالا</th><th>نام کالا</th><th>تنوع</th><th>کف موجودی فروش</th><th>حداکثر در سبد</th><th>عملیات</th></tr></thead><tbody data-purchase-limits-rows></tbody></table></div>
+            <div class="admin-pagination d-flex justify-content-center mt-3" data-admin-pagination hidden></div>
+        </div>
+    </section>
+</div>

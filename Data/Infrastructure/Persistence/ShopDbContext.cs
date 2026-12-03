@@ -444,7 +444,7 @@ public partial class ShopDbContext : DbContext
 
             entity.ToTable("CartItem", "Account", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.AccountCartItem> table)
             {
-                table.HasCheckConstraint("CK_Account_CartItem_Quantity", "([Quantity]>=(1) AND [Quantity]<=(99))");
+                table.HasCheckConstraint("CK_Account_CartItem_Quantity", "([Quantity]>=(1))");
             });
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
@@ -3650,6 +3650,14 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Warehouse_InventoryItem_ProductVariant");
         });
 
+        modelBuilder.Entity<StoreInventoryPurchaseLimit>(entity =>
+        {
+            entity.ToTable("InventoryPurchaseLimit", "Store", table => table.HasCheckConstraint("CK_InventoryPurchaseLimit_Quantities", "[MaxCartQuantity] >= 0 AND [MinimumRemainingQuantity] >= 0"));
+            entity.HasKey(item => item.IdInventoryItem);
+            entity.Property(item => item.IdInventoryItem).HasColumnType("numeric(30,0)").ValueGeneratedNever();
+            entity.HasOne<InventoryItem>().WithOne(item => item.StorePurchaseLimit).HasForeignKey<StoreInventoryPurchaseLimit>(item => item.IdInventoryItem).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<ProductAttribute>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Warehouse.Entities.ProductAttribute> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_ProductAttribute");
@@ -4394,8 +4402,6 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bit")
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("((1))");
-            entity.Property(e => e.MaxPurchaseQuantity)
-                .HasColumnType("int");
             entity.Property(e => e.NameEn)
                 .HasColumnType("nvarchar(300)")
                 .HasMaxLength(300);

@@ -6,7 +6,7 @@ namespace Shop.Data.Application.Warehouse.Contracts;
 public interface IWarehouseVouchersAdminData
 {
     Task<AdminOperationResult> List(long? warehouseId, string? status,
-        string? q,
+        string? q, DateOnly? from, DateOnly? to,
         int page = 1, int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default);
     Task<AdminOperationResult> Lookups(CancellationToken cancellationToken);

@@ -2,7 +2,6 @@
 @{ bool Can(string permission) => User.IsInRole("system.full-access") || User.HasClaim("admin_permission", permission); }
 <div class="admin-page" data-admin-vouchers data-api="@ViewData["ApiUrl"]" data-voucher-feature="@Model.FeatureId" data-can-create="@(Can("Warehouse:VouchersApi:Create") ? "true" : "false")" data-can-edit="@(Can("Warehouse:VouchersApi:Update") ? "true" : "false")" data-can-delete="@(Can("Warehouse:VouchersApi:Delete") ? "true" : "false")">
     @await Html.PartialAsync("_AdminPageIntro", (Model.Title, Model.Description))
-    <p class="alert alert-info" role="note">این فهرست همهٔ سندهای انبار را نشان می‌دهد. برای محدودکردن نتایج از فیلترهای انبار و وضعیت استفاده کنید.</p>
     <section class="panel panel-inverse">
         <div class="panel-heading">
             <h2 class="panel-title">سندهای انبار</h2>
@@ -20,6 +19,10 @@
                 <select id="voucher-status-filter" class="form-select" name="status">
                     <option value="">همهٔ وضعیت‌ها</option>
                 </select>
+                <label for="voucher-date-from">از تاریخ</label>
+                <input id="voucher-date-from" class="form-control" type="date" name="from" />
+                <label for="voucher-date-to">تا تاریخ</label>
+                <input id="voucher-date-to" class="form-control" type="date" name="to" />
                 <button class="btn btn-primary" type="submit">اعمال فیلتر</button><button class="btn btn-default" type="button" data-voucher-reset>پاک‌کردن</button>
             </form>
             <div class="admin-data-status small text-muted" data-voucher-status role="status" aria-live="polite">در حال بارگذاری سندها…</div>
@@ -27,7 +30,7 @@
                 <table class="table table-striped table-hover align-middle" data-admin-datatable data-admin-table-mode="server">
                     <thead>
                     <tr>
-                        <th>شماره</th><th>تاریخ</th><th>نوع سند</th><th>انبار</th><th>طرح فروش</th><th>مرجع</th><th>وضعیت</th><th>اثر بر موجودی</th>
+                        <th>شماره</th><th>تاریخ سند / ساعت ثبت</th><th class="text-center">نوع سند</th><th>انبار</th><th>طرح فروش</th><th>مرجع</th><th class="text-center">وضعیت</th><th class="text-center">اثر بر موجودی</th>
                         <th>
                             <span class="visually-hidden">عملیات</span>
                         </th>

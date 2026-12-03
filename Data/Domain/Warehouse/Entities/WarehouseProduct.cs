@@ -8,7 +8,6 @@ public sealed class WarehouseProduct
     public string NameEn { get; set; } = string.Empty;
     public long? IdBrand { get; set; }
     public long? IdCategory { get; set; }
-    public int MaxPurchaseQuantity { get; set; }
     public string? Slug { get; set; }
     public decimal? IdBadge { get; set; }
     public Shop.Data.Domain.Store.Entities.StoreProductBadge? ProductBadge { get; set; }

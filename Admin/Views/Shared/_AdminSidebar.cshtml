@@ -286,6 +286,10 @@
                 </span><span class="menu-text">کالاها و پیش‌نویس‌ها</span>
             </a>
         </div>
+        @if (User.IsInRole("system.full-access"))
+        {
+            <div class="menu-item @(IsFeature("purchase-limits") ? "active" : "")"><a class="menu-link" asp-area="Store" asp-controller="Catalog" asp-action="PurchaseLimits" data-admin-nav><span class="menu-icon"><i class="fa fa-cart-shopping" aria-hidden="true"></i></span><span class="menu-text">محدودیت تعداد خرید</span></a></div>
+        }
         <div class="menu-item @(IsFeature("payment-institutions") ? "active" : "")" hidden="@(!User.IsInRole("system.full-access"))">
             <a class="menu-link" asp-area="Store" asp-controller="Catalog" asp-action="PaymentInstitutions" data-admin-nav>
                 <span class="menu-icon">

@@ -1877,7 +1877,7 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
             currentView.querySelectorAll(".cart-product-row").forEach((row, index) => {
                 const item = items[index];
                 row.querySelector(".cart-quantity-value").textContent = fa(item.quantity);
-                row.querySelector("[data-minus]").disabled = item.quantity <= 1;
+                row.querySelector("[data-minus]").disabled = item.quantity <= ui.cart.minimumQuantity(item);
                 const plus = row.querySelector("[data-plus]");
                 const quantityLimit = ui.cart.quantityLimit(item);
                 const atLimit = item.quantity >= quantityLimit;

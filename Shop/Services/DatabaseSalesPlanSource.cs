@@ -50,9 +50,9 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
         };
     }
 
-    public Task<ProductPurchaseConfiguration?> ReadAsync(int productId, string salesPlanId,
+    public Task<ProductPurchaseConfiguration?> ReadAsync(int productId, string salesPlanId, long? variantId,
         CancellationToken cancellationToken = default)
     {
-        return repository.ReadProductPurchaseConfigurationAsync(productId, salesPlanId, cancellationToken);
+        return repository.ReadProductPurchaseConfigurationAsync(productId, salesPlanId, variantId, cancellationToken);
     }
 }

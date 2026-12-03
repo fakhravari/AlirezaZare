@@ -6,6 +6,7 @@
     const initialized = new WeakSet();
     const format = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 3 });
     const formatFactor = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 9 });
+    const formatTime = new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran" });
     let lookups;
     let modal;
     let pageNumber = 1;
@@ -33,6 +34,14 @@
         select.append(item);
     };
     const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+    function resetDateFilter(form) {
+        const start = new Date();
+        start.setDate(start.getDate() - 29);
+        const from = new Date(start.getTime() - start.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        if (form.elements.from) setVoucherDate(form.elements.from, from);
+        if (form.elements.to) setVoucherDate(form.elements.to, today());
+    }
 
     function status(page, message, error = false) {
         const target = page.querySelector("[data-voucher-status]");
@@ -95,6 +104,10 @@
         status(page, "در حال دریافت سندها…");
         const form = page.querySelector("[data-voucher-filter]");
         const query = new URLSearchParams(new FormData(form));
+        if (query.get("from") && query.get("to") && query.get("from") > query.get("to")) {
+            status(page, "تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.", true);
+            return;
+        }
         query.set("page", String(pageNumber));
         query.set("pageSize", "50");
         try {
@@ -115,10 +128,14 @@
         body.replaceChildren();
         for (const item of items) {
             const row = document.createElement("tr");
-            [format.format(item.voucherNumber), ui.formatDateTime(item.voucherDate), item.voucherType, item.warehouse, item.salesPlan, item.party].forEach(value => row.append(node("td", value)));
-            const state = node("td");
+            const createdAt = item.createdAtUtc ? new Date(item.createdAtUtc.replace(/(?<!Z|[+-]\d{2}:\d{2})$/i, "Z")) : null;
+            const date = node("td", ui.formatDateTime(item.voucherDate));
+            date.append(node("small", createdAt && Number.isFinite(createdAt.getTime()) ? `ساعت ثبت: ${formatTime.format(createdAt)}` : "ساعت ثبت: —", "d-block text-muted"));
+            row.append(node("td", format.format(item.voucherNumber)), date, node("td", item.voucherType, "text-center"));
+            [item.warehouse, item.salesPlan, item.party].forEach(value => row.append(node("td", value)));
+            const state = node("td", null, "text-center");
             state.append(node("span", item.statusName || item.status, `badge ${item.status === "F" ? "bg-success" : "bg-warning"}`));
-            row.append(state, node("td", item.affectsStock && item.status === "F" ? "دارد" : "ندارد"));
+            row.append(state, node("td", item.affectsStock && item.status === "F" ? "دارد" : "ندارد", "text-center"));
             const actions = node("td", null, "text-nowrap");
             const edit = node("button", "ویرایش", "btn btn-sm btn-default me-1");
             edit.type = "button";
@@ -141,7 +158,6 @@
             if (page.dataset.canEdit === "true") actions.append(edit);
             if (page.dataset.canDelete === "true") {
                 actions.append(remove);
-                if (remove.disabled) actions.append(node("small", "برای حذف، ابتدا سند را موقت کنید.", "d-block text-muted mt-1"));
             }
             row.append(actions);
             body.append(row);
@@ -292,6 +308,7 @@
         initialized.add(page);
         pageNumber = 1;
         requestSerial++;
+        resetDateFilter(page.querySelector("[data-voucher-filter]"));
         modal = window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("admin-voucher-modal"));
         const createButton = page.querySelector("[data-voucher-create]");
         createButton.hidden = page.dataset.canCreate !== "true";
@@ -303,7 +320,7 @@
                 createButton.addEventListener("click", () => void openEditor(page).catch(error => { status(page, error.message || "بازکردن فرم سند ناموفق بود.", true); ui.notify(error.message || "بازکردن فرم سند ناموفق بود.", "danger"); }));
                 document.querySelector("[data-voucher-line-add]").addEventListener("click", () => appendLine(document.querySelector("[data-voucher-form]")));
                 page.querySelector("[data-voucher-filter]").addEventListener("submit", event => { event.preventDefault(); pageNumber = 1; void loadVouchers(page); });
-                page.querySelector("[data-voucher-reset]").addEventListener("click", () => { page.querySelector("[data-voucher-filter]").reset(); pageNumber = 1; void loadVouchers(page); });
+                page.querySelector("[data-voucher-reset]").addEventListener("click", () => { const form = page.querySelector("[data-voucher-filter]"); form.reset(); resetDateFilter(form); pageNumber = 1; void loadVouchers(page); });
                 document.querySelector("[data-voucher-form]").addEventListener("submit", async event => {
                     event.preventDefault();
                     const form = event.currentTarget;

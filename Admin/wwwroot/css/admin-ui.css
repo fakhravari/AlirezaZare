@@ -482,26 +482,25 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 /* Receipt and dispatch editor needs room for its multi-column item table. */
-#admin-document-modal .modal-dialog {
-    width: min(96vw, 1500px);
+#admin-voucher-modal .modal-dialog {
+    width: 90vw;
     max-width: none;
     height: calc(100vh - 1.5rem);
     height: calc(100dvh - 1.5rem);
     margin: .75rem auto;
 }
 
-#admin-document-modal .modal-content {
+#admin-voucher-modal .modal-content {
     height: 100%;
 }
 
-#admin-document-modal .modal-body {
+#admin-voucher-modal .modal-body {
     min-height: 0;
     overflow-y: auto;
 }
 
 @media (max-width: 575.98px) {
-    #admin-document-modal .modal-dialog {
-        width: calc(100% - .5rem);
+    #admin-voucher-modal .modal-dialog {
         height: calc(100vh - .5rem);
         height: calc(100dvh - .5rem);
         margin: .25rem auto;
@@ -1016,10 +1015,9 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     .admin-product-english { grid-column: span 5; }
     .admin-product-unit { grid-column: span 2; }
     .admin-product-category { grid-column: span 8; }
-    .admin-product-brand,
+    .admin-product-brand { grid-column: span 4; }
     .admin-product-price,
-    .admin-product-discount,
-    .admin-product-limit { grid-column: span 4; }
+    .admin-product-discount { grid-column: span 6; }
 }
 
 @media (min-width: 1200px) {

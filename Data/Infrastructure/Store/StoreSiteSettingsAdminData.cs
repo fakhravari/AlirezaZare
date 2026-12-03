@@ -47,6 +47,7 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
         settings.VisualBrandName = model.VisualBrandName; settings.SupportPhoneDisplay = model.SupportPhoneDisplay;
         settings.SupportPhoneUri = model.SupportPhoneUri; settings.WhatsAppNumber = model.WhatsAppNumber;
         settings.PublicEmail = model.PublicEmail; settings.MediaCdnBaseUrl = model.MediaCdnBaseUrl;
+        if (settings.IdWarehouse != model.IdWarehouse) settings.IdentityUpdatedAtUtc = DateTime.UtcNow;
         settings.IdWarehouse = model.IdWarehouse; settings.FooterDescription = model.FooterDescription;
         settings.InstagramUrl = model.InstagramUrl; settings.TelegramUrl = model.TelegramUrl;
         settings.LinkedInUrl = model.LinkedInUrl; settings.SmtpHost = model.SmtpHost;

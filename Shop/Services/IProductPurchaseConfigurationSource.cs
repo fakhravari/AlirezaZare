@@ -4,6 +4,6 @@ namespace Shop.Services;
 
 public interface IProductPurchaseConfigurationSource
 {
-    Task<ProductPurchaseConfiguration?> ReadAsync(int productId, string salesPlanId,
+    Task<ProductPurchaseConfiguration?> ReadAsync(int productId, string salesPlanId, long? variantId,
         CancellationToken cancellationToken = default);
 }

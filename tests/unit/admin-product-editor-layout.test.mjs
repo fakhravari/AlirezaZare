@@ -25,19 +25,18 @@ test('product creation and editor keep requested rows after the shared modal set
   for (const width of [900, 1440, 375]) {
     await page.setViewportSize({width, height: 900});
     for (const id of ['product-create-modal', 'product-editor-modal']) {
-      const positions = await page.evaluate(id => Object.fromEntries(['name', 'english', 'unit', 'category', 'brand', 'price', 'discount', 'limit'].map(key => [key, document.querySelector(`#${id} .admin-product-${key}`).getBoundingClientRect().top])), id);
+      const positions = await page.evaluate(id => Object.fromEntries(['name', 'english', 'unit', 'category', 'brand', 'price', 'discount'].map(key => [key, document.querySelector(`#${id} .admin-product-${key}`).getBoundingClientRect().top])), id);
       if (width >= 768) {
         assert.equal(positions.name, positions.english);
         assert.equal(positions.name, positions.unit);
         assert.equal(positions.category, positions.brand);
         assert.equal(positions.price, positions.discount);
-        assert.equal(positions.price, positions.limit);
         assert.ok(positions.name < positions.category && positions.category < positions.price);
         const widths = await page.evaluate(id => Object.fromEntries(['name', 'english', 'unit', 'category', 'brand'].map(key => [key, document.querySelector(`#${id} .admin-product-${key}`).getBoundingClientRect().width])), id);
         assert.ok(widths.name > widths.unit && widths.english > widths.unit);
         assert.ok(widths.category > widths.brand);
       } else {
-        assert.ok(positions.name < positions.english && positions.english < positions.unit && positions.unit < positions.category && positions.category < positions.brand && positions.brand < positions.price && positions.price < positions.discount && positions.discount < positions.limit);
+        assert.ok(positions.name < positions.english && positions.english < positions.unit && positions.unit < positions.category && positions.category < positions.brand && positions.brand < positions.price && positions.price < positions.discount);
       }
     }
   }

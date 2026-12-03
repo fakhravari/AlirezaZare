@@ -43,6 +43,24 @@ test('cart caps variant and non-variant quantities by their warehouse stock', {s
   ]);
 });
 
+test('zero maximum permits more than 99 and ignores legacy minimum purchase quantity', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(`<script id="storeSalesPlans" type="application/json">${JSON.stringify({plans: [{id: 'regular', isDefault: true}], offers: [{productId: 3, salesPlanId: 'regular', stockQuantity: 200, maxPurchaseQuantity: 2147483647, isEnabled: true}], inventoryVariants: []})}</script>`);
+  await page.evaluate(() => { window.HNProducts = [{id: 3, name: 'کالا', image: 'images/simple.jpg', price: 200, minCartQuantity: 5, maxCartQuantity: 0}]; });
+  await page.addScriptTag({path: 'Shop/wwwroot/shop/js/store/cart.js'});
+  const quantities = await page.evaluate(() => {
+    const cart = window.HNCartModel.create({document, emit() {}, requireLogin: () => true, formatNumber: String, escapeHtml: String});
+    const product = {id: '3', name: 'کالا', price: 200, image: 'images/simple.jpg', salesPlanId: 'regular', salesPlanSnapshot: {id: 'regular', unitAmount: 200, currency: 'IRT'}, options: {priceOptions: [], accessories: []}};
+    cart.add(product, 1); const initial = cart.read()[0].quantity;
+    cart.add(product, 1); const next = cart.read()[0].quantity;
+    cart.update('3', 150); const large = cart.read()[0].quantity;
+    cart.update('3', 2); return [initial, next, large, cart.read()[0].quantity];
+  });
+  assert.deepEqual(quantities, [1, 2, 150, 2]);
+});
+
 test('checkout displays the saved order and starts payment for that order', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());

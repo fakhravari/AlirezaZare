@@ -5,6 +5,8 @@ namespace Shop.Data.Application.Store.Contracts;
 
 public interface IStoreCatalogAdminData
 {
+    Task<AdminOperationResult> PurchaseLimits(string? q, int page, int pageSize, CancellationToken cancellationToken);
+    Task<AdminOperationResult> UpdatePurchaseLimits(long id, ProductPurchaseLimitsInput input, CancellationToken cancellationToken);
     Task<AdminOperationResult> ProductAccessories(long id, CancellationToken cancellationToken);
     Task<AdminOperationResult> CreateProductAccessory(long id, ProductAccessoryInput input,
         CancellationToken cancellationToken);
@@ -60,6 +62,8 @@ public interface IStoreCatalogAdminData
         CancellationToken cancellationToken = default);
 }
 
+public sealed record ProductPurchaseLimitsInput(int MinimumRemainingQuantity, int MaxPurchaseQuantity);
+
 public sealed record ProductAccessoryInput(
     string Name,
     string? Description,
@@ -80,7 +84,6 @@ public sealed record ProductEditorInput(
     long UnitId,
     decimal PriceAmount,
     decimal DiscountPercent,
-    int MaxPurchaseQuantity,
     ProductUnitConversionInput[]? UnitConversions = null);
 
 public sealed record ProductBadgeInput(string? Title);
@@ -96,7 +99,6 @@ public sealed record ProductCreateInput(
     long UnitId,
     decimal PriceAmount,
     decimal DiscountPercent,
-    int MaxPurchaseQuantity,
     ProductUnitConversionInput[]? UnitConversions = null);
 
 public sealed record BrandInput(

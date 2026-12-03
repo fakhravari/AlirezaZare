@@ -12,11 +12,11 @@ public sealed class VouchersApiController(IWarehouseVouchersAdminData data) : Ad
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] long? warehouseId, [FromQuery] string? status,
-        [FromQuery] string? q,
+        [FromQuery] string? q, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
         [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
-        return Respond(await data.List(warehouseId, status, q, page, pageSize, cancellationToken));
+        return Respond(await data.List(warehouseId, status, q, from, to, page, pageSize, cancellationToken));
     }
 
     [HttpGet("lookups")]

@@ -15,13 +15,14 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     IVoucherNumberGenerator voucherNumberGenerator, System.Security.Claims.ClaimsPrincipal User) : IWarehouseVouchersAdminData
 {
     public async Task<AdminOperationResult> List(long? warehouseId, string? status,
-        string? q,
+        string? q, DateOnly? from, DateOnly? to,
         int page = 1, int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)
             || status is not (null or "D" or "F"))
             return Validation("فیلتر صفحه یا وضعیت سند معتبر نیست.");
+        if (from.HasValue && to.HasValue && from.Value > to.Value) return Validation("تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.");
 
         long[] allowed = await AllowedWarehouseIdsAsync(cancellationToken);
         if (!User.IsInRole("system.full-access") && warehouseId.HasValue && !allowed.Contains(warehouseId.Value))
@@ -67,6 +68,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         else if (!User.IsInRole("system.full-access"))
             query = query.Where(x => allowed.Contains(x.document.IdWarehouse));
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.document.StatusReference.Code == status);
+        if (from.HasValue) query = query.Where(x => x.document.VoucherDate >= from.Value);
+        if (to.HasValue) query = query.Where(x => x.document.VoucherDate <= to.Value);
         if (paging.Search.Length > 0)
             query = query.Where(x => (x.document.ExternalReference ?? "").Contains(paging.Search)
                                      || (x.document.CustomerOrderKey ?? "").Contains(paging.Search)
@@ -81,7 +84,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             .ThenByDescending(x => x.document.VoucherNumber).Skip(paging.Offset).Take(paging.PageSize).Select(x =>
                 new VoucherListItem(x.document.Id, x.document.IdWarehouse, x.document.IdVoucherType,
                     x.document.IdParty, x.document.IdSalesPlanReference, x.document.VoucherNumber,
-                    x.document.VoucherDate,
+                    x.document.VoucherDate, x.document.CreatedAtUtc,
                     x.document.StatusReference.Code, x.document.StatusReference.NameFa,
                     x.warehouse.Company.Name + " / " + x.warehouse.Name + " (" + x.warehouse.Code + ")",
                     x.type.Name, x.type.Direction, x.type.AffectsStock,
@@ -658,6 +661,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         long SalesPlanId,
         long VoucherNumber,
         DateOnly VoucherDate,
+        DateTime CreatedAtUtc,
         string Status,
         string StatusName,
         string Warehouse,

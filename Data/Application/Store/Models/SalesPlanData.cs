@@ -158,7 +158,7 @@ public sealed record SalesPlanCatalog(
                     return string.IsNullOrWhiteSpace(specification.Key) || specification.Key.Length > 80 || string.IsNullOrWhiteSpace(specification.Value) || specification.Value.Length > 240;
                 }) ||
                 offer.DiscountPercent is < 0 or >= 100 ||
-                offer.StockQuantity < 0 || offer.MaxPurchaseQuantity is < 1 or > 99)
+                offer.StockQuantity < 0 || offer.MaxPurchaseQuantity < 1)
                 throw new InvalidDataException("Invalid, duplicate, or unreferenced product sales offer.");
         }
 

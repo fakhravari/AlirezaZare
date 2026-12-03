@@ -24,6 +24,7 @@ test('warehouse allocation stores its name directly without a warehouse-type loo
   await page.evaluate(() => window.AdminDefinitions.initialize(document));
   await page.locator('[data-definition-create]').click();
   const form = page.locator('[data-definition-form]');
+  assert.equal(await form.locator('[name=isSiteWarehouse]').count(), 0);
   assert.equal(await form.locator('[name=name]').getAttribute('type'), 'text');
   await form.locator('[name=companyId]').selectOption('1');
   await form.locator('[name=code]').fill('SALES-MAIN');

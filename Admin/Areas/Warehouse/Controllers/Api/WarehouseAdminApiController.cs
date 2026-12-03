@@ -98,7 +98,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         if (!fullAccess && warehouseId.HasValue && !allowed.Contains(warehouseId.Value)) return Forbid();
 
         var table = new DataTable("موجودی انبار");
-        foreach (string column in new[] { "شرکت / انبار", "کد کالا", "نام کالا", "طرح فروش", "واحد اصلی", "موجودی", "حداقل", "حداکثر تعداد در سبد", "وضعیت" })
+        foreach (string column in new[] { "شرکت / انبار", "کد کالا", "نام کالا", "طرح فروش", "واحد اصلی", "موجودی", "حداقل", "حداکثر در سبد", "وضعیت" })
             table.Columns.Add(column, typeof(object));
 
         const int batchSize = 100;

@@ -19,6 +19,7 @@
             "Admin/Areas/Store/Views/Coupons/_CouponEditor.cshtml",
             "Admin/Areas/Store/Views/Coupons/Report.cshtml",
             "Admin/Areas/Store/Views/Catalog/ProductDetails.cshtml",
+            "Admin/Areas/Store/Views/Catalog/PurchaseLimits.cshtml",
             "Admin/Areas/Store/Views/Catalog/Badges.cshtml",
             "Admin/Areas/Store/Views/Features/Faq.cshtml",
             "Admin/Areas/Store/Views/Features/Geography.cshtml",
