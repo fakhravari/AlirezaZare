@@ -903,19 +903,19 @@
                     const api = this.api();
                     let previousGroup = null;
                     api.rows({ page: "current" }).every(function () {
-                        const row = this.node(), group = row.cells[groupColumn]?.textContent.trim() || "—";
-                        row.hidden = collapsedGroups.has(group);
-                        if (group === previousGroup) return;
-                        previousGroup = group;
+                        const row = this.node(), group = row.cells[groupColumn]?.textContent.trim() || "—", groupKey = row.dataset.adminGroupKey || group;
+                        row.hidden = collapsedGroups.has(groupKey);
+                        if (groupKey === previousGroup) return;
+                        previousGroup = groupKey;
                         const heading = document.createElement("tr"), cell = document.createElement("th"), button = document.createElement("button");
                         heading.className = "admin-datatable-group"; cell.scope = "rowgroup"; cell.colSpan = api.columns(":visible").count();
-                        button.type = "button"; button.className = "admin-datatable-group-toggle"; button.setAttribute("aria-expanded", String(!collapsedGroups.has(group)));
+                        button.type = "button"; button.className = "admin-datatable-group-toggle"; button.setAttribute("aria-expanded", String(!collapsedGroups.has(groupKey)));
                         button.textContent = `${header.cells[groupColumn].textContent.trim()}: ${group}`;
                         button.addEventListener("click", () => {
-                            if (collapsedGroups.has(group)) collapsedGroups.delete(group); else collapsedGroups.add(group);
-                            const collapsed = collapsedGroups.has(group);
+                            if (collapsedGroups.has(groupKey)) collapsedGroups.delete(groupKey); else collapsedGroups.add(groupKey);
+                            const collapsed = collapsedGroups.has(groupKey);
                             button.setAttribute("aria-expanded", String(!collapsed));
-                            api.rows({ page: "current" }).every(function () { const item = this.node(); if ((item.cells[groupColumn]?.textContent.trim() || "—") === group) item.hidden = collapsed; });
+                            api.rows({ page: "current" }).every(function () { const item = this.node(), key = item.dataset.adminGroupKey || item.cells[groupColumn]?.textContent.trim() || "—"; if (key === groupKey) item.hidden = collapsed; });
                         });
                         cell.append(button);
                         heading.append(cell); row.before(heading);

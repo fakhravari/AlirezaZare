@@ -728,13 +728,13 @@
         const renderRows = () => {
             const table = rows.closest("table"); ui.destroyDataTable?.(table);
             rows.replaceChildren();
-            for (const link of data.links) {
+            for (const link of [...data.links].sort((first, second) => first.idWarehouse - second.idWarehouse)) {
                 if (warehouseFilter.value && String(link.idWarehouse) !== warehouseFilter.value) continue;
                 const warehouseRow = data.warehouses.find(item => item.id === link.idWarehouse);
                 const planRow = data.plans.find(item => item.id === link.idStockOwner);
                 if (!warehouseRow || !planRow) continue;
                 const companyRow = data.companies.find(item => item.id === warehouseRow.idCompany);
-                const row = element("tr");
+                const row = element("tr"); row.dataset.adminGroupKey = String(link.idWarehouse);
                 row.append(element("td", `${companyRow?.name || "—"} / ${warehouseRow.name} (${warehouseRow.code})`), element("td", planRow.displayName), element("td", link.isDefault ? "پیش‌فرض" : ""));
                 const actions = element("td"), remove = actionButton("حذف اتصال", "fa-link-slash", "btn btn-sm btn-outline-danger");
                 remove.dataset.adminConfirm = "اتصال این مالک به انبار حذف شود؟";
