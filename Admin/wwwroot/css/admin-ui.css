@@ -168,9 +168,13 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     width: 100%;
 }
 
+.dt-container .dt-scroll { min-width: 0; max-width: 100%; }
+.dt-container .dt-scroll-body { overscroll-behavior-x: contain; }
+
 #content .admin-page table[data-admin-datatable] > thead { display: table-header-group; }
 #content .admin-page table[data-admin-datatable] > tbody { display: table-row-group; }
 #content .admin-page table[data-admin-datatable] > :is(thead, tbody) > tr { display: table-row; }
+#content .admin-page table[data-admin-datatable] > tbody > tr[hidden] { display: none; }
 #content .admin-page table[data-admin-datatable] > :is(thead, tbody) > tr > :is(th, td) { display: table-cell; }
 
 #content :is(#published-products-section, #product-drafts-section) .table-responsive:has(.admin-catalog-products-table) {
@@ -365,7 +369,6 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 .dt-container table.dataTable.admin-catalog-products-table {
-    width: 100% !important;
     table-layout: fixed;
 }
 
@@ -2095,6 +2098,14 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     color: #687b85;
     text-align: center;
 }
+
+.admin-voucher-type-filters { display: flex; flex-wrap: wrap; gap: .75rem; }
+.admin-voucher-type-filters fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; margin: 0; padding: .65rem .8rem .8rem; border: 1px solid #cbdbe7; border-radius: .65rem; background: #f6fafc; }
+.admin-voucher-type-filters legend { float: none; width: auto; margin: 0; padding: 0 .3rem; color: #34566d; font-size: .8rem; font-weight: 700; }
+.admin-voucher-type-filters label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.25rem; margin: 0; padding: .35rem .7rem; border: 1px solid #d4e2eb; border-radius: .45rem; background: #fff; color: #263e50; cursor: pointer; }
+.admin-voucher-type-filters label:has(input:checked) { border-color: #8bbce0; background: #eaf5fd; }
+.admin-voucher-type-filters input { float: none; flex: none; margin: 0; }
+.admin-voucher-type-filters input:focus-visible { outline: 2px solid #166aaf; outline-offset: 2px; }
 
 .admin-filter-bar > .form-control,
 .admin-filter-bar > .form-select,

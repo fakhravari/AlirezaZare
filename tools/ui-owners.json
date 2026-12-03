@@ -30,6 +30,7 @@
             "Admin/Areas/Store/Views/Features/Feedback.cshtml",
             "Admin/Areas/Store/Views/Features/Testimonials.cshtml",
             "Admin/Areas/Store/Views/Features/ContactMessages.cshtml",
+            "Admin/Areas/Store/Views/Features/NewsletterSubscribers.cshtml",
             "Admin/Areas/Store/Views/Features/AccountMessages.cshtml",
             "Admin/Areas/Store/Views/Features/PaidOrdersDispatch.cshtml",
             "Admin/Areas/Store/Views/Catalog/Index.cshtml",
@@ -57,6 +58,8 @@
             "Admin/wwwroot/js/admin-feedback.js",
             "Admin/wwwroot/js/admin-home-testimonials.js",
             "Admin/wwwroot/js/admin-contact-messages.js",
+            "Admin/wwwroot/js/admin-newsletter-subscribers.js",
+            "Admin/wwwroot/js/admin-store-reports.js",
             "Admin/wwwroot/js/admin-account-messages.js",
             "Admin/wwwroot/js/admin-paid-orders-dispatch.js"
           ],

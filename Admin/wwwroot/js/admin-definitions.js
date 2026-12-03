@@ -265,7 +265,9 @@
             }
             row.append(actions); body.append(row);
         }
-        ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
+        const table = page.querySelector("[data-admin-datatable]");
+        if (page.dataset.definitionSection === "voucher-types") table.dataset.adminGroupColumn = "1";
+        ui.refreshDataTable(table);
         setStatus(page, visibleRows.length ? "" : (referenceType ? "مرجعی با این نوع پیدا نشد." : (productFilter || statusFilter) ? "تنوعی با این فیلترها پیدا نشد." : "موردی ثبت نشده است."));
     }
     function renderProductUnitTree(page, rows, config) {
@@ -722,6 +724,7 @@
         }
         warehouseFilter.value = data.warehouses.some(item => String(item.id) === selectedWarehouse) ? selectedWarehouse : "";
         const renderRows = () => {
+            const table = rows.closest("table"); ui.destroyDataTable?.(table);
             rows.replaceChildren();
             for (const link of data.links) {
                 if (warehouseFilter.value && String(link.idWarehouse) !== warehouseFilter.value) continue;
@@ -744,6 +747,7 @@
                 actions.append(remove); row.append(actions);
                 rows.append(row);
             }
+            ui.refreshDataTable?.(table);
         };
         warehouseFilter.onchange = renderRows;
         renderRows();

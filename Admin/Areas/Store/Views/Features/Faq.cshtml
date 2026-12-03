@@ -54,7 +54,7 @@
                     <form class="row g-2 align-items-end mb-3" data-mag-reference-form>
                         @Html.AntiForgeryToken()<div class="col-md-4"><label class="form-label" for="mag-reference-value">مقدار تازه</label><input class="form-control" id="mag-reference-value" name="value" required maxlength="300"/></div><div class="col-md-5"><label class="form-label" for="mag-reference-article">مقالهٔ مرتبط</label><select class="form-select" id="mag-reference-article" name="articleId" required><option value="">انتخاب مقاله</option></select></div><div class="col-md-3"><button class="btn btn-primary" type="submit" data-mag-reference-submit>افزودن و اتصال</button></div>
                     </form>
-                    <div class="table-responsive"><table class="table table-sm table-striped mb-0"><thead><tr><th scope="col">مقدار تعریف‌شده</th><th scope="col">عملیات</th></tr></thead><tbody data-mag-reference-rows></tbody></table></div>
+                    <div class="table-responsive"><table class="table table-sm table-striped mb-0" data-admin-datatable data-admin-table-mode="server" data-admin-table-export="false"><thead><tr><th scope="col">مقدار تعریف‌شده</th><th scope="col">عملیات</th></tr></thead><tbody data-mag-reference-rows></tbody></table></div>
                 </section>
                 <div class="admin-data-status small text-muted" data-mag-status role="status" aria-live="polite">در حال دریافت مقاله‌ها…</div>
                 <div class="table-responsive">

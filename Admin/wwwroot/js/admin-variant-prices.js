@@ -290,7 +290,7 @@
         } catch (error) {
             if (!page.isConnected || serial !== page._planSerial) return;
             message.textContent = error.message || "دریافت طرح‌ها ناموفق بود.";
-            page._planSettings = []; page.querySelector("[data-plan-list]").replaceChildren();
+            page._planSettings = []; renderPlanRows(page);
             page.querySelector("[data-plan-count]").textContent = "";
             const pager = page.querySelector("[data-plan-pagination]"); if (pager) pager.hidden = true;
             form.elements.id.replaceChildren(new Option("انتخاب طرح", "")); showPlanSettings(page);
@@ -301,6 +301,7 @@
         const pages = Math.max(1, Math.ceil(plans.length / pageSize));
         page._planPage = Math.min(pages, Math.max(1, page._planPage || 1));
         const list = page.querySelector("[data-plan-list]");
+        const table = list.closest("table"); ui.destroyDataTable?.(table);
         list.replaceChildren(...plans.slice((page._planPage - 1) * pageSize, page._planPage * pageSize).map(plan => {
                 const row = document.createElement("tr");
                 const utcDate = value => value ? `${new Date(value).toISOString().slice(0, 16).replace("T", " ")}` : "بدون محدودیت";
@@ -320,6 +321,7 @@
                 row.append(action);
                 return row;
             }));
+        ui.refreshDataTable?.(table);
         ui.renderNumberedPagination(page.querySelector("[data-plan-pagination]"), page._planPage, pages,
             target => { page._planPage = target; renderPlanRows(page); }, "صفحه‌بندی طرح‌های فروش");
     }

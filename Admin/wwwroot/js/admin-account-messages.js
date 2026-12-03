@@ -11,7 +11,7 @@
         const id = ++serial, params = new URLSearchParams(new FormData(page.querySelector("[data-account-message-filter]"))); params.set("page", String(pageNumber)); status(page, "در حال دریافت پیام‌ها…");
         try {
             const data = await ui.getJson(`${page.dataset.api}?${params}`); if (id !== serial) return;
-            const rows = page.querySelector("[data-account-message-rows]"); rows.replaceChildren();
+            const rows = page.querySelector("[data-account-message-rows]"); ui.destroyDataTable?.(rows.closest("table")); rows.replaceChildren();
             for (const item of data.items || []) {
                 const row = document.createElement("tr");
                 [window.AdminUI.formatDateTime(item.createdAtUtc), `${item.firstName} ${item.lastName}`, item.email, item.title, categoryLabels[item.category] || item.category, item.isRead ? "خوانده‌شده" : "خوانده‌نشده"].forEach(value => row.append(el("td", value)));

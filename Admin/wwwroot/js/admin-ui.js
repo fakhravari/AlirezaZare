@@ -777,6 +777,7 @@
     };
 
     const dataTableInstances = new WeakMap();
+    const collapsedTableGroups = new WeakMap();
 
     function destroyDataTable(table) {
         if (!table) return;
@@ -846,6 +847,7 @@
         if ([...(table.tBodies[0]?.rows || [])].some(row => [...row.cells].some(cell => cell.colSpan > 1))) return;
         const rowCount = table.tBodies[0]?.rows.length || 0;
         const expectedColumns = header ? [...header.cells].reduce((total, cell) => total + cell.colSpan, 0) : 0;
+        if (!expectedColumns) return;
         const malformedRow = [...(table.tBodies[0]?.rows || [])].find(row => [...row.cells].reduce((total, cell) => total + cell.colSpan, 0) !== expectedColumns);
         if (expectedColumns && malformedRow) {
             console.error(`جدول مدیریت راه‌اندازی نشد: تعداد ستون‌های ردیف با سرستون برابر نیست (${table.id || "بدون شناسه"}).`);
@@ -853,11 +855,14 @@
         }
         const externallyPaged = table.dataset.adminTableMode === "server";
         const catalogProductsGrid = table.matches(".admin-catalog-products-table");
+        const groupColumn = table.dataset.adminGroupColumn == null ? null : Number(table.dataset.adminGroupColumn);
+        const collapsedGroups = collapsedTableGroups.get(table) || new Set();
+        collapsedTableGroups.set(table, collapsedGroups);
         const pageLength = Number(table.dataset.adminPageLength) || 25;
         const pageLengths = [...new Set([10, pageLength, 25, 50, 100])].sort((a, b) => a - b);
         const supportsButtons = window.DataTable.ext?.feature?.some(feature => feature.cFeature === "B") === true;
         const topStart = [];
-        if (supportsButtons) topStart.push({ buttons: [{
+        if (supportsButtons && table.dataset.adminTableExport !== "false") topStart.push({ buttons: [{
             extend: "excelHtml5",
             text: externallyPaged ? "Excel · صفحهٔ جاری" : "خروجی Excel",
             className: "btn btn-default btn-sm",
@@ -891,13 +896,41 @@
             searching: !externallyPaged && table.dataset.adminTableSearch !== "false",
             ordering: !externallyPaged,
             order: [],
+            ...(Number.isInteger(groupColumn) && groupColumn >= 0 && groupColumn < expectedColumns ? {
+                orderFixed: [[groupColumn, "asc"]],
+                drawCallback: function () {
+                    const api = this.api();
+                    let previousGroup = null;
+                    api.rows({ page: "current" }).every(function () {
+                        const row = this.node(), group = row.cells[groupColumn]?.textContent.trim() || "—";
+                        row.hidden = collapsedGroups.has(group);
+                        if (group === previousGroup) return;
+                        previousGroup = group;
+                        const heading = document.createElement("tr"), cell = document.createElement("th"), button = document.createElement("button");
+                        heading.className = "table-secondary"; cell.scope = "rowgroup"; cell.colSpan = api.columns(":visible").count();
+                        button.type = "button"; button.className = "btn btn-sm btn-default"; button.setAttribute("aria-expanded", String(!collapsedGroups.has(group)));
+                        button.textContent = `${collapsedGroups.has(group) ? "▸" : "▾"} ${group}`;
+                        button.addEventListener("click", () => {
+                            if (collapsedGroups.has(group)) collapsedGroups.delete(group); else collapsedGroups.add(group);
+                            const collapsed = collapsedGroups.has(group);
+                            button.setAttribute("aria-expanded", String(!collapsed)); button.textContent = `${collapsed ? "▸" : "▾"} ${group}`;
+                            api.rows({ page: "current" }).every(function () { const item = this.node(); if ((item.cells[groupColumn]?.textContent.trim() || "—") === group) item.hidden = collapsed; });
+                        });
+                        cell.append(button);
+                        heading.append(cell); row.before(heading);
+                    });
+                }
+            } : {}),
             autoWidth: false,
-            scrollX: false,
+            scrollX: !Number.isInteger(groupColumn),
             scrollY: "",
             deferRender: true,
             info: !externallyPaged,
             infoCallback: (settings, start, end, max, total) => `نمایش ${new Intl.NumberFormat("fa-IR").format(start)} تا ${new Intl.NumberFormat("fa-IR").format(end)} از ${new Intl.NumberFormat("fa-IR").format(total)} ردیف`,
             columnDefs
+        });
+        table.closest(".dt-container")?.querySelectorAll(".dt-scroll-head table, .dt-scroll-foot table").forEach(clone => {
+            for (const attribute of [...clone.attributes]) if (attribute.name.startsWith("data-")) clone.removeAttribute(attribute.name);
         });
         table.closest(".dt-container")?.querySelector(".dt-length select")?.setAttribute("data-native-select", "");
         instance.on("draw", localizePaging);
@@ -914,6 +947,10 @@
         }
         localizePaging();
     }
+
+    document.addEventListener("shown.bs.modal", event => {
+        event.target.querySelectorAll?.("[data-admin-datatable]").forEach(table => getDataTable(table)?.columns.adjust());
+    });
 
     function renderNumberedPagination(container, currentPage, totalPages, onPage, label = "صفحه‌بندی") {
         if (!container) return;

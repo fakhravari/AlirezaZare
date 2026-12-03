@@ -69,6 +69,7 @@
         }
 
         function renderTable(result) {
+            const table = page.querySelector("[data-admin-datatable]"); ui.destroyDataTable?.(table);
             const headings = page.querySelector("[data-report-headings]");
             const body = page.querySelector("[data-report-rows]");
             const config = reports[type];
@@ -99,6 +100,7 @@
                 }
                 body.append(row);
             }
+            ui.refreshDataTable?.(table);
             const pagination = page.querySelector("[data-report-pagination]");
             const pages = Math.max(1, Math.ceil((result.total || 0) / (result.pageSize || 50)));
             ui.renderNumberedPagination(pagination, pageNumber, pages,
@@ -112,6 +114,7 @@
         async function load() {
             const requestId = ++serial;
             page.querySelector("[data-report-status]").textContent = "در حال دریافت گزارش…";
+            ui.destroyDataTable?.(page.querySelector("[data-admin-datatable]"));
             page.querySelector("[data-report-rows]").replaceChildren();
             try {
                 const result = await ui.getJson(`${page.dataset.api}?${queryString()}`);

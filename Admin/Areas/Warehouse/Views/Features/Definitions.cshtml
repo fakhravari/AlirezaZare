@@ -40,7 +40,7 @@
                     </select>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-striped table-hover align-middle">
+                    <table class="table table-striped table-hover align-middle" data-admin-datatable data-admin-table-mode="server" data-admin-table-export="false">
                         <thead>
                         <tr>
                             <th>شرکت / انبار</th><th>مالک / طرح</th><th>پیش‌فرض</th><th>عملیات</th>
@@ -138,16 +138,16 @@
                     }
                     @if (Model.FeatureId == "voucher-types")
                     {
-                        <div class="admin-filter-bar d-flex flex-wrap align-items-center gap-3 mb-3" data-voucher-type-filters>
-                            <fieldset class="d-flex align-items-center flex-wrap gap-2 border-0 p-0 m-0">
-                                <legend class="small fw-semibold mb-0">جهت</legend>
-                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-direction-filter="R" checked/>رسید</label>
-                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-direction-filter="I" checked/>حواله</label>
+                        <div class="admin-filter-bar admin-voucher-type-filters mb-3" data-voucher-type-filters>
+                            <fieldset>
+                                <legend>جهت سند</legend>
+                                <label><input class="form-check-input" type="checkbox" data-voucher-direction-filter="R" checked/><span>رسید</span></label>
+                                <label><input class="form-check-input" type="checkbox" data-voucher-direction-filter="I" checked/><span>حواله</span></label>
                             </fieldset>
-                            <fieldset class="d-flex align-items-center flex-wrap gap-2 border-0 p-0 m-0">
-                                <legend class="small fw-semibold mb-0">اثر بر موجودی</legend>
-                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-affects-filter="true" checked/>مؤثر</label>
-                                <label class="form-check form-check-inline mb-0"><input class="form-check-input" type="checkbox" data-voucher-affects-filter="false" checked/>بدون اثر</label>
+                            <fieldset>
+                                <legend>اثر بر موجودی</legend>
+                                <label><input class="form-check-input" type="checkbox" data-voucher-affects-filter="true" checked/><span>مؤثر</span></label>
+                                <label><input class="form-check-input" type="checkbox" data-voucher-affects-filter="false" checked/><span>بدون اثر</span></label>
                             </fieldset>
                         </div>
                     }

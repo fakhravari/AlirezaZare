@@ -1833,11 +1833,13 @@
     const magazineReferenceKinds = Object.freeze({ categories: ["category", "دسته‌ها", "categories"], branches: ["branch", "شاخه‌ها", "branches"], topics: ["topic", "موضوع‌ها", "topics"], areas: ["area", "حوزه‌ها", "areas"] });
     function renderMagazineReferences(page) {
         const kind = page.__magReferenceKind || "categories", [apiKind, label, key] = magazineReferenceKinds[kind], rows = page.querySelector("[data-mag-reference-rows]");
+        const table = rows.closest("table"); ui.destroyDataTable?.(table);
         rows.replaceChildren();
         for (const value of page.__magReferences?.[key] || []) {
             const row = document.createElement("tr"), text = document.createElement("td"), actions = document.createElement("td"), remove = document.createElement("button");
             text.textContent = value; remove.type = "button"; remove.className = "btn btn-sm btn-danger"; remove.dataset.magReferenceDelete = value; remove.dataset.magReferenceDeleteKind = kind; remove.textContent = "حذف"; ui.withIcon(remove, "fa-trash-can"); actions.append(remove); row.append(text, actions); rows.append(row);
         }
+        ui.refreshDataTable?.(table);
         page.querySelector("[data-mag-reference-form] label").textContent = `مقدار تازه برای ${label}`;
         const articleSelect = page.querySelector("[name=articleId]"), selectedArticleId = articleSelect.value;
         articleSelect.replaceChildren(new Option("انتخاب مقاله", ""), ...(page.__magArticles || []).map(article => new Option(`${article.title} · ${article.articleKey}`, article.id)));
@@ -1856,7 +1858,7 @@
         const statusNode = page.querySelector("[data-mag-status]"), body = page.querySelector("[data-mag-rows]");
         try {
             page.__magReferences = await ui.getJson(`${page.dataset.api}/references`);
-            const rows = await ui.getJson(page.dataset.api); page.__magArticles = rows; renderMagazineReferences(page); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
+            const rows = await ui.getJson(page.dataset.api); page.__magArticles = rows; renderMagazineReferences(page); ui.destroyDataTable(body.closest("table")); body.replaceChildren();
             rows.forEach(item => {
                 const tr = document.createElement("tr");
                 for (const text of [item.title, item.articleKey, ui.formatNumber(item.count), item.isPublished ? "منتشرشده" : "پیش‌نویس"]) { const td = document.createElement("td"); td.textContent = text; tr.append(td); }
@@ -1864,7 +1866,7 @@
                 for (const [label, action, icon] of [["ویرایش", "edit", "fa-pen-to-square"], ["تصویر", "image", "fa-image"], ["حذف", "delete", "fa-trash-can"]]) { const button = document.createElement("button"); button.type = "button"; button.className = `btn btn-sm ${action === "delete" ? "btn-danger" : "btn-default"} me-1`; button.dataset.magAction = action; if (action === "delete") button.dataset.adminConfirm = "مقاله حذف شود؟"; button.dataset.id = item.id; button.dataset.articleKey = item.articleKey; button.dataset.articleTitle = item.title; button.textContent = label; ui.withIcon(button, icon); td.append(button); }
                 tr.append(td); body.append(tr);
             });
-            ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
+            ui.refreshDataTable(body.closest("table"));
             statusNode.textContent = rows.length ? "" : "مقاله‌ای ثبت نشده است.";
         } catch (error) { statusNode.textContent = error.message || "دریافت مقاله‌ها ناموفق بود."; }
     }

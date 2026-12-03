@@ -31,6 +31,7 @@
                 if (currentRequest !== requestId) return;
 
                 const body = page.querySelector("[data-newsletter-rows]");
+                const table = body.closest("table"); ui.destroyDataTable?.(table);
                 body.replaceChildren();
                 for (const item of result.items || []) {
                     const row = document.createElement("tr");
@@ -72,6 +73,7 @@
                     row.append(actionCell);
                     body.append(row);
                 }
+                ui.refreshDataTable?.(table);
 
                 page.querySelector("[data-newsletter-status]").textContent = `${number.format(result.total || 0)} عضو`;
                 const hasNext = result.hasNext === true;
