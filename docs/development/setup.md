@@ -15,7 +15,7 @@ dotnet build Shop.sln --artifacts-path C:\AlirezaZare-build-artifacts\build
 dotnet run --project Shop/Shop.csproj --artifacts-path C:\AlirezaZare-build-artifacts\run
 ```
 
-پروفایل اجرا، پورت و environment را از `Shop/Properties/launchSettings.json` بررسی کنید. پنل مستقل است و با پروژهٔ `Admin/Admin.csproj` اجرا می‌شود؛ پروفایل `Shop.Admin` در `Admin/Properties/launchSettings.json` به‌صورت پیش‌فرض از HTTPS روی پورت ۵۳۵۴۴ و HTTP روی پورت ۵۳۵۴۳ استفاده می‌کند. هر دو به SQL Server و `Data/Data.csproj` وابسته‌اند؛ اتصال را از تنظیمات environment/User Secrets بگیرید و مقدار secret را در سند یا خروجی ترمینال ثبت نکنید. خروجی و intermediateهای .NET باید با `--artifacts-path` زیر `C:\AlirezaZare-build-artifacts\` باشند؛ در Visual Studio ساخت محلی را به این مسیر هدایت کنید و از مسیر پیش‌فرض `bin/obj` استفاده نکنید.
+پروفایل اجرا، پورت و environment را از `Shop/Properties/launchSettings.json` بررسی کنید. پنل مستقل است و با پروژهٔ `Admin/Admin.csproj` اجرا می‌شود؛ پروفایل `Shop.Admin` در `Admin/Properties/launchSettings.json` به‌صورت پیش‌فرض از HTTPS روی پورت ۵۳۶۱۱ و HTTP روی پورت ۵۳۶۱۰ استفاده می‌کند. هر دو به SQL Server و `Data/Data.csproj` وابسته‌اند؛ اتصال را از تنظیمات environment/User Secrets بگیرید و مقدار secret را در سند یا خروجی ترمینال ثبت نکنید. خروجی و intermediateهای .NET باید با `--artifacts-path` زیر `C:\AlirezaZare-build-artifacts\` باشند؛ در Visual Studio ساخت محلی را به این مسیر هدایت کنید و از مسیر پیش‌فرض `bin/obj` استفاده نکنید.
 
 نسخهٔ همهٔ بسته‌های NuGet در `Directory.Packages.props` ریشهٔ مخزن نگهداری می‌شود. پروژه‌ها فقط `PackageReference` بدون نسخه تعریف می‌کنند؛ برای افزودن بسته، نسخه را در فایل مرکزی ثبت و سپس ارجاع پروژه را بدون ویژگی `Version` اضافه کنید. بستهٔ `FluentFTP` تنها در پروژهٔ Data مصرف می‌شود.
 
@@ -45,7 +45,7 @@ git diff --check
 ## تشخیص خطا
 
 - خطای DB: connection string محیط جاری و دسترسی SQL را بررسی کنید؛ کد 500 را با fallback دمو مخفی نکنید.
-- پورت اشغال: پروفایل اجرا را بررسی یا پورت آزاد صریح انتخاب کنید.
+- خطای اتصال پورت: علاوه بر فرایندهای در حال شنود، محدوده‌های رزروشدهٔ ویندوز را با `netsh interface ipv4 show excludedportrange protocol=tcp` و دستور متناظر `ipv6` بررسی و پورت آزاد خارج از آن‌ها انتخاب کنید.
 - CSS/JS قدیمی: URL واقعی، `asp-append-version` و cache مرورگر را بررسی کنید.
 - شکست npm check: ببینید کدام script شکست خورده؛ `npm run check` زنجیره‌ای است و شکست مرحلهٔ اول مراحل بعدی را اجرا نمی‌کند.
 

@@ -69,29 +69,16 @@
             </section>
         }
 
-        @if (Model.FeatureId == "references")
-        {
-            <section class="panel panel-inverse">
-                <div class="panel-heading">
-                    <h2 class="panel-title">تعریف مرجع</h2>
-                </div>
-                <div class="panel-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-                    <p class="mb-0">برای ثبت شخص، سازمان، انبار یا مرجع دیگر، اطلاعات مرجع جدید را وارد کنید.</p>
-                    <button type="button" class="btn btn-primary" data-definition-create><i class="fa fa-plus me-1" aria-hidden="true"></i>تعریف مرجع جدید</button>
-                </div>
-            </section>
-        }
-
         @if (Model.FeatureId != "variant-names")
         {
             <section class="panel panel-inverse">
                 <div class="panel-heading">
                     <h2 class="panel-title">@(Model.FeatureId == "warehouses" ? "تخصیص انبار به شرکت" : Model.FeatureId == "references" ? "مراجع ثبت‌شده" : Model.FeatureId == "units" ? "درخت گروه‌های واحد و واحدها" : Model.FeatureId == "variants" ? "اتصال تنوع به محصول" : "موارد ثبت‌شده")</h2>
                     <div class="panel-heading-btn">
-                        @if (Model.FeatureId != "references" && Model.FeatureId != "product-units")
+                        @if (Model.FeatureId != "product-units")
                         {
                             <button type="button" class="btn btn-primary btn-sm" data-definition-create>
-                                <i class="fa fa-plus me-1" aria-hidden="true"></i>@(Model.FeatureId == "warehouses" ? "افزودن تخصیص" : Model.FeatureId == "units" ? "افزودن واحد" : "افزودن")
+                                <i class="fa fa-plus me-1" aria-hidden="true"></i>@(Model.FeatureId == "warehouses" ? "افزودن تخصیص" : Model.FeatureId == "references" ? "تعریف مرجع جدید" : Model.FeatureId == "units" ? "افزودن واحد" : "افزودن")
                             </button>
                         }
                     </div>
@@ -100,14 +87,16 @@
                     @if (Model.FeatureId == "references")
                     {
                         <div class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3">
-                            <label class="visually-hidden" for="warehouse-reference-type-filter">فیلتر بر اساس نوع مرجع</label>
-                            <select id="warehouse-reference-type-filter" class="form-select" data-reference-type-filter>
-                                <option value="">همهٔ مراجع</option>
-                                <option value="Person">شخص</option>
-                                <option value="Organization">سازمان</option>
-                                <option value="Warehouse">انبار</option>
-                                <option value="Other">سایر</option>
-                            </select>
+                            <div class="admin-stock-owner-filter">
+                                <label class="visually-hidden" for="warehouse-reference-type-filter">فیلتر بر اساس نوع مرجع</label>
+                                <select id="warehouse-reference-type-filter" class="form-select" data-reference-type-filter>
+                                    <option value="">همهٔ مراجع</option>
+                                    <option value="Person">شخص</option>
+                                    <option value="Organization">سازمان</option>
+                                    <option value="Warehouse">انبار</option>
+                                    <option value="Other">سایر</option>
+                                </select>
+                            </div>
                         </div>
                     }
                     @if (Model.FeatureId == "variants")

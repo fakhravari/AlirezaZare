@@ -125,7 +125,9 @@
                 if (format === "siteWarehouse") value = value ? "بله" : "خیر";
                 if (format === "attributes") value = Array.isArray(value) ? value.map(attribute => `${attribute.label}: ${attribute.display}`).join("، ") : "—";
                 if (format === "ownerType") value = value === 1 ? "طرح فروش" : "مالک کالا";
-                row.append(element("td", esc(value)));
+                const cell = element("td", esc(value));
+                if (page.dataset.definitionSection === "voucher-types" && key === "affectsStock") cell.dataset.order = item.affectsStock ? "0" : "1";
+                row.append(cell);
             }
             const actions = element("td", null, "text-nowrap");
             if (item.isActive === false && page.dataset.definitionSection === "units" && page.dataset.canEdit === "true") {
@@ -266,7 +268,8 @@
             row.append(actions); body.append(row);
         }
         const table = page.querySelector("[data-admin-datatable]");
-        if (page.dataset.definitionSection === "voucher-types") table.dataset.adminGroupColumn = "1";
+        if (page.dataset.definitionSection === "voucher-types") { table.dataset.adminGroupColumn = "1"; table.dataset.adminOrderColumn = "2"; }
+        if (page.dataset.definitionSection === "references") table.dataset.adminTableScrollX = "false";
         ui.refreshDataTable(table);
         setStatus(page, visibleRows.length ? "" : (referenceType ? "مرجعی با این نوع پیدا نشد." : (productFilter || statusFilter) ? "تنوعی با این فیلترها پیدا نشد." : "موردی ثبت نشده است."));
     }

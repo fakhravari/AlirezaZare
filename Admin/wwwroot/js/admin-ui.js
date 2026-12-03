@@ -856,6 +856,7 @@
         const externallyPaged = table.dataset.adminTableMode === "server";
         const catalogProductsGrid = table.matches(".admin-catalog-products-table");
         const groupColumn = table.dataset.adminGroupColumn == null ? null : Number(table.dataset.adminGroupColumn);
+        const orderColumn = table.dataset.adminOrderColumn == null ? null : Number(table.dataset.adminOrderColumn);
         const collapsedGroups = collapsedTableGroups.get(table) || new Set();
         collapsedTableGroups.set(table, collapsedGroups);
         const pageLength = Number(table.dataset.adminPageLength) || 25;
@@ -895,7 +896,7 @@
             lengthMenu: [pageLengths, pageLengths.map(length => new Intl.NumberFormat("fa-IR").format(length))],
             searching: !externallyPaged && table.dataset.adminTableSearch !== "false",
             ordering: !externallyPaged,
-            order: [],
+            order: Number.isInteger(orderColumn) && orderColumn >= 0 && orderColumn < expectedColumns ? [[orderColumn, "asc"]] : [],
             ...(Number.isInteger(groupColumn) && groupColumn >= 0 && groupColumn < expectedColumns ? {
                 orderFixed: [[groupColumn, "asc"]],
                 drawCallback: function () {
@@ -907,13 +908,13 @@
                         if (group === previousGroup) return;
                         previousGroup = group;
                         const heading = document.createElement("tr"), cell = document.createElement("th"), button = document.createElement("button");
-                        heading.className = "table-secondary"; cell.scope = "rowgroup"; cell.colSpan = api.columns(":visible").count();
-                        button.type = "button"; button.className = "btn btn-sm btn-default"; button.setAttribute("aria-expanded", String(!collapsedGroups.has(group)));
-                        button.textContent = `${collapsedGroups.has(group) ? "▸" : "▾"} ${group}`;
+                        heading.className = "admin-datatable-group"; cell.scope = "rowgroup"; cell.colSpan = api.columns(":visible").count();
+                        button.type = "button"; button.className = "admin-datatable-group-toggle"; button.setAttribute("aria-expanded", String(!collapsedGroups.has(group)));
+                        button.textContent = `${header.cells[groupColumn].textContent.trim()}: ${group}`;
                         button.addEventListener("click", () => {
                             if (collapsedGroups.has(group)) collapsedGroups.delete(group); else collapsedGroups.add(group);
                             const collapsed = collapsedGroups.has(group);
-                            button.setAttribute("aria-expanded", String(!collapsed)); button.textContent = `${collapsed ? "▸" : "▾"} ${group}`;
+                            button.setAttribute("aria-expanded", String(!collapsed));
                             api.rows({ page: "current" }).every(function () { const item = this.node(); if ((item.cells[groupColumn]?.textContent.trim() || "—") === group) item.hidden = collapsed; });
                         });
                         cell.append(button);
@@ -922,7 +923,7 @@
                 }
             } : {}),
             autoWidth: false,
-            scrollX: !Number.isInteger(groupColumn),
+            scrollX: !Number.isInteger(groupColumn) && table.dataset.adminTableScrollX !== "false",
             scrollY: "",
             deferRender: true,
             info: !externallyPaged,

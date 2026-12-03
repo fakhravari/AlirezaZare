@@ -442,6 +442,13 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     background-color: #f4f9fb;
 }
 
+.dt-container table.dataTable tbody tr.admin-datatable-group > th { padding: 0; border-block-end: 1px solid #b6cfdf; background: #c4dceb; box-shadow: inset 0 0 0 9999px #c4dceb; }
+.admin-datatable-group-toggle { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 2.5rem; padding: .5rem .75rem; border: 0; background: transparent; color: #253746; text-align: right; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.admin-datatable-group-toggle::before { content: "▸"; display: inline-block; font-size: 1.25rem; line-height: 1; transform: rotate(180deg); }
+.admin-datatable-group-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
+.admin-datatable-group-toggle:hover { background: #b3cfe2; }
+.admin-datatable-group-toggle:focus-visible { outline: 2px solid #166aaf; outline-offset: -2px; }
+
 /* Keep document line controls usable inside their horizontal scroll area. */
 .admin-document-lines {
     min-width: 850px;
