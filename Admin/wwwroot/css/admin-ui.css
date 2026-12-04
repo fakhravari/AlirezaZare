@@ -1289,15 +1289,6 @@ body .swal-overlay { z-index: 11000; }
     min-width: 0;
 }
 
-.admin-category-node-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem .75rem;
-    color: #647683;
-    font-size: .75rem;
-    overflow-wrap: anywhere;
-}
-
 .admin-category-node-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1331,6 +1322,17 @@ body .swal-overlay { z-index: 11000; }
     gap: .45rem;
     min-width: 12rem;
     min-height: 2.25rem;
+}
+
+.admin-brand-status-switch {
+    display: flex;
+    justify-content: center;
+    padding: 0;
+}
+
+.admin-brand-status-switch .form-check-input {
+    float: none;
+    margin: 0;
 }
 
 .admin-brand-name-with-logo {

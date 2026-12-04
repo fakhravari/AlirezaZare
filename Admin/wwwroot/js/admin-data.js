@@ -312,11 +312,17 @@
                     const allowed = new Set(productData.featureIds.map(String));
                     const selected = new Set(productData.selections.map(item => `${item.idFeature}:${item.idFeatureValue}`));
                     for (const feature of features.filter(item => item.kind === 2 && item.isActive && allowed.has(String(item.id)))) {
-                        const fieldset = document.createElement("fieldset"); fieldset.className = "border rounded p-2 mb-2";
-                        const legend = document.createElement("legend"); legend.className = "float-none w-auto px-1 fs-6"; legend.textContent = featurePathLabel(feature); fieldset.append(legend);
-                        const valueList = document.createElement("ul"); valueList.className = "admin-permission-list"; valueList.setAttribute("role", "group");
+                        const tree = document.createElement("ul"); tree.className = "admin-permission-list";
+                        const featureNode = document.createElement("li"); featureNode.className = "admin-permission-node";
+                        const featureRow = document.createElement("div"); featureRow.className = "admin-permission-row";
+                        const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "admin-permission-toggle";
+                        const valueList = document.createElement("ul"); valueList.className = "admin-permission-list";
+                        const groupLabel = document.createElement("label"); groupLabel.className = "admin-permission-choice";
+                        const groupInput = document.createElement("input"); groupInput.type = "checkbox"; groupInput.className = "form-check-input ms-2";
+                        const groupName = document.createElement("span"); groupName.className = "admin-permission-name"; groupName.textContent = featurePathLabel(feature);
+                        groupLabel.append(groupInput, groupName);
                         for (const value of feature.values.filter(item => item.isActive)) {
-                            const valueNode = document.createElement("li"); valueNode.className = "admin-permission-node"; valueNode.setAttribute("role", "treeitem");
+                            const valueNode = document.createElement("li"); valueNode.className = "admin-permission-node";
                             const row = document.createElement("div"); row.className = "admin-permission-row";
                             row.append(Object.assign(document.createElement("span"), { className: "admin-permission-toggle-spacer" }));
                             const label = document.createElement("label"); label.className = "admin-permission-choice";
@@ -327,8 +333,26 @@
                             label.append(input); appendFeatureValueSwatch(label, value); label.append(valueName);
                             row.append(label); valueNode.append(row); valueList.append(valueNode);
                         }
-                        fieldset.append(valueList);
-                        choices.append(fieldset);
+                        const inputs = [...valueList.querySelectorAll("[data-product-feature]")];
+                        const updateGroup = () => {
+                            const count = inputs.filter(input => input.checked).length;
+                            groupInput.checked = inputs.length > 0 && count === inputs.length;
+                            groupInput.indeterminate = count > 0 && count < inputs.length;
+                        };
+                        groupInput.disabled = inputs.length === 0;
+                        groupInput.addEventListener("change", () => { inputs.forEach(input => { input.checked = groupInput.checked; }); updateGroup(); });
+                        valueList.addEventListener("change", updateGroup); updateGroup();
+                        const setExpanded = expanded => {
+                            valueList.hidden = !expanded; toggle.setAttribute("aria-expanded", String(expanded));
+                            toggle.setAttribute("aria-label", `${expanded ? "بستن" : "بازکردن"} ${featurePathLabel(feature)}`);
+                        };
+                        toggle.append(Object.assign(document.createElement("span"), { className: "admin-permission-chevron", textContent: "›" }));
+                        toggle.addEventListener("click", () => setExpanded(valueList.hidden));
+                        setExpanded(inputs.some(input => input.checked));
+                        if (!inputs.length) {
+                            const empty = document.createElement("li"); empty.className = "admin-permission-row text-muted small"; empty.textContent = "مقدار فعالی ثبت نشده است."; valueList.append(empty);
+                        }
+                        featureRow.append(toggle, groupLabel); featureNode.append(featureRow, valueList); tree.append(featureNode); choices.append(tree);
                     }
                     status.textContent = choices.children.length ? "" : "برای دستهٔ کالا ویژگی نمایشی تعریف نشده است.";
                     save.disabled = false;
@@ -857,6 +881,7 @@
             for (const [columnIndex, value] of columns(item).entries()) {
                 const cell = document.createElement("td");
                 if (page.dataset.adminPage === "stock" && [3, 4, 8].includes(columnIndex)) cell.classList.add("text-center");
+                if (page.dataset.adminSection === "brands" && [4, 5].includes(columnIndex)) cell.classList.add("text-center");
                 if (page.dataset.adminSection === "payment-institutions" && columnIndex === 2 && item.logoUrl) {
                     const image = document.createElement("img"); image.className = "admin-brand-logo"; image.src = item.logoUrl; image.alt = ""; image.width = 44; image.height = 44; image.loading = "lazy"; image.addEventListener("error", () => image.remove(), { once: true }); cell.append(image);
                 } else if (page.dataset.adminSection === "brands" && columnIndex === 1) {
@@ -883,7 +908,7 @@
                     cell.append(brand);
                 } else if (page.dataset.adminSection === "brands" && columnIndex === 4) {
                     const wrapper = document.createElement("div");
-                    wrapper.className = "form-check form-switch mb-0";
+                    wrapper.className = "form-check form-switch mb-0 admin-brand-status-switch";
                     const toggle = document.createElement("input");
                     toggle.type = "checkbox";
                     toggle.className = "form-check-input";
@@ -1364,12 +1389,7 @@
             const info = document.createElement("div"); info.className = "admin-category-node-info";
             const name = document.createElement("strong"); name.className = "admin-permission-name"; name.textContent = item.name || "—";
             name.classList.toggle("text-danger", item.isActive === false);
-            const meta = document.createElement("div"); meta.className = "admin-category-node-meta";
-            for (const value of [item.id]) {
-                if (!value) continue;
-                const part = document.createElement("span"); part.textContent = value; meta.append(part);
-            }
-            info.append(name, meta); row.append(info);
+            info.append(name); row.append(info);
             const actions = document.createElement("div"); actions.className = "admin-row-actions admin-category-node-actions";
             const details = document.createElement("button"); details.type = "button"; details.className = "btn btn-xs btn-default";
             details.dataset.adminRecord = String(index); details.setAttribute("aria-label", `نمایش جزئیات ${item.name}`);

@@ -26,6 +26,8 @@ test('category tree nests branches, keeps actions mapped and searches ancestors'
   await tree.getByText('ابزار', {exact:true}).waitFor();
   assert.equal(await tree.locator('small').filter({hasText:'ذخیره‌شده / مسیر / دسته'}).count(), 0);
   assert.equal(await tree.getByText('Power Tools', {exact:true}).count(), 0);
+  assert.equal(await tree.getByText('root', {exact:true}).count(), 0);
+  assert.equal(await tree.getByText('leaf', {exact:true}).count(), 0);
   assert.equal(await tree.getByText('برقی', {exact:true}).isVisible(), false);
   await tree.getByRole('button', {name:'بازکردن زیرشاخه‌های ابزار'}).click();
   assert.equal(await tree.getByText('برقی', {exact:true}).isVisible(), true);
