@@ -45,6 +45,7 @@
           "js": [
             "Admin/wwwroot/lib/bootstrap/bootstrap.bundle.min.js",
             "Admin/wwwroot/lib/persian-datetimepicker/mds.bs.datetimepicker.js",
+            "Admin/wwwroot/color_admin/assets/plugins/sweetalert/dist/sweetalert.min.js",
             "Admin/wwwroot/js/admin-shell.js",
             "Admin/wwwroot/js/admin-ui.js",
             "Admin/wwwroot/js/admin-persian-datetime.js",

@@ -49,13 +49,6 @@
             </div>
         </section>
     }
-    @if (catalogSection == "products" && User.IsInRole("system.full-access"))
-    {
-        <div class="nav nav-pills gap-2 mb-3" role="group" aria-label="بخش‌های کالا">
-            <button class="nav-link active" type="button" data-product-section-switch="products" aria-controls="published-products-section" aria-pressed="true">محصولات</button>
-            <button class="nav-link" type="button" data-product-section-switch="drafts" aria-controls="product-drafts-section" aria-pressed="false">پیش‌نویس‌های کالا</button>
-        </div>
-    }
     @if (catalogFeatureKind is null)
     {
     <section class="panel panel-inverse" id="published-products-section" data-product-section="products">
@@ -94,7 +87,12 @@
             </div>
         </div>
         <div class="panel-body" id="published-products-body">
-            <form class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-admin-filter>
+            <div class="admin-filter-group">
+            @if (catalogSection == "products" && User.IsInRole("system.full-access"))
+            {
+                @await Html.PartialAsync("_ProductSectionSwitch", "products")
+            }
+            <form class="admin-filter-bar @(catalogSection == "products" && User.IsInRole("system.full-access") ? "admin-filter-group__section" : "") d-flex flex-wrap align-items-center gap-2" data-admin-filter>
                 <label class="visually-hidden" for="catalog-search">جست‌وجوی کاتالوگ</label>
                 @if (catalogSection == "products")
                 {
@@ -115,10 +113,11 @@
                 }
                 <span class="admin-record-count ms-auto small text-muted" data-admin-count aria-live="polite"></span>
             </form>
+            </div>
             <div class="admin-data-status small text-muted" data-admin-status role="status" aria-live="polite">در حال خواندن داده از دیتابیس…</div>
             @if (catalogSection == "categories")
             {
-                <div class="admin-category-tree-wrap admin-permission-tree" data-admin-results role="tree" aria-label="درخت دسته‌بندی‌ها"></div>
+                <div class="admin-category-tree-wrap admin-permission-tree admin-list-group" data-admin-results role="tree" aria-label="درخت دسته‌بندی‌ها"></div>
             }
             else
             {
@@ -203,7 +202,7 @@
 </div>
 @if (catalogSection == "products" && User.IsInRole("system.full-access"))
 {
-    <section class="panel panel-inverse" id="product-drafts-section" data-product-section="drafts" data-admin-page="product-drafts" data-admin-section="products" data-can-upload-image="true" hidden>
+    <section class="admin-page panel panel-inverse" id="product-drafts-section" data-product-section="drafts" data-admin-page="product-drafts" data-admin-section="products" data-can-upload-image="true" hidden>
         <div class="panel-heading">
             <h2 class="panel-title">پیش‌نویس‌های کالا</h2>
             <div class="panel-heading-btn">
@@ -214,7 +213,9 @@
         </div>
         <div class="panel-body" id="product-drafts-body">
             <p>پیش‌نویس پس از ثبت تصویر و انتشار در فروشگاه نمایش داده می‌شود.</p>
-            <form class="admin-filter-bar d-flex flex-wrap align-items-center gap-2 mb-3" data-admin-filter>
+            <div class="admin-filter-group">
+            @await Html.PartialAsync("_ProductSectionSwitch", "drafts")
+            <form class="admin-filter-bar admin-filter-group__section d-flex flex-wrap align-items-center gap-2" data-admin-filter>
                 <label class="visually-hidden" for="product-drafts-search">جست‌وجوی پیش‌نویس‌ها</label>
                 <label class="visually-hidden" for="product-drafts-brand-filter">فیلتر برند</label>
                 <select id="product-drafts-brand-filter" class="form-select" name="brandKey" data-catalog-brand-filter aria-label="فیلتر برند" style="max-width: 14rem"><option value="">همهٔ برندها</option></select>
@@ -223,6 +224,7 @@
                 <button class="btn btn-default" type="button" data-admin-reset-filter>پاک‌کردن</button>
                 <span class="admin-record-count ms-auto small text-muted" data-admin-count aria-live="polite"></span>
             </form>
+            </div>
             <div class="admin-data-status small text-muted" data-admin-status role="status" aria-live="polite"></div>
             <div class="table-responsive">
                 <table class="table table-striped align-middle admin-catalog-products-table"

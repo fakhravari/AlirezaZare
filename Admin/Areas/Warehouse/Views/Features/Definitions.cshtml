@@ -34,12 +34,12 @@
             </div>
             <div class="panel-body">
                 <div class="admin-data-status small text-muted" data-definition-status role="status" aria-live="polite">در حال بارگذاری…</div>
-                <div class="admin-mapping-warehouse-filter mb-3">
+                <div class="admin-filter-bar mb-3"><div class="admin-mapping-warehouse-filter">
                     <label class="form-label" for="mapping-warehouse-filter">فیلتر انبار</label>
                     <select class="form-select" id="mapping-warehouse-filter" data-mapping-warehouse-filter>
                         <option value="">همهٔ انبارها</option>
                     </select>
-                </div>
+                </div></div>
                 <div class="table-responsive">
                     <table class="table table-striped table-hover align-middle" data-admin-datatable data-admin-table-mode="server" data-admin-table-export="false" data-admin-group-column="0">
                         <thead>
@@ -65,7 +65,7 @@
                 </div>
                 <div class="panel-body">
                     <div class="admin-data-status small text-muted mb-2" data-definition-status role="status" aria-live="polite">در حال بارگذاری…</div>
-                    <div class="admin-permission-tree overflow-auto border rounded" data-variant-name-tree aria-label="درخت تنوع محصول"></div>
+                    <div class="admin-permission-tree admin-list-group overflow-auto" data-variant-name-tree aria-label="درخت تنوع محصول"></div>
                 </div>
             </section>
         }
@@ -149,11 +149,11 @@
                             </div>
                             <p class="small text-muted mt-2 mb-0">واحدهای قبلی در گروه «سایر واحدها» قرار می‌گیرند؛ از فرم ویرایش واحد می‌توانید آن‌ها را به گروه مناسب منتقل کنید.</p>
                         </div>
-                        <div class="admin-permission-tree overflow-auto border rounded" data-unit-tree aria-label="درخت گروه‌های واحد و واحدها"></div>
+                        <div class="admin-permission-tree admin-list-group overflow-auto" data-unit-tree aria-label="درخت گروه‌های واحد و واحدها"></div>
                     }
                     else if (Model.FeatureId == "product-units")
                     {
-                        <div class="list-group" data-product-unit-tree aria-label="درخت واحدهای کالا"></div>
+                        <div class="list-group admin-list-group" data-product-unit-tree aria-label="درخت واحدهای کالا"></div>
                     }
                     else
                     {

@@ -2032,7 +2032,7 @@
         if (productSectionButton) {
             const selectedSection = productSectionButton.dataset.productSectionSwitch;
             document.querySelectorAll("[data-product-section-switch]").forEach(button => {
-                const selected = button === productSectionButton;
+                const selected = button.dataset.productSectionSwitch === selectedSection;
                 button.classList.toggle("active", selected);
                 button.setAttribute("aria-pressed", String(selected));
             });
@@ -2212,7 +2212,7 @@
         const remove = event.target.closest("[data-mag-reference-delete]");
         if (!remove) return;
         const page = remove.closest("[data-magazine-admin]"), [apiKind] = magazineReferenceKinds[remove.dataset.magReferenceDeleteKind], token = document.querySelector("[data-mag-editor] [name=__RequestVerificationToken]")?.value || "";
-        if (!window.confirm("این مقدار از مرجع حذف شود؟")) return;
+        if (!await ui.confirm("این مقدار از مرجع حذف شود؟")) return;
         remove.disabled = true;
         try { const result = await ui.getJson(`${page.dataset.api}/references/${apiKind}/${encodeURIComponent(remove.dataset.magReferenceDelete)}`, { method: "DELETE", headers: { RequestVerificationToken: token } }); ui.notify(result.message, "success"); await loadMagazine(); }
         catch (error) { ui.notify(error.message || "حذف مقدار مرجع ناموفق بود.", "danger"); remove.disabled = false; }

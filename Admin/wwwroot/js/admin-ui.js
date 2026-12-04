@@ -416,43 +416,38 @@
         }
     }).observe(document.body, { childList: true, characterData: true, subtree: true });
 
-    function ensureConfirmModal() {
-        let modal = document.getElementById("admin-action-confirm-modal");
-        if (modal) return modal;
-
-        modal = document.createElement("div");
-        modal.className = "modal fade admin-action-confirm-modal";
-        modal.id = "admin-action-confirm-modal";
-        modal.tabIndex = -1;
-        modal.setAttribute("aria-labelledby", "admin-action-confirm-title");
-        modal.setAttribute("aria-hidden", "true");
-        modal.innerHTML = `<div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="admin-action-confirm-title">تأیید عملیات</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button></div><div class="modal-body"><p class="mb-0" data-admin-confirm-message></p></div><div class="modal-footer"><button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="button" class="btn btn-primary" data-admin-confirm-accept>تأیید و ادامه</button></div></div></div>`;
-        document.body.append(modal);
-        return modal;
-    }
-
-    function confirmAction(message, title = "تأیید عملیات") {
-        const modal = ensureConfirmModal();
-        if (!window.bootstrap?.Modal) return Promise.resolve(window.confirm(message || "آیا از انجام این تغییر مطمئن هستید؟"));
-
-        return new Promise(resolve => {
-            const heading = modal.querySelector("#admin-action-confirm-title");
-            const content = modal.querySelector("[data-admin-confirm-message]");
-            const accept = modal.querySelector("[data-admin-confirm-accept]");
-            const instance = window.bootstrap.Modal.getOrCreateInstance(modal, { backdrop: "static" });
-            let approved = false;
-            heading.textContent = title;
-            content.textContent = message || "آیا از انجام این تغییر مطمئن هستید؟";
-            const finish = () => {
-                accept.removeEventListener("click", approve);
-                modal.removeEventListener("hidden.bs.modal", finish);
-                resolve(approved);
+    let confirmationQueue = Promise.resolve();
+    function confirmAction(message, title = "", type = "") {
+        const run = async () => {
+            if (typeof window.swal !== "function") { notify("نمایش پنجرهٔ تأیید ممکن نیست. دوباره تلاش کنید.", "danger"); return false; }
+            const text = message || "آیا از انجام این تغییر مطمئن هستید؟";
+            const operation = type || (/حذف|پاک‌کردن|برداشتن/.test(text) ? "delete" : /غیرفعال|لغو|بازنشانی|کسر|خروج|خارج/.test(text) ? "warning" : /ذخیره|ثبت/.test(text) ? "save" : /انتشار|منتشر/.test(text) ? "publish" : /فعال/.test(text) ? "activate" : "change");
+            const variants = {
+                delete: { title: "تأیید حذف", icon: "warning", button: "بله، حذف شود", danger: true },
+                warning: { title: "تأیید عملیات", icon: "warning", button: "بله، ادامه بده" },
+                publish: { title: "تأیید انتشار", icon: "info", button: "بله، منتشر شود" },
+                activate: { title: "تأیید فعال‌سازی", icon: "info", button: "بله، فعال شود" },
+                save: { title: "تأیید ثبت", icon: "info", button: "تأیید و ذخیره" },
+                change: { title: "تأیید عملیات", icon: "info", button: "تأیید و ادامه" }
             };
-            const approve = () => { approved = true; instance.hide(); };
-            accept.addEventListener("click", approve, { once: true });
-            modal.addEventListener("hidden.bs.modal", finish, { once: true });
-            instance.show();
-        });
+            const variant = variants[operation] || variants.change;
+            const activeModal = [...document.querySelectorAll(".modal.show")].at(-1);
+            const focusTrap = activeModal && window.bootstrap?.Modal?.getInstance(activeModal)?._focustrap;
+            const previousFocus = document.activeElement;
+            focusTrap?.deactivate();
+            try {
+                return await window.swal({ title: title || variant.title, text, icon: variant.icon, className: "admin-sweetalert", dangerMode: !!variant.danger, closeOnClickOutside: false, buttons: { cancel: { text: "انصراف", value: false, visible: true }, confirm: { text: variant.button, value: true, visible: true, className: variant.danger ? "admin-sweetalert-danger" : "admin-sweetalert-primary" } } }) === true;
+            } catch {
+                notify("نمایش پنجرهٔ تأیید ممکن نیست. دوباره تلاش کنید.", "danger");
+                return false;
+            } finally {
+                if (activeModal?.isConnected && activeModal.classList.contains("show")) focusTrap?.activate();
+                if (previousFocus?.isConnected) previousFocus.focus();
+            }
+        };
+        const result = confirmationQueue.then(run);
+        confirmationQueue = result.catch(() => false);
+        return result;
     }
 
     const pendingConfirmations = new WeakSet();
@@ -461,13 +456,14 @@
     document.addEventListener("click", event => {
         if (!(event.target instanceof Element)) return;
         const button = event.target.closest("button[data-admin-confirm]");
-        if (!button || approvedButtons.has(button) || pendingConfirmations.has(button)) return;
+        if (!button || approvedButtons.has(button)) return;
         if (button.type === "submit" && button.form?.hasAttribute("data-admin-confirm")) return;
 
         event.preventDefault();
         event.stopImmediatePropagation();
+        if (pendingConfirmations.has(button)) return;
         pendingConfirmations.add(button);
-        void confirmAction(button.dataset.adminConfirm).then(approved => {
+        void confirmAction(button.dataset.adminConfirm, button.dataset.adminConfirmTitle, button.dataset.adminConfirmType).then(approved => {
             if (!approved || !button.isConnected || button.disabled) return;
             approvedButtons.add(button);
             button.click();
@@ -477,13 +473,14 @@
 
     document.addEventListener("submit", event => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-admin-confirm") || approvedForms.has(form) || pendingConfirmations.has(form)) return;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-admin-confirm") || approvedForms.has(form)) return;
 
         event.preventDefault();
         event.stopImmediatePropagation();
+        if (pendingConfirmations.has(form)) return;
         pendingConfirmations.add(form);
         const submitter = event.submitter;
-        void confirmAction(form.dataset.adminConfirm).then(approved => {
+        void confirmAction(submitter?.dataset.adminConfirm || form.dataset.adminConfirm, submitter?.dataset.adminConfirmTitle || form.dataset.adminConfirmTitle, submitter?.dataset.adminConfirmType || form.dataset.adminConfirmType).then(approved => {
             if (!approved || !form.isConnected) return;
             approvedForms.add(form);
             if (submitter) form.requestSubmit(submitter);

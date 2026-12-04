@@ -174,9 +174,10 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 .dt-container :is(.dt-layout-start, .dt-layout-full):has(> .dt-buttons) > *:not(:last-child) { margin-right: 0; }
+.dt-container .dt-layout-start:has(> .dt-buttons) + .dt-layout-end:empty { display: none !important; }
 .dt-container :is(.dt-layout-start, .dt-layout-full) > .dt-buttons { order: 2; }
 .dt-container .dt-layout-full > .dt-buttons:only-child { margin-left: 0; margin-right: 0; }
-.admin-export-toolbar { text-align: left; margin-bottom: .75rem; }
+.admin-export-toolbar { padding: .75rem 1rem; border-bottom: 1px solid #d8e0e7; text-align: left; }
 
 .dt-container table.dataTable {
     width: 100%;
@@ -225,6 +226,8 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     gap: .35rem;
 }
 
+#content .admin-page .dt-container > .dt-layout-row:first-child:has(.dt-search) { padding-top: .75rem; }
+
 .dt-container table.dataTable,
 .admin-table-wrap > table.admin-styled-table {
     direction: rtl;
@@ -259,7 +262,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     text-align: center;
 }
 
-#content .admin-page[data-geography] .geo-table-toolbar--countries {
+#content .admin-page[data-geography] .geo-table-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -267,8 +270,11 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     width: 100%;
     max-width: 100%;
     gap: .5rem 1rem;
-    margin-block-end: .75rem;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #d8e0e7;
 }
+
+#content .admin-page[data-geography] [data-geo-export] { margin-inline-start: auto; }
 
 #content .admin-page[data-geography] .geo-table-toolbar--countries [data-geo-page-length]:not(:empty) {
     min-height: 3rem;
@@ -304,15 +310,24 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     margin: 0;
 }
 
-#content .admin-page[data-geography] [data-geo-filter-country-container],
-#content .admin-page[data-geography] [data-geo-filter-province-container] {
-    flex: 0 0 13rem;
-    max-width: 100%;
+#content .admin-page[data-geography] .geo-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .85rem 1rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid #d8e0e7;
 }
 
-#content .admin-page[data-geography] [data-geo-filter-country] {
-    width: 100%;
+#content .admin-page[data-geography] .geo-filter-bar > div {
+    flex: 1 1 11rem;
+    min-width: min(100%, 11rem);
 }
+
+#content .admin-page[data-geography] .geo-filter-bar > .geo-filter-search { flex: 2 1 16rem; }
+#content .admin-page[data-geography] .geo-filter-bar .form-label { display: block; margin-bottom: .4rem; color: #526575; font-weight: 600; }
+#content .admin-page[data-geography] .geo-filter-bar :is(.form-control, .form-select, .select2-container) { width: 100%; }
+#content .admin-page[data-geography] .geo-filter-bar > .btn { min-height: 2.35rem; padding-inline: 1rem; }
 
 .dt-container table.dataTable thead th.admin-datatable-actions,
 .dt-container table.dataTable tbody td.admin-datatable-actions {
@@ -359,10 +374,16 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 #content .admin-page .table-responsive {
-    width: calc(100% + 30px);
-    margin-inline: -15px;
+    width: 100%;
+    margin-inline: 0;
     padding: 0;
 }
+
+#content .admin-page .panel-body .table-responsive:has(> .dt-container, > table):not(.admin-list-group .table-responsive),
+#content .admin-page .admin-list-group { border: 1px solid #d8e0e7; border-radius: .6rem; background: #fff; }
+#content .admin-page .admin-list-group > .table-responsive { border: 0; }
+#content .admin-page .dt-container > .dt-layout-row:has(+ .dt-layout-table):has(.dt-buttons, .dt-search, .dt-length),
+#content .admin-page .dt-container > .row:has(> :is(.dt-layout-start, .dt-layout-end, .dt-layout-full)):has(.dt-buttons, .dt-search, .dt-length) { min-height: 3.5rem; margin-inline: 0; padding: .75rem 1rem; border-bottom: 1px solid #d8e0e7; }
 
 .dt-container table.dataTable.admin-datatable-compact-actions thead th.admin-datatable-actions,
 .dt-container table.dataTable.admin-datatable-compact-actions tbody td.admin-datatable-actions {
@@ -1032,14 +1053,14 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     border-top-color: #e7ebef;
 }
 
-.admin-action-confirm-modal .modal-body {
-    color: #40515f;
-    line-height: 1.9;
-}
-
-.admin-action-confirm-modal .modal-footer {
-    justify-content: flex-start;
-}
+body .swal-overlay { z-index: 11000; }
+.admin-sweetalert { direction: rtl; font-family: inherit; border-radius: 12px; }
+.admin-sweetalert .swal-title { color: #263b4d; font-family: inherit; }
+.admin-sweetalert .swal-text { color: #40515f; direction: rtl; text-align: center; line-height: 1.9; }
+.admin-sweetalert .swal-footer { display: flex; justify-content: center; gap: .6rem; }
+.admin-sweetalert .swal-button { font-family: inherit; border-radius: 6px; }
+.admin-sweetalert .admin-sweetalert-primary { background: #348fe2; }
+.admin-sweetalert .admin-sweetalert-danger { background: #dc3545; }
 
 @media (min-width: 768px) {
     .modal-body.admin-modal-grid-two,
@@ -2183,6 +2204,18 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 .admin-voucher-type-filters label:has(input:checked) { border-color: #8bbce0; background: #eaf5fd; }
 .admin-voucher-type-filters input { float: none; flex: none; margin: 0; }
 .admin-voucher-type-filters input:focus-visible { outline: 2px solid #166aaf; outline-offset: 2px; }
+
+#content .admin-page .admin-filter-group,
+#content .admin-page .panel-body .admin-filter-bar { padding: 1rem; border: 1px solid #d8e0e7; border-radius: .6rem; background: #f7f9fa; }
+#content .admin-page .admin-filter-group { margin-block-end: 1rem; }
+#content .admin-page .admin-filter-group,
+#content .admin-page .panel-body .admin-filter-bar { width: 100%; min-width: 0; }
+#content .admin-page .admin-filter-group > .geo-tabs { margin-block-end: 1rem; }
+#content .admin-page .admin-filter-group > .geo-filter-bar { padding-block-start: 1rem; border-block-start: 1px solid #d8e0e7; }
+#content .admin-page .admin-filter-group__section { margin-block-start: 1rem; padding-block-start: 1rem; border-block-start: 1px solid #d8e0e7; }
+#content .admin-page .panel-body .admin-filter-group > .admin-filter-bar { padding: 0; border: 0; border-radius: 0; background: transparent; }
+#content .admin-page .panel-body .admin-filter-group > .admin-filter-group__section { padding-block-start: 1rem; border-block-start: 1px solid #d8e0e7; }
+#content .admin-page .admin-badge-filters:not(:has(#badge-assignments-tab.active)) > [data-badge-search] { display: none !important; }
 
 .admin-filter-bar > .form-control,
 .admin-filter-bar > .form-select,

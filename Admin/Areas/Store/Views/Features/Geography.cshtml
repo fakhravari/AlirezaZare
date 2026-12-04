@@ -6,6 +6,7 @@
             <h2 class="panel-title">تعاریف جغرافیایی</h2>
         </div>
         <div class="panel-body">
+            <div class="admin-filter-group">
             <div class="geo-tabs" role="tablist" aria-label="تعاریف جغرافیایی">
                 <button type="button" class="geo-tab active" role="tab" id="geo-tab-countries" aria-controls="geo-panel" aria-selected="true" tabindex="0" data-geo-tab="countries">
                     <i class="fa fa-globe" aria-hidden="true"></i><span>کشورها</span>
@@ -17,8 +18,7 @@
                     <i class="fa fa-city" aria-hidden="true"></i><span>شهرها</span>
                 </button>
             </div>
-            <div class="pt-3" role="tabpanel" id="geo-panel" aria-labelledby="geo-tab-countries" data-geo-panel>
-                <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+                <div class="geo-filter-bar">
                     <div data-geo-filter-country-container hidden>
                         <label class="form-label" for="geo-filter-country">کشور</label><select class="form-select" id="geo-filter-country" data-geo-filter-country></select>
                     </div>
@@ -33,11 +33,14 @@
                             <option value="false">به‌جز شهرهای مرکز</option>
                         </select>
                     </div>
-                    <div class="flex-grow-1">
+                    <div class="geo-filter-search">
                         <label class="form-label" for="geo-search">جست‌وجو</label><input class="form-control" type="search" id="geo-search" data-geo-search/>
                     </div>
                     <button class="btn btn-primary" type="button" data-geo-create><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن</button>
                 </div>
+            </div>
+            <div role="tabpanel" id="geo-panel" aria-labelledby="geo-tab-countries" data-geo-panel>
+            <div class="admin-list-group">
                 <div class="geo-table-toolbar" data-geo-table-toolbar>
                     <p role="status" aria-live="polite" data-geo-status></p>
                     <div data-geo-page-length></div>
@@ -53,6 +56,7 @@
                         </thead><tbody data-geo-rows></tbody>
                     </table>
                 </div>
+            </div>
             </div>
         </div>
     </section>

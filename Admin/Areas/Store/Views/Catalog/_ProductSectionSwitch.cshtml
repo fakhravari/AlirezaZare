@@ -1,0 +1,5 @@
+@model string
+<div class="nav nav-pills gap-2" role="group" aria-label="بخش‌های کالا">
+    <button class="nav-link @(Model == "products" ? "active" : "")" type="button" data-product-section-switch="products" aria-controls="published-products-section" aria-pressed="@(Model == "products" ? "true" : "false")">محصولات</button>
+    <button class="nav-link @(Model == "drafts" ? "active" : "")" type="button" data-product-section-switch="drafts" aria-controls="product-drafts-section" aria-pressed="@(Model == "drafts" ? "true" : "false")">پیش‌نویس‌های کالا</button>
+</div>

@@ -4,8 +4,10 @@ import {existsSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {chromium} from '@playwright/test';
 
-test('badge management searches products and assigns or clears their badge', {skip: !existsSync(chromium.executablePath())}, async t => {
-  const browser = await chromium.launch({headless: true});
+const browserPath = [chromium.executablePath(), 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
+
+test('badge management searches products and assigns or clears their badge', {skip: !browserPath}, async t => {
+  const browser = await chromium.launch({headless: true, executablePath: browserPath});
   t.after(() => browser.close());
   const page = await browser.newPage();
   const requests = [];
@@ -22,7 +24,7 @@ test('badge management searches products and assigns or clears their badge', {sk
   await page.goto('https://example.test/');
   await page.setContent(`<div data-product-badges><button data-badge-create>create</button><div class="modal fade" id="badge-editor-modal"><div class="modal-dialog"><form class="modal-content" data-badge-form><input name="__RequestVerificationToken" value="token"><input name="id"><h2 data-badge-editor-title></h2><input name="title" required><input name="backgroundColor" type="color" value="#102a43"><input name="textColor" type="color" value="#ffffff"><input name="borderColor" type="color" value="#ffffff"><div data-badge-form-status hidden></div><button>save</button></form></div></div><table><tbody data-badge-rows></tbody></table><form data-badge-search><input name="q"><select name="badgeFilter"></select><button>search</button></form><p data-badge-status></p><table><tbody data-badge-products></tbody></table><button data-badge-prev></button><span data-badge-page></span><button data-badge-next></button></div>`);
   await page.addScriptTag({path: 'Admin/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'});
-  await page.evaluate(() => { window.AdminUI = {getJson: async (url, options) => (await fetch(url, options)).json(), notify() {}}; });
+  await page.evaluate(() => { window.AdminUI = {getJson: async (url, options) => (await fetch(url, options)).json(), confirm: async () => true, notify() {}}; });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-product-badges.js'});
   await page.evaluate(() => window.AdminProductBadges.initialize(document));
   await page.waitForSelector('[data-badge-products] select');
@@ -49,7 +51,6 @@ test('badge management searches products and assigns or clears their badge', {sk
   await Promise.all([page.waitForResponse(response => new URL(response.url()).searchParams.get('q') === '123'), page.locator('[data-badge-search] button').click()]);
   await page.waitForFunction(() => document.querySelector('[data-badge-products] select')?.value === '1');
   assert.equal(await page.locator('[data-badge-products] select option', {hasText: 'بدون نشان'}).count(), 0);
-  page.once('dialog', dialog => dialog.accept());
   await Promise.all([page.waitForResponse(response => response.url().endsWith('/products/7')), page.getByRole('button', {name: 'حذف نشان'}).click()]);
   assert.ok(requests.some(r => r.path.endsWith('/products') && r.query === '123' && r.badgeId === '1' && r.page === '1'));
   assert.deepEqual(requests.find(r => r.path.endsWith('/products/7')).body, {badgeId: null});
@@ -70,25 +71,29 @@ test('badge management searches products and assigns or clears their badge', {sk
   assert.deepEqual(requests.find(r => r.path.endsWith('/product-badges') && r.method === 'POST').body, {title: 'جدید', backgroundColor: '#102a43', textColor: '#ffffff', borderColor: '#ffffff'});
 });
 
-test('badge definition and assignment tabs switch independently', {skip: !existsSync(chromium.executablePath())}, async t => {
-  const browser = await chromium.launch({headless: true});
+test('badge definition and assignment tabs switch independently', {skip: !browserPath}, async t => {
+  const browser = await chromium.launch({headless: true, executablePath: browserPath});
   t.after(() => browser.close());
   const page = await browser.newPage();
   let markup = await readFile('Admin/Areas/Store/Views/Catalog/Badges.cshtml', 'utf8');
   markup = markup.replace(/\s*@await Html\.PartialAsync\([^\n]+\)/, '').replace('@Html.AntiForgeryToken()', '<input name="__RequestVerificationToken" value="token">');
-  await page.setContent(markup);
+  await page.setContent(`<div id="content">${markup}</div>`);
+  await page.addStyleTag({path: 'Admin/wwwroot/css/admin-ui.css'});
   await page.addScriptTag({path: 'Admin/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'});
   assert.equal(await page.locator('#badge-definitions').evaluate(el => el.classList.contains('show')), true);
+  assert.equal(await page.locator('[data-badge-search]').isVisible(), false);
   await page.locator('#badge-assignments-tab').click();
   await page.waitForFunction(() => document.querySelector('#badge-assignments').classList.contains('show'));
   assert.equal(await page.locator('#badge-assignments-tab').getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('#badge-definitions-tab').getAttribute('aria-selected'), 'false');
+  assert.equal(await page.locator('[data-badge-search]').isVisible(), true);
   await page.locator('#badge-definitions-tab').click();
   await page.waitForFunction(() => document.querySelector('#badge-definitions').classList.contains('show'));
+  assert.equal(await page.locator('[data-badge-search]').isVisible(), false);
 });
 
-test('badge data loads when navigating from the admin sidebar and on return', {skip: !existsSync(chromium.executablePath())}, async t => {
-  const browser = await chromium.launch({headless: true});
+test('badge data loads when navigating from the admin sidebar and on return', {skip: !browserPath}, async t => {
+  const browser = await chromium.launch({headless: true, executablePath: browserPath});
   t.after(() => browser.close());
   const page = await browser.newPage();
   const badgeContent = `<div data-product-badges><button data-badge-create></button><input name="__RequestVerificationToken" value="token"><form data-badge-form><input name="id"><input name="title"></form><table><tbody data-badge-rows></tbody></table><form data-badge-search><input name="q"><select name="badgeFilter"></select></form><p data-badge-status></p><table><tbody data-badge-products></tbody></table><button data-badge-prev></button><span data-badge-page></span><button data-badge-next></button></div>`;

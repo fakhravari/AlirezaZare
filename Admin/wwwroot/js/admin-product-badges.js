@@ -40,7 +40,7 @@
             const actions = cell(row, "");
             actions.append(button("ویرایش", () => openEditor(badge)));
             const remove = button("حذف", async () => {
-                if (!window.confirm(`نشان «${badge.title}» حذف شود؟`)) return;
+                if (!await ui.confirm(`نشان «${badge.title}» حذف شود؟`)) return;
                 try { await ui.getJson(`${api}/${badge.id}`, options("DELETE")); await refresh(); ui.notify("نشان حذف شد.", "success"); } catch (e) { error(e); }
             });
             remove.disabled = badge.productCount > 0; remove.title = badge.productCount > 0 ? "ابتدا تخصیص نشان را از کالاها بردارید." : "حذف نشان"; actions.append(remove);
@@ -70,7 +70,7 @@
             select.addEventListener("change", () => { save.disabled = !select.value; });
             actions.append(save);
             if (product.idBadge != null) actions.append(button("حذف نشان", async () => {
-                if (!window.confirm(`نشان کالای «${product.name}» حذف شود؟`)) return;
+                if (!await ui.confirm(`نشان کالای «${product.name}» حذف شود؟`)) return;
                 const opts = options("PUT"); opts.body = JSON.stringify({ badgeId: null });
                 try { await ui.getJson(`${api}/products/${product.id}`, opts); await refresh(); ui.notify("نشان از کالا حذف شد.", "success"); } catch (e) { error(e); }
             }));

@@ -151,9 +151,9 @@
                 td.append(edit, del); tr.append(td); rows.append(tr);
             }
             ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
+            const buttons = table.closest(".dt-container")?.querySelector(".dt-buttons");
+            if (buttons) { countryButtonsHome = buttons.parentElement; exportSlot.append(buttons); }
             if (kind === "countries") {
-                const buttons = table.closest(".dt-container")?.querySelector(".dt-buttons");
-                if (buttons) { countryButtonsHome = buttons.parentElement; exportSlot.append(buttons); }
                 const lengthControl = table.closest(".dt-container")?.querySelector(".dt-length");
                 if (lengthControl) {
                     countryLengthHome = lengthControl.parentElement;

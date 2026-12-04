@@ -17,7 +17,7 @@
             <p>دسته‌های فعال به ترتیب مشخص‌شده نمایش داده می‌شوند و شامل کالاهای زیردسته‌های خود نیز هستند.</p>
             @if (Model.TabsReady)
             {
-                <form asp-area="Store" asp-controller="HomeCollection" asp-action="AddCategories" method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-home-collection-form>
+                <form asp-area="Store" asp-controller="HomeCollection" asp-action="AddCategories" method="post" class="admin-filter-bar d-flex flex-wrap gap-2 align-items-end mb-3" data-home-collection-form>
                     <div class="home-collection-category-picker">
                         <label for="categoryIds" class="form-label">افزودن دسته‌های فیلتر</label>
                         <select id="categoryIds" name="categoryIds" class="form-select" multiple data-checkbox-filter aria-label="انتخاب چند دسته برای فیلتر">
@@ -77,7 +77,8 @@
         </div>
         <div class="panel-body">
             <p>نمایش کالا در فروشگاه به وضعیت فعال کالا، دسته و برند و شرایط فروش آن بستگی دارد.</p>
-            <div class="mb-3">
+            <div class="admin-filter-group">
+            <div>
                 <label for="home-collection-category-filter" class="form-label">فیلتر سریع دسته</label>
                 <select id="home-collection-category-filter" class="form-select" data-home-collection-category-filter>
                     <option value="">همهٔ دسته‌ها</option>
@@ -87,7 +88,7 @@
                     }
                 </select>
             </div>
-            <form asp-area="Store" asp-controller="HomeCollection" asp-action="AddProducts" method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-home-collection-form>
+            <form asp-area="Store" asp-controller="HomeCollection" asp-action="AddProducts" method="post" class="admin-filter-group__section d-flex flex-wrap gap-2 align-items-end" data-home-collection-form>
                 <div class="home-collection-product-picker">
                     <label for="productIds" class="form-label">افزودن کالا به منتخب‌ها</label>
                     <label class="d-flex align-items-center gap-2 mb-2"><input type="checkbox" data-select-all-products/> انتخاب همهٔ کالاهای قابل افزودن</label>
@@ -97,6 +98,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary" data-admin-confirm="کالاهای انتخاب‌شده به فهرست منتخب اضافه شوند؟">افزودن کالاهای انتخاب‌شده</button>
             </form>
+            </div>
             <div class="table-responsive">
                 <table class="table table-striped align-middle" data-admin-datatable>
                     <thead>
