@@ -41,15 +41,25 @@ public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdmin
         page.ContentSource = "Database";
         page.IsPublished = published;
         page.UpdatedAtUtc = DateTime.UtcNow;
-        page.Sections.Clear();
+        var existingSections = page.Sections.ToDictionary(section => section.SectionKey, StringComparer.Ordinal);
+        var requestedKeys = sections.Select(section => section.SectionKey).ToHashSet(StringComparer.Ordinal);
+        foreach (var existingSection in page.Sections.Where(section => !requestedKeys.Contains(section.SectionKey)).ToArray())
+        {
+            page.Sections.Remove(existingSection);
+            db.StoreContentPageSections.Remove(existingSection);
+        }
         for (int index = 0; index < sections.Count; index++)
         {
             var section = sections[index];
-            page.Sections.Add(new StoreContentPageSection
+            if (!existingSections.TryGetValue(section.SectionKey, out var entity))
             {
-                SectionKey = section.SectionKey, Heading = section.Heading, Body = section.Body,
-                SortOrder = index, IsPublished = true
-            });
+                entity = new StoreContentPageSection { SectionKey = section.SectionKey };
+                page.Sections.Add(entity);
+            }
+            entity.Heading = section.Heading;
+            entity.Body = section.Body;
+            entity.SortOrder = index;
+            entity.IsPublished = section.Published;
         }
         await db.SaveChangesAsync(cancellationToken);
         return true;

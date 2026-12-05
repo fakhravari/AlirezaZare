@@ -2455,8 +2455,8 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bigint");
             entity.Property(e => e.IsPublished)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.SectionKey)
                 .HasColumnType("nvarchar(100)")
                 .HasMaxLength(100);

@@ -2111,14 +2111,19 @@
         const form = event.target.closest("[data-service-page-editor]"); if (!form) return;
         event.preventDefault(); const root = document.querySelector("[data-service-pages]"), button = form.querySelector('[type="submit"]');
         const pageKey = form.elements.pageKey.value;
-        const current = root?.__servicePageDetail;
-        if (!current || (root.__servicePageSelectedKey && root.__servicePageSelectedKey !== pageKey)) { ui.notify("اطلاعات صفحه تازه‌سازی نشده است؛ صفحه را دوباره باز کنید.", "danger"); return; }
+        const current = form.__servicePageDetail;
+        if (!root || !current || form.dataset.servicePageContextKey !== pageKey) { ui.notify("اطلاعات صفحه تازه‌سازی نشده است؛ صفحه را دوباره باز کنید.", "danger"); return; }
         let sections = [...(current.sections || [])];
         if (form.dataset.servicePageEditMode === "section") {
             const row = form.querySelector("[data-service-section]"), sectionKey = form.dataset.serviceEditSectionKey;
             if (!row || !sectionKey) { ui.notify("ردیف انتخاب‌شده برای ویرایش پیدا نشد.", "danger"); return; }
             const edited = { sectionKey, heading: row.querySelector("[data-section-heading]").value.trim(), body: (window.AdminRichEditor?.getValue(row.querySelector("[data-section-body]")) ?? row.querySelector("[data-section-body]").value).trim() };
-            sections = sections.map(section => section.sectionKey === sectionKey ? edited : section);
+            sections = sections.map(section => section.sectionKey === sectionKey ? { ...section, ...edited } : section);
+        } else {
+            sections = [...form.querySelectorAll("[data-service-section]")].map(row => {
+                const sectionKey = row.querySelector("[data-section-key]").value, section = sections.find(item => item.sectionKey === sectionKey);
+                return { ...section, sectionKey, heading: row.querySelector("[data-section-heading]").value.trim(), body: (window.AdminRichEditor?.getValue(row.querySelector("[data-section-body]")) ?? row.querySelector("[data-section-body]").value).trim() };
+            });
         }
         const body = { title: form.elements.title.value, description: form.elements.description.value, isPublished: form.elements.isPublished.checked, sections };
         const token = form.querySelector('[name="__RequestVerificationToken"]')?.value || ""; button.disabled = true;
@@ -2127,7 +2132,7 @@
             .catch(error => ui.notify(error.message || "ذخیرهٔ صفحه ناموفق بود.", "danger")).finally(() => { button.disabled = false; });
     });
     document.addEventListener("click", async event => {
-        const button = event.target.closest("[data-service-section-create], [data-service-section-save], [data-service-section-cancel], [data-service-section-delete], [data-service-section-reorder], [data-service-page-edit], [data-mag-create], [data-mag-action]"); if (!button) return;
+        const button = event.target.closest("[data-service-section-create], [data-service-section-save], [data-service-section-cancel], [data-service-section-delete], [data-service-section-reorder], [data-service-section-edit], [data-service-page-edit], [data-mag-create], [data-mag-action]"); if (!button) return;
         if (button.hasAttribute("data-service-section-create")) {
             const root = button.closest("[data-service-pages]"); if (!root?.__servicePageSelectedKey || !root.__servicePageDetail) return;
             if (root.querySelector("[data-service-new-section]")) { root.querySelector("[data-service-new-heading]")?.focus(); return; }
@@ -2179,15 +2184,18 @@
             } catch (error) { ui.notify(error.message || "تغییر ترتیب ناموفق بود.", "danger"); button.disabled = false; }
             return;
         }
-        if (button.hasAttribute("data-service-page-edit")) {
-            const root = document.querySelector("[data-service-pages]"), form = document.querySelector("[data-service-page-editor]"), key = button.dataset.servicePageEdit;
+        if (button.hasAttribute("data-service-page-edit") || button.hasAttribute("data-service-section-edit")) {
+            const root = document.querySelector("[data-service-pages]"), form = document.querySelector("[data-service-page-editor]"), key = button.dataset.servicePageEdit || button.dataset.servicePageKey, sectionKey = button.dataset.serviceSectionEdit;
             if (!root || !form || button.disabled) return;
             button.disabled = true;
             try {
                 const page = await ui.getJson(`${root.dataset.api}/${encodeURIComponent(key)}`);
+                const sections = sectionKey ? (page.sections || []).filter(section => section.sectionKey === sectionKey) : (page.sections || []);
+                if (sectionKey && !sections.length) { ui.notify("ردیف انتخاب‌شده برای ویرایش پیدا نشد.", "danger"); return; }
                 form.reset(); form.elements.pageKey.value = key; form.elements.title.value = page.title;
                 form.elements.description.value = page.description || ""; form.elements.isPublished.checked = page.isPublished;
-                renderServiceSections(form.querySelector("[data-service-sections]"), page.sections || []);
+                form.__servicePageDetail = page; form.dataset.servicePageContextKey = key; form.dataset.servicePageEditMode = sectionKey ? "section" : "page"; form.dataset.serviceEditSectionKey = sectionKey || "";
+                renderServiceSections(form.querySelector("[data-service-sections]"), sections);
                 const modal = document.getElementById("service-page-editor-modal");
                 modal.querySelector("[data-service-page-editor-title]").textContent = `ویرایش ${servicePageLabels[key] || "صفحهٔ خدماتی"}`;
                 modal.querySelector("[data-service-page-editor-hint]").textContent = `${root.__servicePageRows.find(item => item.pageKey === key)?.routePath || ""} · ${ui.formatNumber((page.sections || []).length)} بخش`;
