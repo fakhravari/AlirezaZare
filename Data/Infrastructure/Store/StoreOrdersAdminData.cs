@@ -37,7 +37,7 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
         if (expectedStatusName is null || nextStatusName is null || order is null ||
             order.StatusReference.NameEn != expectedStatusName || order.IdVoucher is null ||
             !await db.StorePaymentAttempts.AnyAsync(p => p.IdOrder == id &&
-                p.StatusReference.Code == "verified" && p.Amount == order.TotalAmount, ct))
+                p.StatusReference.Code == "verified" && p.Amount == order.TotalAmount && p.PaidAtUtc != null, ct))
             return ShippingStatusUpdateStatus.Conflict;
         var next = await db.OrderStatuses.SingleOrDefaultAsync(x => x.NameEn == nextStatusName, ct);
         if (next is null) return ShippingStatusUpdateStatus.MissingStatus;

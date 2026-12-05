@@ -21,3 +21,8 @@ test('warehouse queue limits access to the page permission and configured wareho
     assert.ok(api.includes('if (!warehouseQueue) return Forbid()'));
     assert.match(api, /User\.HasClaim\("admin_warehouse",\s*warehouseId\.Value/);
 });
+
+test('shipping status changes require a dated, matching verified payment', async () => {
+    const data = await read('Data/Infrastructure/Store/StoreOrdersAdminData.cs');
+    assert.match(data, /p\.StatusReference\.Code == "verified" && p\.Amount == order\.TotalAmount && p\.PaidAtUtc != null/);
+});
