@@ -1,5 +1,7 @@
 # مدل و زیرساخت پایگاه داده
 
+Migration `196-payment-institution-logo-required.sql` پس از migration ۱۹۵ برای لوگوهای خالی مؤسسه‌های پرداخت، مسیر نشان موجود زرین‌پال و اسنپ‌پی را مطابق شناسه یا در سایر موارد `content/payments/payment-placeholder.svg` ثبت می‌کند و ستون `Store.Bank.LogoPath` را با محدودیت مقدار غیرخالی اجباری می‌سازد. فایل‌های نشان باید پیش از migration روی CDN مستقر شوند. آماده‌بودن فایل به معنی اجرای آن روی پایگاه نیست.
+
 Migration `195-brand-logo-and-sort-order.sql` پس از migration ۱۹۴ مسیر نشان خالی برندها را به `content/brands/brand-placeholder.svg` تغییر می‌دهد، `LogoPath` را غیرتهی می‌کند و ستون `SortOrder` با مقدار پیش‌فرض صفر و محدودیت نامنفی اضافه می‌کند. فایل نشان پیش‌فرض باید پیش از migration روی CDN مستقر شود. این migration در مخزن آماده است و اجرای آن روی پایگاه تأیید نشده است؛ نسخهٔ جدید برنامه و schema باید هماهنگ مستقر شوند.
 
 Migration `194-category-parent-column.sql` نام ستون والد `Store.Category.IdParentCategory` را به `IdParent` تغییر می‌دهد و رابطهٔ موجود را حفظ می‌کند. پیش از اجرا migration ۱۹۳ و نبود وابستگی ماژول‌های SQL به نام قدیمی بررسی می‌شوند؛ برنامهٔ جدید پس از اجرای این migration قابل استفاده است. این فایل به‌تنهایی به معنی اجرای migration روی هیچ پایگاهی نیست.

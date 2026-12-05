@@ -2054,6 +2054,7 @@ public partial class ShopDbContext : DbContext
             entity.ToTable("Bank", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreBank> table)
             {
                 table.HasCheckConstraint("CK_Store_Bank_Name", "(len(ltrim(rtrim([NameFa])))>(0))");
+                table.HasCheckConstraint("CK_Store_Bank_LogoPath", "(len(ltrim(rtrim([LogoPath])))>(0))");
             });
             entity.Property(e => e.Id)
                 .HasColumnType("bigint")
@@ -2067,7 +2068,7 @@ public partial class ShopDbContext : DbContext
                 .HasDefaultValueSql("((1))");
             entity.Property(e => e.LogoPath)
                 .HasColumnType("nvarchar(500)")
-                .HasMaxLength(500);
+                .HasMaxLength(500).IsRequired();
             entity.Property(e => e.NameFa)
                 .HasColumnType("nvarchar(150)")
                 .HasMaxLength(150);

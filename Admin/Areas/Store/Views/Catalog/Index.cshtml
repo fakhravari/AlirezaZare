@@ -559,26 +559,11 @@
                 <div class="modal-body admin-modal-grid-two">
                     <div class="admin-modal-field"><label for="payment-institution-code" class="form-label">شناسه لاتین</label><input id="payment-institution-code" name="code" class="form-control" dir="ltr" maxlength="40" required/><small class="text-muted">حروف کوچک انگلیسی، عدد و خط تیره؛ شناسه پس از ثبت ثابت است.</small></div>
                     <div class="admin-modal-field"><label for="payment-institution-name" class="form-label">نام مؤسسه</label><input id="payment-institution-name" name="nameFa" class="form-control" maxlength="150" required/></div>
+                    <div class="admin-modal-field"><div data-institution-logo-current hidden><span class="form-label d-block">لوگوی فعلی</span><img data-institution-logo-preview class="admin-brand-logo" alt=""/></div><label for="payment-institution-logo" class="form-label">لوگوی مؤسسه</label><input id="payment-institution-logo" name="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml,.svg" class="form-control"/><small class="text-muted">در ثبت الزامی است؛ در ویرایش می‌توانید لوگوی فعلی را حفظ کنید. حداکثر ۱۰ مگابایت.</small></div>
                     <div class="form-check"><input id="payment-institution-active" name="isActive" class="form-check-input" type="checkbox" checked/><label for="payment-institution-active" class="form-check-label">نمایش در فروشگاه</label></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary">ذخیره</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    <div class="modal fade" id="payment-institution-image-modal" tabindex="-1" aria-labelledby="payment-institution-image-title" aria-hidden="true">
-        <div class="modal-dialog">
-            <form class="modal-content" data-payment-institution-image-form data-admin-confirm="نشان درگاه بارگذاری شود؟" enctype="multipart/form-data">
-                @Html.AntiForgeryToken()<input type="hidden" name="paymentInstitutionCode"/><input type="hidden" name="kind" value="payment"/>
-                <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="payment-institution-image-title">لوگوی درگاه</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
-                </div>
-                <div class="modal-body">
-                    <p data-payment-institution-name></p><label for="payment-institution-image-file" class="form-label">لوگوی PNG یا SVG، حداکثر ۱۰ مگابایت</label><input id="payment-institution-image-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" class="form-control" required/>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary">بارگذاری لوگو</button>
                 </div>
             </form>
         </div>

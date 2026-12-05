@@ -1065,7 +1065,6 @@
             }
             if (page.dataset.adminSection === "payment-institutions" && page.dataset.canUploadImage === "true") {
                 const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn btn-xs btn-default ms-1"; edit.dataset.paymentInstitutionEdit = String(index); edit.textContent = "ویرایش"; actions.append(edit);
-                const upload = document.createElement("button"); upload.type = "button"; upload.className = "btn btn-xs btn-default ms-1"; upload.dataset.paymentInstitutionImage = String(index); upload.textContent = item.logoPath ? "تغییر لوگو" : "بارگذاری لوگو"; actions.append(upload);
             }
             if (page.dataset.adminSection === "attributes" && page.dataset.canUploadImage === "true") {
                 const edit = document.createElement("button");
@@ -2665,6 +2664,10 @@
             form.reset(); form.elements.id.value = item?.id || ""; form.elements.code.value = item?.code || ""; form.elements.code.readOnly = !!item;
             if (item) form.elements.code.removeAttribute("pattern"); else form.elements.code.pattern = "[a-z0-9]+(?:-[a-z0-9]+)*";
             form.elements.nameFa.value = item?.nameFa || ""; form.elements.isActive.checked = item ? !!item.isActive : true; form.elements.isActive.disabled = !item;
+            form.elements.logoFile.required = !item?.logoPath;
+            const currentLogo = form.querySelector("[data-institution-logo-current]"), logoPreview = form.querySelector("[data-institution-logo-preview]");
+            currentLogo.hidden = !item?.logoUrl;
+            if (item?.logoUrl) logoPreview.src = item.logoUrl; else logoPreview.removeAttribute("src");
             document.getElementById("payment-institution-editor-title").textContent = item ? "ویرایش مؤسسه پرداخت" : "افزودن مؤسسه پرداخت";
             window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("payment-institution-editor-modal")).show();
             return;
@@ -2787,17 +2790,6 @@
             }).then(result => { ui.notify(result.message, "success"); if (page.isConnected) return loadOrders(page, Number(page.dataset.adminPageNumber || 1)); })
                 .catch(error => ui.notify(error.message || "ثبت وضعیت ارسال ناموفق بود.", "danger"))
                 .finally(() => { shippingButton.disabled = false; });
-            return;
-        }
-        const institutionButton = event.target.closest("[data-payment-institution-image]");
-        if (institutionButton) {
-            const page = institutionButton.closest('[data-admin-section="payment-institutions"]');
-            const item = page?.__adminRows?.[Number(institutionButton.dataset.paymentInstitutionImage)];
-            const form = document.querySelector("[data-payment-institution-image-form]");
-            if (!item || !form) return;
-            form.reset(); form.elements.paymentInstitutionCode.value = item.code;
-            form.querySelector("[data-payment-institution-name]").textContent = item.nameFa;
-            window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("payment-institution-image-modal")).show();
             return;
         }
         const fileButton = event.target.closest("[data-product-file]");
@@ -3161,9 +3153,16 @@
             const save = institutionEditor.querySelector('[type="submit"]'), id = institutionEditor.elements.id.value;
             if (save.disabled) return;
             const token = institutionEditor.querySelector('[name="__RequestVerificationToken"]')?.value || "";
-            const body = { code: institutionEditor.elements.code.value, nameFa: institutionEditor.elements.nameFa.value, isActive: institutionEditor.elements.isActive.checked };
+            const body = { code: institutionEditor.elements.code.value, nameFa: institutionEditor.elements.nameFa.value, isActive: institutionEditor.elements.isActive.checked, logoPath: null };
+            const logoFile = institutionEditor.elements.logoFile.files[0];
             save.disabled = true;
-            void ui.getJson(`/api/admin/store/payment-institutions${id ? `/${encodeURIComponent(id)}` : ""}`, { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
+            void (async () => {
+                if (logoFile) {
+                    const media = new FormData(); media.append("__RequestVerificationToken", token); media.append("kind", "payment"); media.append("file", logoFile);
+                    const upload = await ui.getJson("/api/admin/store/media", { method: "POST", body: media }); body.logoPath = upload.path;
+                }
+                return ui.getJson(`/api/admin/store/payment-institutions${id ? `/${encodeURIComponent(id)}` : ""}`, { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) });
+            })()
                 .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("payment-institution-editor-modal"))?.hide(); const page = document.querySelector('[data-admin-section="payment-institutions"]'); if (page) return loadCatalog(page, 1); })
                 .catch(error => ui.notify(error.message || "ذخیرهٔ مؤسسه ناموفق بود.", "danger"))
                 .finally(() => { save.disabled = false; });
@@ -3222,16 +3221,6 @@
                 const page = document.querySelector('[data-admin-section="attributes"]');
                 if (page) return loadCatalog(page, Number(page.dataset.adminPageNumber || 1));
             }).catch(error => ui.notify(error.message || "ذخیرهٔ ویژگی ناموفق بود.", "danger"))
-                .finally(() => { save.disabled = false; });
-            return;
-        }
-        const institutionForm = event.target.closest("[data-payment-institution-image-form]");
-        if (institutionForm) {
-            event.preventDefault();
-            const save = institutionForm.querySelector('[type="submit"]'); save.disabled = true;
-            void ui.getJson("/api/admin/store/media", { method: "POST", body: new FormData(institutionForm) })
-                .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("payment-institution-image-modal"))?.hide(); const page = document.querySelector('[data-admin-section="payment-institutions"]'); if (page) return loadCatalog(page, 1); })
-                .catch(error => ui.notify(error.message || "بارگذاری لوگو ناموفق بود.", "danger"))
                 .finally(() => { save.disabled = false; });
             return;
         }

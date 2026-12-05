@@ -23,9 +23,13 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         var bank = id.HasValue ? await db.StoreBanks.SingleOrDefaultAsync(item => item.Id == id, cancellationToken) : null;
         if (id.HasValue && bank is null) return Missing();
         if (bank is not null && !string.Equals(bank.Code, code, StringComparison.Ordinal)) return Invalid(new { title = "شناسهٔ مؤسسه پس از ثبت قابل تغییر نیست." });
+        string? logoPath = input.LogoPath?.Trim();
+        if (logoPath is not null && !System.Text.RegularExpressions.Regex.IsMatch(logoPath, "^content/payments/[a-f0-9]{32}\\.(webp|svg)$")) return Invalid(new { title = "مسیر لوگوی مؤسسه معتبر نیست." });
+        if (logoPath is null && (bank is null || string.IsNullOrWhiteSpace(bank.LogoPath))) return Invalid(new { title = "لوگوی مؤسسه الزامی است." });
         if (bank is null) { bank = new StoreBank { Code = code, IsActive = true }; db.StoreBanks.Add(bank); }
         else bank.IsActive = input.IsActive;
         bank.NameFa = name;
+        if (logoPath is not null) bank.LogoPath = logoPath;
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 2601 or 2627 }) { return Conflict(new { title = "این شناسه یا نام مؤسسه قبلاً ثبت شده است." }); }
         return Success(new { message = "اطلاعات مؤسسه ذخیره شد." });
@@ -82,10 +86,10 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     {
         if (!User.IsInRole("system.full-access")) return Denied();
         if (items is null || items.Length == 0 || items.Any(item => item is null || item.Id <= 0 || item.MinimumRemainingQuantity < 0 || item.MaxPurchaseQuantity < 0) || items.Select(item => item.Id).Distinct().Count() != items.Length) return Validation("مقادیر واردشده معتبر نیست.");
-        var ids = items.Select(item => item.Id).ToArray();
+        var ids = items.Select(item => (decimal)item.Id).ToArray();
         var inventoryItems = await db.InventoryItems.Include(item => item.StorePurchaseLimit).Where(item => item.IsActive && ids.Contains(item.Id)).ToListAsync(cancellationToken);
         if (inventoryItems.Count != ids.Length) return Validation("یک یا چند قلم موجودی یافت نشد یا غیرفعال است.");
-        var changes = items.ToDictionary(item => item.Id);
+        var changes = items.ToDictionary(item => (decimal)item.Id);
         foreach (var item in inventoryItems)
         {
             var change = changes[item.Id];

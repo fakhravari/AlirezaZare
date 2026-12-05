@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="نشان مؤسسه پرداخت">
+  <rect x="4" y="4" width="152" height="152" rx="28" fill="#f4f7fa" stroke="#d9e2ea" stroke-width="4"/>
+  <path d="M32 66h96L80 34 32 66zm8 12h12v37H40zm23 0h12v37H63zm22 0h12v37H85zm23 0h12v37h-12zM30 121h100v9H30z" fill="#173652"/>
+  <circle cx="80" cy="55" r="5" fill="#d3a746"/>
+</svg>
