@@ -4699,6 +4699,7 @@ public partial class ShopDbContext : DbContext
 
             entity.ToTable("Unit", "Warehouse", table =>
             {
+                table.UseSqlOutputClause(false);
                 table.HasCheckConstraint("CK_Warehouse_Unit_NameFa_NotEmpty", "(len(ltrim(rtrim([NameFa])))>(0))");
             });
             entity.Property(e => e.Id)

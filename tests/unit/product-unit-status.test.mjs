@@ -125,6 +125,8 @@ test('tree path IDs and names are stored and rebuilt by SQL triggers', async () 
   assert.match(guide, /triggerهای SQL پس از درج یا تغییر والد\/نام/);
   assert.match(model, /TreePathIds/);
   assert.match(model, /TreePathNames/);
+  const unitMapping = model.slice(model.indexOf('modelBuilder.Entity<WarehouseUnit>(entity =>'));
+  assert.match(unitMapping, /entity\.ToTable\("Unit", "Warehouse", table =>\s*\{\s*table\.UseSqlOutputClause\(false\)/);
   assert.match(api, /x\.TreePathIds, x\.TreePathNames/);
 });
 
