@@ -29,6 +29,15 @@ test('catalog list API uses the matching page permission for known sections', ()
   assert.match(mapping, /if \(catalogAction is not null\)[\s\S]*?controller = "Catalog";[\s\S]*?action = catalogAction;/);
 });
 
+test('warehouse definitions API maps to its registered permissions', () => {
+  const auth = readFileSync('Admin/Security/AdminAuthentication.cs', 'utf8');
+  const mapping = auth.match(/string\.Equals\(controller, "WarehouseDefinitionsApi"[\s\S]*?feature = null;/)[0];
+  assert.match(mapping, /controller = "DefinitionsApi";/);
+  assert.match(mapping, /"GetVariantNames" or "GetVariantOptions" => "Get"/);
+  assert.match(mapping, /"CreateVariantName" => "Create"/);
+  assert.match(mapping, /"UpdateVariantName" or "ActivateVariantName" or "ActivateVariant" => "Save"/);
+});
+
 test('permission tree preserves explicit parent grants and sends only permission changes', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());

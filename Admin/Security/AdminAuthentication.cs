@@ -282,11 +282,12 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
         if (string.Equals(area, "Warehouse", StringComparison.OrdinalIgnoreCase) &&
             string.Equals(controller, "WarehouseDefinitionsApi", StringComparison.OrdinalIgnoreCase))
         {
+            controller = "DefinitionsApi";
             action = action switch
             {
                 "GetVariantNames" or "GetVariantOptions" => "Get",
                 "CreateVariantName" => "Create",
-                "UpdateVariantName" => "Save",
+                "UpdateVariantName" or "ActivateVariantName" or "ActivateVariant" => "Save",
                 _ => action
             };
             feature = null;
