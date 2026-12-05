@@ -939,6 +939,7 @@ public partial class ShopDbContext : DbContext
 
             entity.ToTable("OrderItem", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem> table)
             {
+                table.UseSqlOutputClause(false);
                 table.HasCheckConstraint("CK_Account_CustomerOrderItem_Quantity", "([Quantity]>(0))");
             });
             entity.Property(e => e.Id)
@@ -2605,7 +2606,7 @@ public partial class ShopDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PK_OrderAccessory");
 
-            entity.ToTable("OrderAccessory", "Store");
+            entity.ToTable("OrderAccessory", "Store", table => table.UseSqlOutputClause(false));
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
                 .UseIdentityColumn();
@@ -2953,6 +2954,7 @@ public partial class ShopDbContext : DbContext
 
             entity.ToTable("ProductCatalogFeatureValue", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreProductCatalogFeatureValue> table)
             {
+                table.UseSqlOutputClause(false);
                 table.HasCheckConstraint("CK_Store_ProductCatalogFeatureValue_Kind", "([Kind]=(2))");
             });
             entity.Property(e => e.IdProduct)

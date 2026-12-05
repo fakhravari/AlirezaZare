@@ -162,7 +162,7 @@ Migration `148-order-item-id-order.sql` در ۲۲ نوامبر ۲۰۲۶ روی `
 
 Migration `150-tree-path-columns.sql` برای جدول‌های درخت واقعی `Store.Category`، `Warehouse.Unit` و `Warehouse.VariantName` دو ستون `TreePathIds` و `TreePathNames` اضافه می‌کند. مسیر از ریشه تا ردیف جاری و با جداکنندهٔ ` / ` ذخیره می‌شود؛ شناسه‌ها حداقل دو رقمی‌اند و مسیر نام‌ها از فیلد نام همان جدول ساخته می‌شود. migration داده‌های موجود را backfill می‌کند و triggerهای SQL پس از درج یا تغییر والد/نام، مسیر درخت را بازسازی می‌کنند. این migration در ۲۲ نوامبر ۲۰۲۶ روی پایگاه اصلی اجرا شد؛ ثبت marker و پرشدن مسیرها در هر سه جدول پس از اجرا تأیید شد. جزئیات و محدودیت بررسی پشتیبان در گزارش اجرای بالا آمده است.
 
-چون triggerهای مسیر روی `Warehouse.VariantName`، اعتبارسنجی روی `Store.VariantCatalogFeatureValue` و محدودکردن حداقل موجودی روی `Warehouse.StockBalance` فعال‌اند، نگاشت EF هر سه جدول در `ShopDbContext` باید `UseSqlOutputClause(false)` داشته باشد؛ وگرنه SQL Server درج یا به‌روزرسانی EF را با خطای استفاده از `OUTPUT` کنار trigger رد می‌کند.
+جدول‌های دارای trigger فعال شامل `Store.Category`، `Store.OrderItem`، `Store.OrderAccessory`، `Store.ProductCatalogFeatureValue`، `Store.VariantCatalogFeatureValue`، `Warehouse.StockBalance`، `Warehouse.Unit` و `Warehouse.VariantName` هستند. نگاشت EF این جدول‌ها در `ShopDbContext` از `UseSqlOutputClause(false)` استفاده می‌کند؛ SQL Server عبارت `OUTPUT` مستقیم را روی جدول دارای trigger فعال رد می‌کند. فهرست triggerهای فعال وابسته به پایگاه متصل است و برای هر محیط باید جداگانه بررسی شود.
 
 
 ## هنگام تغییر schema
