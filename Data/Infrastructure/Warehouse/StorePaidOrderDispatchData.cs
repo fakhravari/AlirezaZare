@@ -1,5 +1,4 @@
 using System.Data;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Warehouse.Contracts;
 using Shop.Data.Domain.Store.Entities;
@@ -140,7 +139,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             foreach (var order in orders) { order.IdVoucher = document.Id; order.IdStatus = confirmed; }
             db.VoucherAudits.Add(new VoucherAudit { VoucherId = checked((long)document.Id), VoucherNumber = document.VoucherNumber,
                 WarehouseId = warehouse.Id, Action = "Created", ActorUserKey = actor, OccurredAtUtc = DateTime.UtcNow,
-                Reason = document.Reason, AfterJson = JsonSerializer.Serialize(new { orderIds = ids }) });
+                Reason = document.Reason, AfterJson = await WarehouseVoucherSnapshot.CaptureAsync(db, document.Id, ct, ids) });
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
             return new StoreDispatchResult(true, null, document.Id, document.VoucherNumber);

@@ -11,7 +11,7 @@
         UpdatedAtUtc: "زمان آخرین ویرایش", Lines: "اقلام", IdInventoryItem: "شناسهٔ کالا",
         IdUnit: "واحد", Quantity: "مقدار", ConversionFactor: "ضریب تبدیل",
         BaseQuantity: "مقدار به واحد اصلی", ProductNameSnapshot: "نام کالا", VariantNameSnapshot: "تنوع",
-        UnitNameSnapshot: "نام واحد"
+        UnitNameSnapshot: "نام واحد", orderIds: "سفارش‌های مرتبط"
     };
     const snapshotMetadata = new Set(["CreatedByUserKey", "CreatedAtUtc", "UpdatedByUserKey", "UpdatedAtUtc"]);
     const el = (tag, text) => { const item = document.createElement(tag); if (text != null) item.textContent = text; return item; };

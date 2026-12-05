@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Warehouse.Contracts;
 using Shop.Data.Domain.Warehouse.Entities;
@@ -295,7 +294,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
                 ActorUserKey = CurrentActorKey(),
                 OccurredAtUtc = DateTime.UtcNow,
                 Reason = document.Reason,
-                AfterJson = await CaptureSnapshotAsync(document.Id, cancellationToken)
+                AfterJson = await WarehouseVoucherSnapshot.CaptureAsync(db, document.Id, cancellationToken)
             });
             await db.SaveChangesAsync(cancellationToken);
 
@@ -341,7 +340,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
         try
         {
-            string before = await CaptureSnapshotAsync(id, cancellationToken);
+            string before = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken);
             await ReverseMovementsAndClearLinesAsync(id, cancellationToken);
             document.IdWarehouse = input.WarehouseId;
             document.IdVoucherType = input.VoucherTypeId;
@@ -368,7 +367,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
                 OccurredAtUtc = DateTime.UtcNow,
                 Reason = document.Reason,
                 BeforeJson = before,
-                AfterJson = await CaptureSnapshotAsync(id, cancellationToken)
+                AfterJson = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken)
             });
             await db.SaveChangesAsync(cancellationToken);
 
@@ -403,7 +402,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
         try
         {
-            string before = await CaptureSnapshotAsync(id, cancellationToken);
+            string before = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken);
             await ReverseMovementsAndClearLinesAsync(id, cancellationToken);
             db.VoucherAudits.Add(new VoucherAudit
             {
@@ -565,46 +564,6 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     private Task RebuildStockAsync(decimal voucherId, CancellationToken cancellationToken)
     {
         return stockLedger.RebuildVoucherAsync(voucherId, cancellationToken);
-    }
-
-    private async Task<string> CaptureSnapshotAsync(decimal voucherId, CancellationToken cancellationToken)
-    {
-        Voucher document = await db.Vouchers.AsNoTracking().Include(x => x.Lines).Include(x => x.StatusReference)
-            .SingleAsync(x => x.Id == voucherId, cancellationToken);
-
-        return JsonSerializer.Serialize(new
-        {
-            document.Id,
-            document.VoucherNumber,
-            document.IdWarehouse,
-            document.IdVoucherType,
-            document.IdParty,
-            document.IdSalesPlanReference,
-            document.VoucherDate,
-            Status = document.StatusReference.Code,
-            document.CustomerOrderKey,
-            document.ExternalReference,
-            document.Reason,
-            document.CreatedByUserKey,
-            document.CreatedAtUtc,
-            document.UpdatedByUserKey,
-            document.UpdatedAtUtc,
-            Lines = document.Lines.OrderBy(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine x) { return x.Id; }).Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine line)
-            {
-                return new
-                {
-                    line.IdInventoryItem,
-                    line.IdUnit,
-                    line.IdSalesPlanReference,
-                    line.Quantity,
-                    line.ConversionFactor,
-                    line.BaseQuantity,
-                    line.ProductNameSnapshot,
-                    line.VariantNameSnapshot,
-                    line.UnitNameSnapshot
-                };
-            })
-        });
     }
 
     private async Task ReverseMovementsAndClearLinesAsync(decimal voucherId, CancellationToken cancellationToken)

@@ -11,3 +11,16 @@ test("warehouse audit filters use recorded lines and scope historical product op
     assert.match(source, /audit\.WarehouseId IN \(SELECT value FROM OPENJSON\(\{allowedJson\}\)/);
     assert.match(source, /\.Union\(historicalProducts\)/);
 });
+
+test("manual and order vouchers use the same snapshot contract", async () => {
+    const snapshot = await readFile("Data/Infrastructure/Warehouse/WarehouseVoucherSnapshot.cs", "utf8");
+    const manual = await readFile("Data/Infrastructure/Warehouse/WarehouseVouchersAdminData.cs", "utf8");
+    const dispatch = await readFile("Data/Infrastructure/Warehouse/StorePaidOrderDispatchData.cs", "utf8");
+    const client = await readFile("Admin/wwwroot/js/admin-movements.js", "utf8");
+    assert.match(snapshot, /Lines = document\.Lines\.OrderBy\(line => line\.Id\)/);
+    assert.match(snapshot, /line\.IdInventoryItem[\s\S]*line\.IdSalesPlanReference/);
+    assert.match(snapshot, /snapshotWithOrders\["orderIds"\] = JsonSerializer\.SerializeToNode\(orderIds\)/);
+    assert.match(manual, /WarehouseVoucherSnapshot\.CaptureAsync\(db, document\.Id, cancellationToken\)/);
+    assert.match(dispatch, /WarehouseVoucherSnapshot\.CaptureAsync\(db, document\.Id, ct, ids\)/);
+    assert.match(client, /orderIds: "سفارش‌های مرتبط"/);
+});
