@@ -59,8 +59,8 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
-            var orders = await db.StoreCustomerOrders.Include(x => x.StatusReference).Where(x => ids.Contains(x.Id))
-                .ToListAsync(ct);
+            var orders = await db.StoreCustomerOrders.FromSqlRaw("SELECT * FROM [Store].[Order] WITH (UPDLOCK, ROWLOCK)")
+                .Include(x => x.StatusReference).Where(x => ids.Contains(x.Id)).ToListAsync(ct);
             if (orders.Count != ids.Length) return Fail("orders-changed");
             var orderIds = orders.Select(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference x) { return x.Id; }).ToArray();
             var payments = await db.StorePaymentAttempts.Where(x => orderIds.Contains(x.IdOrder) &&
@@ -148,6 +148,14 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
         catch (InsufficientWarehouseStockException) { return Fail("insufficient-stock"); }
         catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 or 547 })
         { return Fail("orders-changed"); }
+        catch (Exception exception) when (IsDeadlock(exception)) { return Fail("orders-changed"); }
+    }
+
+    private static bool IsDeadlock(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+            if (current is Microsoft.Data.SqlClient.SqlException { Number: 1205 }) return true;
+        return false;
     }
 
     private static StoreDispatchResult Fail(string reason)

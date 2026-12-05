@@ -27,3 +27,10 @@ test('shipping status changes require a dated, matching verified payment', async
     assert.match(data, /p\.StatusReference\.Code == "verified" && p\.Amount == order\.TotalAmount && p\.PaidAtUtc != null/);
     assert.match(data, /FROM \[Store\]\.\[Order\] WITH \(UPDLOCK, ROWLOCK\) WHERE \[Id\] = \{id\}/);
 });
+
+test('dispatch serializes order selection and reports SQL deadlocks as conflicts', async () => {
+    const data = await read('Data/Infrastructure/Warehouse/StorePaidOrderDispatchData.cs');
+    assert.match(data, /FROM \[Store\]\.\[Order\] WITH \(UPDLOCK, ROWLOCK\)/);
+    assert.match(data, /catch \(Exception exception\) when \(IsDeadlock\(exception\)\)/);
+    assert.match(data, /SqlException \{ Number: 1205 \}/);
+});
