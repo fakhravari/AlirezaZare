@@ -251,6 +251,27 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
         }
 
         if (string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(controller, "StoreCatalogAdminApi", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(action, "GetSection", StringComparison.OrdinalIgnoreCase))
+        {
+            string section = Convert.ToString(route.GetValueOrDefault("section")) ?? "";
+            string? catalogAction = section.ToLowerInvariant() switch
+            {
+                "products" => "Products",
+                "categories" => "Categories",
+                "brands" => "Brands",
+                "attributes" => "Attributes",
+                _ => null
+            };
+            if (catalogAction is not null)
+            {
+                controller = "Catalog";
+                action = catalogAction;
+                feature = null;
+            }
+        }
+
+        if (string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase) &&
             string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase) &&
             (string.Equals(action, "PriceVariations", StringComparison.OrdinalIgnoreCase) || string.Equals(action, "DisplayFeatures", StringComparison.OrdinalIgnoreCase)))
         {
@@ -298,17 +319,8 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
 
         string required = AdminAuthentication.RoutePermission(area, controller, action, feature);
         ClaimsPrincipal user = context.HttpContext.User;
-        bool productListAccess = string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase)
-                                 && string.Equals(controller, "StoreCatalogAdminApi", StringComparison.OrdinalIgnoreCase)
-                                 && string.Equals(action, "GetSection", StringComparison.OrdinalIgnoreCase)
-                                 && string.Equals(Convert.ToString(route.GetValueOrDefault("section")), "products",
-                                     StringComparison.OrdinalIgnoreCase) && user.FindAll("admin_permission").Any(delegate (global::System.Security.Claims.Claim claim)
-                                     {
-                                         return string.Equals(claim.Value, AdminAuthentication.RoutePermission("Store", "Catalog", "Products"), StringComparison.OrdinalIgnoreCase);
-                                     });
-
         if (user.Identity?.IsAuthenticated == true
-            && (productListAccess || user.IsInRole("system.full-access") || user.FindAll("admin_permission").Any(delegate (global::System.Security.Claims.Claim claim) { return string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase); })))
+            && (user.IsInRole("system.full-access") || user.FindAll("admin_permission").Any(delegate (global::System.Security.Claims.Claim claim) { return string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase); })))
             return Task.CompletedTask;
 
         context.Result = new ForbidResult();

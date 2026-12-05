@@ -1,7 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
+
+test('catalog list API uses the matching page permission for known sections', () => {
+  const auth = readFileSync('Admin/Security/AdminAuthentication.cs', 'utf8');
+  const mapping = auth.match(/string\.Equals\(action, "GetSection"[\s\S]*?string required = AdminAuthentication\.RoutePermission/)[0];
+  for (const [section, action] of [['products', 'Products'], ['categories', 'Categories'], ['brands', 'Brands'], ['attributes', 'Attributes']]) {
+    assert.ok(mapping.includes(`"${section}" => "${action}"`));
+  }
+  assert.match(mapping, /_ => null/);
+  assert.match(mapping, /if \(catalogAction is not null\)[\s\S]*?controller = "Catalog";[\s\S]*?action = catalogAction;/);
+});
 
 test('permission tree preserves explicit parent grants and sends only permission changes', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
