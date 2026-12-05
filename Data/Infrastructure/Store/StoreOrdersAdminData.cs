@@ -30,8 +30,8 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
         string status, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var order = await db.StoreCustomerOrders.Include(x => x.StatusReference)
-            .SingleOrDefaultAsync(x => x.Id == id, ct);
+        var order = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {id}")
+            .Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
         string? expectedStatusName = StoreOrderStatusNames.NameEnFromCode(expectedStatus);
         string? nextStatusName = StoreOrderStatusNames.NameEnFromCode(status);
         if (expectedStatusName is null || nextStatusName is null || order is null ||
