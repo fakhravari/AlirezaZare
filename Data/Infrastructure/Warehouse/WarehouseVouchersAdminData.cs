@@ -16,13 +16,16 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 {
     public async Task<AdminOperationResult> List(long? warehouseId, string? status,
         string? q, DateOnly? from, DateOnly? to,
-        int page = 1, int pageSize = AdminListQuery.DefaultPageSize,
+        int page = 1, int pageSize = AdminListQuery.DefaultPageSize, string? direction = null,
         CancellationToken cancellationToken = default)
     {
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)
-            || status is not (null or "D" or "F"))
+            || status is not (null or "D" or "F") || direction is not (null or "R" or "I"))
             return Validation("فیلتر صفحه یا وضعیت سند معتبر نیست.");
         if (from.HasValue && to.HasValue && from.Value > to.Value) return Validation("تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.");
+        bool canReceive = CanAccessDirection("R");
+        bool canIssue = CanAccessDirection("I");
+        if ((!canReceive && !canIssue) || (direction == "R" && !canReceive) || (direction == "I" && !canIssue)) return Denied();
 
         long[] allowed = await AllowedWarehouseIdsAsync(cancellationToken);
         if (!User.IsInRole("system.full-access") && warehouseId.HasValue && !allowed.Contains(warehouseId.Value))
@@ -64,6 +67,9 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
                     plan
                 });
 
+        if (direction is not null) query = query.Where(x => x.type.Direction == direction);
+        else if (!canReceive) query = query.Where(x => x.type.Direction == "I");
+        else if (!canIssue) query = query.Where(x => x.type.Direction == "R");
         if (warehouseId.HasValue) query = query.Where(x => x.document.IdWarehouse == warehouseId.Value);
         else if (!User.IsInRole("system.full-access"))
             query = query.Where(x => allowed.Contains(x.document.IdWarehouse));
@@ -96,6 +102,9 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     public async Task<AdminOperationResult> Lookups(CancellationToken cancellationToken)
     {
+        bool canReceive = CanAccessDirection("R");
+        bool canIssue = CanAccessDirection("I");
+        if (!canReceive && !canIssue) return Denied();
         long[] allowed = await AllowedWarehouseIdsAsync(cancellationToken);
         var warehouseQuery = db.Warehouses.AsNoTracking().Where(x => x.IsActive);
         if (!User.IsInRole("system.full-access")) warehouseQuery = warehouseQuery.Where(x => allowed.Contains(x.Id));
@@ -107,7 +116,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
                     .Where(link => link.IdWarehouse == x.Id && link.IsDefault).Select(link => (long?)link.IdStockOwner)
                     .FirstOrDefault()
             }).ToListAsync(cancellationToken);
-        var types = await db.VoucherTypes.AsNoTracking().Where(x => x.IsActive && !x.IsSystemSalesDispatch)
+        var types = await db.VoucherTypes.AsNoTracking().Where(x => x.IsActive && !x.IsSystemSalesDispatch && ((canReceive && x.Direction == "R") || (canIssue && x.Direction == "I")))
             .OrderBy(x => x.Name)
             .Select(x => new { x.Id, x.Name, x.Direction, x.AffectsStock, x.IsSystemSalesDispatch })
             .ToListAsync(cancellationToken);
@@ -217,7 +226,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (document is null) return Missing();
 
-        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken)) return Denied();
+        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken) || !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
 
         return Success(new VoucherDetail(document.Id, document.IdWarehouse, document.IdVoucherType, document.IdParty,
             document.IdSalesPlanReference, document.VoucherNumber, document.VoucherDate, document.StatusReference.Code,
@@ -311,7 +320,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         Voucher? document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (document is null) return Missing();
 
-        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken)
+        if (!await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken) || !await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken)
             || !await CanAccessWarehouseAsync(input.WarehouseId, cancellationToken)) return Denied();
 
         AdminOperationResult? lineFailure = ValidateLines(input.Lines);
@@ -383,7 +392,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         Voucher? document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (document is null) return Missing();
 
-        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken)) return Denied();
+        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken) || !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
 
         if (!await db.VoucherStatuses.AnyAsync(x => x.Id == document.IdVoucherStatus && x.Code == "D",
                 cancellationToken))
@@ -453,7 +462,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             return Denied();
 
         var selectedType = await db.VoucherTypes.AsNoTracking().Where(x => x.Id == input.VoucherTypeId)
-            .Select(x => new { x.IsSystemSalesDispatch }).SingleAsync(cancellationToken);
+            .Select(x => new { x.IsSystemSalesDispatch, x.Direction }).SingleAsync(cancellationToken);
+        if (!CanAccessDirection(selectedType.Direction)) return Denied();
         if (selectedType.IsSystemSalesDispatch)
             return Validation("حوالهٔ فروش فقط از صفحهٔ صدور حوالهٔ سفارش‌ها صادر می‌شود.");
 
@@ -601,6 +611,19 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     {
         await stockLedger.ReverseMovementsAsync(voucherId, cancellationToken);
         await db.VoucherLines.Where(x => x.IdVoucher == voucherId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private bool CanAccessDirection(string direction)
+    {
+        if (User.IsInRole("system.full-access")) return true;
+        string? feature = direction switch { "R" => "receipts", "I" => "dispatches", _ => null };
+        return feature is not null && User.HasClaim("admin_permission", $"Warehouse:Features:Index:{feature}");
+    }
+
+    private async Task<bool> CanAccessVoucherTypeAsync(long id, CancellationToken cancellationToken)
+    {
+        string? direction = await db.VoucherTypes.AsNoTracking().Where(type => type.Id == id).Select(type => type.Direction).SingleOrDefaultAsync(cancellationToken);
+        return direction is not null && CanAccessDirection(direction);
     }
 
     private async Task<bool> CanAccessWarehouseAsync(long id, CancellationToken cancellationToken)

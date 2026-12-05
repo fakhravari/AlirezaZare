@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
-for (const [feature, expected] of [['dispatches', 'حواله دستی']]) test(`${feature} selects manual types by direction`, {skip: !existsSync(chromium.executablePath())}, async t => {
+for (const [feature, expected, direction] of [['dispatches', 'حواله دستی', 'I'], ['receipts', 'رسید دستی', 'R']]) test(`${feature} selects manual types and lists documents by direction`, {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -14,20 +14,30 @@ for (const [feature, expected] of [['dispatches', 'حواله دستی']]) test(
   await page.addScriptTag({path: 'Admin/wwwroot/lib/persian-datetimepicker/mds.bs.datetimepicker.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-persian-datetime.js'});
   await page.evaluate(() => {
-    window.saved = [];
+    window.saved = []; window.listRequests = [];
     window.bootstrap.Modal.getOrCreateInstance = () => ({show() {}, hide() {}});
     const detail = {id: 12, warehouseId: 2, voucherTypeId: 3, partyId: 4, salesPlanId: 5, voucherDate: '2026-11-04', status: 'F', reason: 'رسید', externalReference: null, lines: [{inventoryItemId: 6, unitId: 7, salesPlanId: 5, quantity: 2}]};
     const item = {id: 12, voucherNumber: 101, voucherDate: detail.voucherDate, voucherType: 'رسید', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true};
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, renderNumberedPagination() {}, notify(message) { if (message.includes('ناموفق')) throw Error(message); }, formatDateTime(value) {return value;}, async getJson(url, options) {
       if (options.method === 'PUT') { window.saved.push(JSON.parse(options.body)); return {message: 'ok'}; }
-      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'حواله دستی', direction: 'I', isSystemSalesDispatch: false}, {id: 9, name: 'حواله فروش', direction: 'I', isSystemSalesDispatch: true}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idStockOwner: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
+      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'حواله دستی', direction: 'I', isSystemSalesDispatch: false}, {id: 8, name: 'رسید دستی', direction: 'R', isSystemSalesDispatch: false}, {id: 9, name: 'حواله فروش', direction: 'I', isSystemSalesDispatch: true}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idStockOwner: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
       if (url.endsWith('/12')) return detail;
-      return {items: [item], total: 1, pageSize: 50};
+      window.listRequests.push(url); return {items: [item], total: 1, pageSize: 50};
     }};
   });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-vouchers.js'});
   await page.evaluate(() => window.AdminVouchers.initialize(document));
   assert.deepEqual(await page.locator('[data-voucher-types] option').allTextContents(), ['انتخاب نوع سند', expected]);
+  await page.waitForFunction(() => window.listRequests.length > 0);
+  assert.equal(new URL(await page.evaluate(() => window.listRequests[0]), 'http://localhost').searchParams.get('direction'), direction);
+});
+
+test('voucher data enforces receipt and dispatch permissions for reads and mutations', () => {
+  const data = readFileSync('Data/Infrastructure/Warehouse/WarehouseVouchersAdminData.cs', 'utf8');
+  assert.match(data, /direction == "R" && !canReceive[\s\S]*?direction == "I" && !canIssue/);
+  assert.match(data, /CanAccessVoucherTypeAsync\(document\.IdVoucherType/);
+  assert.match(data, /CanAccessDirection\(selectedType\.Direction\)/);
+  assert.match(data, /"R" => "receipts", "I" => "dispatches"/);
 });
 
 test('warehouse action pages and return classification are removed', () => {

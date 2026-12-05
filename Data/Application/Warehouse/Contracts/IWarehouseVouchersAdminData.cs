@@ -7,7 +7,7 @@ public interface IWarehouseVouchersAdminData
 {
     Task<AdminOperationResult> List(long? warehouseId, string? status,
         string? q, DateOnly? from, DateOnly? to,
-        int page = 1, int pageSize = AdminListQuery.DefaultPageSize,
+        int page = 1, int pageSize = AdminListQuery.DefaultPageSize, string? direction = null,
         CancellationToken cancellationToken = default);
     Task<AdminOperationResult> Lookups(CancellationToken cancellationToken);
     Task<AdminOperationResult> Detail(decimal id, CancellationToken cancellationToken);

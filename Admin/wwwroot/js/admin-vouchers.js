@@ -110,6 +110,8 @@
         }
         query.set("page", String(pageNumber));
         query.set("pageSize", "50");
+        if (page.dataset.voucherFeature === "receipts") query.set("direction", "R");
+        if (page.dataset.voucherFeature === "dispatches") query.set("direction", "I");
         try {
             const result = await send(`${page.dataset.api}?${query}`);
             if (serial !== requestSerial) return;
