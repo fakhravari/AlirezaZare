@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
+test('the admin landing page is available only to authenticated users and respects feature grants', () => {
+  const auth = readFileSync('Admin/Security/AdminAuthentication.cs', 'utf8');
+  const home = readFileSync('Admin/Areas/Admin/Views/Home/Index.cshtml', 'utf8');
+  const sidebar = readFileSync('Admin/Views/Shared/_AdminSidebar.cshtml', 'utf8');
+  assert.match(auth, /User\.Identity\?\.IsAuthenticated == true[\s\S]*?string\.Equals\(area, "Admin"[\s\S]*?string\.Equals\(controller, "Home"[\s\S]*?string\.Equals\(action, "Index"[\s\S]*?return Task\.CompletedTask/);
+  assert.match(home, /Can\("Store:Catalog:Categories"\)[\s\S]*?asp-action="Categories"/);
+  assert.match(home, /Can\("Store:Catalog:Attributes"\)[\s\S]*?asp-action="DisplayFeatures"/);
+  assert.match(sidebar, /User\.Identity\?\.IsAuthenticated != true/);
+});
+
 test('catalog list API uses the matching page permission for known sections', () => {
   const auth = readFileSync('Admin/Security/AdminAuthentication.cs', 'utf8');
   const mapping = auth.match(/string\.Equals\(action, "GetSection"[\s\S]*?string required = AdminAuthentication\.RoutePermission/)[0];

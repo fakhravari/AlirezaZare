@@ -317,6 +317,12 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
             || (string.IsNullOrEmpty(area) && string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)))
             return Task.CompletedTask;
 
+        if (context.HttpContext.User.Identity?.IsAuthenticated == true
+            && string.Equals(area, "Admin", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase))
+            return Task.CompletedTask;
+
         string required = AdminAuthentication.RoutePermission(area, controller, action, feature);
         ClaimsPrincipal user = context.HttpContext.User;
         if (user.Identity?.IsAuthenticated == true

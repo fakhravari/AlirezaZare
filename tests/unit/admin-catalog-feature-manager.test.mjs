@@ -54,6 +54,8 @@ test('catalog feature manager creates and edits color metadata', { skip: !exists
   assert.equal(await colorList.locator('[style*="background-color"]').count(), 1);
 
   const createForm = colorList.locator('[data-reference-value-create="2"]');
+  assert.equal(await createForm.getAttribute('data-admin-confirm'), 'رنگ جدید ثبت شود؟');
+  assert.equal(await colorEditor.getAttribute('data-admin-confirm'), 'تغییرات رنگ ذخیره شود؟');
   await createForm.locator('[name="name"]').fill('آبی آسمانی');
   await createForm.locator('[name="nameEn"]').fill('Sky blue');
   await createForm.locator('[name="valueKey"]').fill('sky-blue');
@@ -72,6 +74,7 @@ test('catalog feature manager creates and edits color metadata', { skip: !exists
   const updateCall = await page.evaluate(() => window.calls.find(call => call.method === 'PUT' && call.url.endsWith('/2/values/20')));
   assert.deepEqual(JSON.parse(updateCall.body), { name: 'آبی', nameEn: 'Azure', valueKey: 'blue', hexCode: '#1D4ED8' });
   const priceColorList = page.locator('[data-reference-feature-list="1"]');
+  assert.equal(await priceColorList.locator('[data-reference-value-create="1"]').getAttribute('data-admin-confirm'), 'مقدار جدید ثبت شود؟');
   const priceColorRoot = priceColorList.locator('[data-reference-rename-feature="3"]').locator('xpath=../..');
   assert.match(await priceColorRoot.locator('strong').innerText(), /رنگ/);
   assert.equal(await priceColorRoot.locator('[data-reference-rename-feature]').isDisabled(), true);

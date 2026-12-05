@@ -56,6 +56,7 @@
         const form = document.createElement("form");
         form.className = "row g-2 align-items-center py-2";
         form.dataset.referenceColorValue = value ? "update" : "create";
+        form.dataset.adminConfirm = value ? "تغییرات رنگ ذخیره شود؟" : "رنگ جدید ثبت شود؟";
         if (value) {
             form.dataset.referenceValueUpdate = String(value.id);
             form.dataset.referenceFeatureId = String(featureId);
@@ -201,7 +202,7 @@
                             valueNode.append(createColorMetadataForm(feature.id));
                             childList.append(valueNode);
                         } else {
-                        const form = document.createElement("form"); form.className = "admin-permission-row"; form.dataset.referenceValueCreate = String(feature.id);
+                        const form = document.createElement("form"); form.className = "admin-permission-row"; form.dataset.referenceValueCreate = String(feature.id); form.dataset.adminConfirm = "مقدار جدید ثبت شود؟";
                         form.append(Object.assign(document.createElement("span"), { className: "admin-permission-toggle-spacer" }));
                         const input = document.createElement("input"); input.className = "form-control form-control-sm"; input.name = "name"; input.maxLength = kind === 1 ? 100 : 300; input.placeholder = "مقدار جدید"; input.required = true;
                         const button = document.createElement("button"); button.className = "btn btn-sm btn-outline-primary text-nowrap"; button.type = "submit"; button.textContent = "افزودن مقدار";

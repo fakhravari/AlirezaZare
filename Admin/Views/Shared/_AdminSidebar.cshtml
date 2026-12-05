@@ -16,7 +16,7 @@
     bool canStoreSales = User.IsInRole("system.full-access") || Can("Store:Features:Index:promotions");
     bool canStorePeople = User.IsInRole("system.full-access") || Can("Store:Features:Index:reviews") || Can("Store:Features:Index:testimonials") || Can("Store:Features:Index:questions") || Can("Store:Features:Index:contact-messages") || Can("Store:Features:Index:account-messages") || Can("Store:Features:Index:newsletter-subscribers");
     bool canStoreReports = Can("Store:Features:Index:reports");
-    bool canOverview = Can("Admin:Home:Index") || Can("Store:Dashboard:Index") || Can("Warehouse:Dashboard:Index");
+    bool canOverview = User.Identity?.IsAuthenticated == true || Can("Store:Dashboard:Index") || Can("Warehouse:Dashboard:Index");
     bool canStore = User.IsInRole("system.full-access") || Can("Store:Dashboard:Index") || canCatalog || canStoreSales || canStorePeople || canStoreReports;
     bool canWarehouseOperations = new[] { "order-confirmation", "receipts", "dispatches" }.Any(id => Can($"Warehouse:Features:Index:{id}"));
     bool canWarehouseSettings = new[] { "references", "units", "product-units", "variant-names", "variants", "voucher-types", "sales-plan-mapping", "stock-owners" }.Any(id => Can($"Warehouse:Features:Index:{id}"));
@@ -63,7 +63,7 @@
 {
     <div class="menu-header">نمای کلی</div>
 }
-<div class="menu-item @(isHome ? "active" : "")" hidden="@(!Can("Admin:Home:Index"))">
+<div class="menu-item @(isHome ? "active" : "")" hidden="@(User.Identity?.IsAuthenticated != true)">
     <a class="menu-link" asp-area="Admin" asp-controller="Home" asp-action="Index" data-admin-nav>
         <span class="menu-icon">
             <i class="fa fa-gauge-high" aria-hidden="true"></i>

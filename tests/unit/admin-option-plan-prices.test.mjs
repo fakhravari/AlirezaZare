@@ -13,3 +13,11 @@ test('management prices variants by plan without legacy purchase options', async
   assert.doesNotMatch(script, /data-option-prices|\/option-prices/);
   assert.doesNotMatch(view, /data-option-prices|option-prices-modal/);
 });
+
+test('new sales plans explicitly persist their unpublished state', async () => {
+  const data = await readFile('Data/Infrastructure/Store/StoreVariantPricesAdminData.cs', 'utf8');
+  const context = await readFile('Data/Infrastructure/Persistence/ShopDbContext.cs', 'utf8');
+  const planMapping = context.split('modelBuilder.Entity<SalesPlanReference>')[1].split('modelBuilder.Entity<StockBalance>')[0];
+  assert.match(data, /var plan = new Shop\.Data\.Domain\.Warehouse\.Entities\.SalesPlanReference[\s\S]*?IsActive = false/);
+  assert.match(planMapping, /entity\.Property\(e => e\.IsActive\)[\s\S]*?\.HasDefaultValueSql\("\(\(1\)\)"\)\s*\.ValueGeneratedNever\(\)/);
+});

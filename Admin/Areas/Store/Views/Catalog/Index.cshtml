@@ -32,7 +32,7 @@
                 </div>
                 <div class="modal fade" id="reference-feature-create-modal" tabindex="-1" aria-labelledby="reference-feature-create-title" aria-hidden="true">
                     <div class="modal-dialog">
-                        <form class="modal-content" data-reference-feature-create>
+                        <form class="modal-content" data-reference-feature-create data-admin-confirm="ویژگی جدید ثبت شود؟">
                             @Html.AntiForgeryToken()<input type="hidden" name="kind" value="@(catalogFeatureKind ?? 1)"/>
                             <div class="modal-header">
                                 <h2 class="modal-title fs-5" id="reference-feature-create-title" data-reference-feature-create-title>افزودن ویژگی</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
@@ -52,7 +52,7 @@
                     <option value="bi-sliders" label="تنظیمات"></option><option value="bi-tools" label="ابزار"></option><option value="bi-lightning-charge" label="برق"></option><option value="bi-palette" label="رنگ"></option><option value="bi-speedometer2" label="سرعت"></option><option value="bi-thermometer-half" label="دما"></option><option value="bi-eye" label="نمایش"></option><option value="bi-shield-check" label="ایمنی"></option><option value="bi-gear" label="دستگاه"></option><option value="bi-rulers" label="اندازه‌گیری"></option><option value="bi-lightbulb" label="روشنایی"></option><option value="bi-search" label="آزمون"></option><option value="bi-box-seam" label="مجموعه"></option><option value="bi-battery-charging" label="باتری"></option><option value="bi-plug" label="منبع تغذیه"></option><option value="bi-grid" label="ساختار"></option>
                 </datalist>
                 <div class="modal fade" id="reference-feature-icon-modal" tabindex="-1" aria-labelledby="reference-feature-icon-title" aria-hidden="true">
-                    <div class="modal-dialog"><form class="modal-content" data-reference-feature-icon>
+                    <div class="modal-dialog"><form class="modal-content" data-reference-feature-icon data-admin-confirm="آیکن فیلتر ذخیره شود؟">
                         @Html.AntiForgeryToken()<input type="hidden" name="featureId"/>
                         <div class="modal-header"><h2 class="modal-title fs-5" id="reference-feature-icon-title">آیکن ویژگی</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button></div>
                         <div class="modal-body"><label class="form-label" for="reference-feature-icon-edit">کلاس آیکن فیلتر</label><input id="reference-feature-icon-edit" name="iconClass" class="form-control" dir="ltr" list="reference-feature-icons" pattern="bi-[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" required/><div class="form-text">یک آیکن Bootstrap انتخاب کنید یا کلاس آن را وارد کنید.</div></div>
