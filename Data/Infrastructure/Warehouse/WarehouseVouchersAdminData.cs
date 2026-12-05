@@ -341,7 +341,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         try
         {
             string before = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken);
-            await ReverseMovementsAndClearLinesAsync(id, cancellationToken);
+            long[] previousLineIds = await db.VoucherLines.Where(x => x.IdVoucher == id).Select(x => x.Id).ToArrayAsync(cancellationToken);
             document.IdWarehouse = input.WarehouseId;
             document.IdVoucherType = input.VoucherTypeId;
             document.IdParty = input.PartyId;
@@ -356,7 +356,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             AddLines(id, lines);
             await db.SaveChangesAsync(cancellationToken);
 
-            await RebuildStockAsync(id, cancellationToken);
+            await stockLedger.RebuildVoucherAsync(id, cancellationToken, previousLineIds);
+            await db.VoucherLines.Where(x => x.IdVoucher == id && previousLineIds.Contains(x.Id)).ExecuteDeleteAsync(cancellationToken);
             db.VoucherAudits.Add(new VoucherAudit
             {
                 VoucherId = checked((long)document.Id),

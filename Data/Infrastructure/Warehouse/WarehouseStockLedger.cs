@@ -7,12 +7,14 @@ namespace Shop.Data.Infrastructure.Warehouse;
 
 public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedger
 {
-    public async Task RebuildVoucherAsync(decimal voucherId, CancellationToken ct)
+    public async Task RebuildVoucherAsync(decimal voucherId, CancellationToken ct, IReadOnlyCollection<long>? excludedLineIds = null)
     {
         var document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == voucherId, ct) ?? throw new InvalidOperationException("Warehouse voucher was not found.");
         var type = await db.VoucherTypes.AsNoTracking().SingleAsync(x => x.Id == document.IdVoucherType, ct);
         var previous = await db.WarehouseStockMovements.Where(x => x.IdVoucher == voucherId).ToListAsync(ct);
-        var lines = await db.VoucherLines.Where(x => x.IdVoucher == voucherId).ToListAsync(ct);
+        var lineQuery = db.VoucherLines.Where(x => x.IdVoucher == voucherId);
+        if (excludedLineIds is { Count: > 0 }) lineQuery = lineQuery.Where(x => !excludedLineIds.Contains(x.Id));
+        var lines = await lineQuery.ToListAsync(ct);
 
         var deltas = new Dictionary<StockKey, decimal>();
         foreach (var movement in previous)
