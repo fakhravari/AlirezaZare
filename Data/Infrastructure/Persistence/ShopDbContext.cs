@@ -2000,8 +2000,8 @@ public partial class ShopDbContext : DbContext
                 .HasMaxLength(1000);
             entity.Property(e => e.IsActive)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.Name)
                 .HasColumnType("nvarchar(300)")
                 .HasMaxLength(300);
@@ -2116,8 +2116,8 @@ public partial class ShopDbContext : DbContext
                 .HasMaxLength(200);
             entity.Property(e => e.ShowInStore)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.SortOrder).HasColumnType("int").HasDefaultValue(0);
 
             entity.HasIndex(e => e.IdCountry)
@@ -3129,8 +3129,8 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("numeric(30,0)");
             entity.Property(e => e.IsAllowed)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.IsIncludedByDefault)
                 .HasColumnType("bit")
                 .ValueGeneratedOnAdd()

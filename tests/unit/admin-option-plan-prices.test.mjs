@@ -21,3 +21,16 @@ test('new sales plans explicitly persist their unpublished state', async () => {
   assert.match(data, /var plan = new Shop\.Data\.Domain\.Warehouse\.Entities\.SalesPlanReference[\s\S]*?IsActive = false/);
   assert.match(planMapping, /entity\.Property\(e => e\.IsActive\)[\s\S]*?\.HasDefaultValueSql\("\(\(1\)\)"\)\s*\.ValueGeneratedNever\(\)/);
 });
+
+test('new accessories and offer overrides persist an explicit disabled state', async () => {
+  const context = await readFile('Data/Infrastructure/Persistence/ShopDbContext.cs', 'utf8');
+  const catalog = await readFile('Data/Infrastructure/Store/StoreCatalogAdminData.cs', 'utf8');
+  const prices = await readFile('Data/Infrastructure/Store/StoreVariantPricesAdminData.cs', 'utf8');
+  for (const [name, property] of [['StoreAccessory', 'IsActive'], ['StoreProductSalesPlanOfferAccessory', 'IsAllowed']]) {
+    const mapping = context.split(`modelBuilder.Entity<${name}>`)[1]?.split('modelBuilder.Entity<')[0];
+    assert.ok(mapping, `Missing mapping for ${name}`);
+    assert.match(mapping, new RegExp(`entity\\.Property\\(e => e\\.${property}\\)\\s*\\.HasColumnType\\("bit"\\)\\s*\\.HasDefaultValueSql\\("\\(\\(1\\)\\)"\\)\\s*\\.ValueGeneratedNever\\(\\)`));
+  }
+  assert.match(catalog, /new StoreAccessory\s*\{[^}]*IsActive = input\.IsActive/);
+  assert.match(prices, /new Shop\.Data\.Domain\.Store\.Entities\.StoreProductSalesPlanOfferAccessory\s*\{[^}]*IsAllowed = input\.IsAllowed/);
+});
