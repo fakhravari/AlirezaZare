@@ -2085,7 +2085,11 @@ public partial class ShopDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PK_Brand");
 
-            entity.ToTable("Brand", "Store");
+            entity.ToTable("Brand", "Store", table =>
+            {
+                table.HasCheckConstraint("CK_Store_Brand_LogoPath", "LEN(LTRIM(RTRIM([LogoPath]))) > 0");
+                table.HasCheckConstraint("CK_Store_Brand_SortOrder", "[SortOrder] >= 0");
+            });
             entity.Property(e => e.Id)
                 .HasColumnType("bigint")
                 .UseIdentityColumn();
@@ -2099,6 +2103,7 @@ public partial class ShopDbContext : DbContext
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("((1))");
             entity.Property(e => e.LogoPath)
+                .IsRequired()
                 .HasColumnType("nvarchar(500)")
                 .HasMaxLength(500);
             entity.Property(e => e.NameEn)
@@ -2111,6 +2116,7 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bit")
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("((1))");
+            entity.Property(e => e.SortOrder).HasColumnType("int").HasDefaultValue(0);
 
             entity.HasIndex(e => e.IdCountry)
                 .HasDatabaseName("IX_Brand_IdCountry");
@@ -2246,6 +2252,7 @@ public partial class ShopDbContext : DbContext
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("(N'bi-grid-3x3-gap')");
             entity.Property(e => e.IdParentCategory)
+                .HasColumnName("IdParent")
                 .HasColumnType("bigint");
             entity.Property(e => e.IsActive)
                 .HasColumnType("bit")

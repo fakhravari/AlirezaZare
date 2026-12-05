@@ -78,7 +78,7 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         CancellationToken cancellationToken)
     {
         var result = await data.UpdateCategoryAsync(id, sortOrder, isActive, operation, cancellationToken);
-        return MutationResponse(result, operation == "remove" ? "دسته از فیلتر حذف شد." : "تنظیم دسته ذخیره شد.");
+        return MutationResponse(result, operation == "remove" ? "دسته و کالاهای منتخب آن از صفحهٔ اصلی حذف شدند." : "تنظیم دسته ذخیره شد.");
     }
 
     private IActionResult MutationResponse(HomeCollectionMutationResult result, string message)

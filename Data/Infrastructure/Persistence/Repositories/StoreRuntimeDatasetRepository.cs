@@ -19,7 +19,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .ThenBy(x => x.Id).ToListAsync(cancellationToken);
         var attributes = await dbContext.StoreAttributeDefinitions.AsNoTracking().OrderBy(x => x.Id)
             .ToListAsync(cancellationToken);
-        var brands = await dbContext.StoreBrands.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken);
+        var brands = await dbContext.StoreBrands.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id).ToListAsync(cancellationToken);
         var countries = await dbContext.GeoCountries.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken);
         var categories = await dbContext.StoreCategories.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
@@ -273,6 +273,8 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 ["name"] = x.NameEn,
                 ["fa"] = x.NameFa,
                 ["logo"] = x.LogoPath,
+                ["sortOrder"] = x.SortOrder,
+                ["sortId"] = x.Id,
                 ["showInStore"] = x.ShowInStore,
                 ["countryCode"] = x.IdCountry.HasValue ? countryCodeById.GetValueOrDefault(x.IdCountry.Value) : null
             };

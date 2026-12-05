@@ -82,7 +82,30 @@ public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData 
         return Ok(new { saved = true });
     }
 
+    [HttpPut("products/bulk")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignMany([FromBody] ProductBadgeAssignment[]? assignments, CancellationToken ct)
+    {
+        if (assignments is null || assignments.Length is < 1 or > 100 || assignments.Any(item => item is null || item.ProductId <= 0 || item.BadgeId is <= 0) || assignments.Select(item => item.ProductId).Distinct().Count() != assignments.Length)
+            return BadRequest(new { title = "فهرست کالاها معتبر نیست." });
+        var result = await data.AssignManyAsync(assignments, ct);
+        if (result == ProductBadgeAssignmentResult.ProductNotFound) return NotFound(new { title = "یکی از کالاها پیدا نشد." });
+        if (result == ProductBadgeAssignmentResult.BadgeNotFound) return BadRequest(new { title = "یکی از نشان‌ها معتبر نیست." });
+        return Ok(new { saved = assignments.Length });
+    }
+
+    [HttpPut("products/remove-filtered")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveFiltered([FromBody] RemoveFilteredInput input, CancellationToken ct)
+    {
+        string search = input.Search?.Trim() ?? "";
+        if (input.BadgeId <= 0 || search.Length > 100) return BadRequest(new { title = "فیلتر نشان معتبر نیست." });
+        int removed = await data.RemoveFilteredAssignmentsAsync(search, input.BadgeId, ct);
+        return Ok(new { removed });
+    }
+
     public sealed record BadgeInput(string? Title, string? BackgroundColor, string? TextColor, string? BorderColor);
 
     public sealed record AssignmentInput(long? BadgeId);
+    public sealed record RemoveFilteredInput(long BadgeId, string? Search);
 }

@@ -37,11 +37,11 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     public async Task<AdminOperationResult> PurchaseLimitPlans(CancellationToken cancellationToken)
     {
         if (!User.IsInRole("system.full-access")) return Denied();
-        var plans = await PurchaseLimitSalesPlans().OrderBy(plan => plan.DisplayName).Select(plan => new { plan.Id, Name = plan.DisplayName }).ToListAsync(cancellationToken);
+        var plans = await PurchaseLimitSalesPlans().OrderBy(plan => plan.DisplayName).Select(plan => new { plan.Id, Name = plan.DisplayName, plan.IsRegular }).ToListAsync(cancellationToken);
         return Success(plans);
     }
 
-    public async Task<AdminOperationResult> PurchaseLimits(string? q, decimal[]? productIds, long? salesPlanId, int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<AdminOperationResult> PurchaseLimits(string? q, decimal[]? productIds, long? salesPlanId, int page, int pageSize, bool all, CancellationToken cancellationToken)
     {
         if (!User.IsInRole("system.full-access")) return Denied();
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)) return Validation("فیلتر صفحه معتبر نیست.");
@@ -52,8 +52,12 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         if (salesPlanId.HasValue) query = query.Where(item => availablePlans.Any(plan => plan.Id == salesPlanId && (plan.IsRegular || db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && offer.IsEnabled)) && !db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && !offer.IsEnabled)) && (!item.IdVariant.HasValue || db.StoreProductVariantSalesPlanOffers.Any(offer => offer.IdVariant == item.IdVariant && offer.IdSalesPlan == salesPlanId && offer.IsEnabled)));
         var products = query.Select(item => new { item.IdProduct, item.Product.NameFa }).Distinct();
         int total = await products.CountAsync(cancellationToken);
-        var productPage = await products.OrderBy(item => item.NameFa).ThenBy(item => item.IdProduct).Skip(paging.Offset).Take(paging.PageSize).Select(item => item.IdProduct).ToArrayAsync(cancellationToken);
-        var pageItems = query.Where(item => productPage.Contains(item.IdProduct));
+        var pageItems = query;
+        if (!all)
+        {
+            var productPage = await products.OrderBy(item => item.NameFa).ThenBy(item => item.IdProduct).Skip(paging.Offset).Take(paging.PageSize).Select(item => item.IdProduct).ToArrayAsync(cancellationToken);
+            pageItems = query.Where(item => productPage.Contains(item.IdProduct));
+        }
         var items = await pageItems.OrderBy(item => item.Product.NameFa).ThenBy(item => item.IdProduct).ThenBy(item => item.Id).Select(item => new { item.Id, ProductId = item.IdProduct, item.Product.ProductKey, item.Product.NameFa, VariantName = item.ProductVariant == null ? null : item.ProductVariant.VariantName.Name, MinimumRemainingQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MinimumRemainingQuantity, MaxPurchaseQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity }).ToListAsync(cancellationToken);
         var itemPlans = await pageItems.SelectMany(item => availablePlans.Where(plan => (plan.IsRegular || db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && offer.IsEnabled)) && !db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && !offer.IsEnabled) && (!item.IdVariant.HasValue || db.StoreProductVariantSalesPlanOffers.Any(offer => offer.IdVariant == item.IdVariant && offer.IdSalesPlan == plan.Id && offer.IsEnabled))), (item, plan) => new { ItemId = item.Id, Name = plan.DisplayName }).OrderBy(plan => plan.Name).ToListAsync(cancellationToken);
         var plansByItem = itemPlans.ToLookup(plan => plan.ItemId, plan => plan.Name);
@@ -72,6 +76,25 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         item.StorePurchaseLimit.MaxCartQuantity = input.MaxPurchaseQuantity;
         await db.SaveChangesAsync(cancellationToken);
         return Success(new { message = "محدودیت خرید ذخیره شد." });
+    }
+
+    public async Task<AdminOperationResult> UpdatePurchaseLimitsBulk(ProductPurchaseLimitsBulkItem[] items, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("system.full-access")) return Denied();
+        if (items is null || items.Length == 0 || items.Any(item => item is null || item.Id <= 0 || item.MinimumRemainingQuantity < 0 || item.MaxPurchaseQuantity < 0) || items.Select(item => item.Id).Distinct().Count() != items.Length) return Validation("مقادیر واردشده معتبر نیست.");
+        var ids = items.Select(item => item.Id).ToArray();
+        var inventoryItems = await db.InventoryItems.Include(item => item.StorePurchaseLimit).Where(item => item.IsActive && ids.Contains(item.Id)).ToListAsync(cancellationToken);
+        if (inventoryItems.Count != ids.Length) return Validation("یک یا چند قلم موجودی یافت نشد یا غیرفعال است.");
+        var changes = items.ToDictionary(item => item.Id);
+        foreach (var item in inventoryItems)
+        {
+            var change = changes[item.Id];
+            if (item.StorePurchaseLimit is null) { item.StorePurchaseLimit = new StoreInventoryPurchaseLimit { IdInventoryItem = item.Id }; db.Set<StoreInventoryPurchaseLimit>().Add(item.StorePurchaseLimit); }
+            item.StorePurchaseLimit.MinimumRemainingQuantity = change.MinimumRemainingQuantity;
+            item.StorePurchaseLimit.MaxCartQuantity = change.MaxPurchaseQuantity;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        return Success(new { message = "محدودیت‌های خرید ذخیره شدند." });
     }
 
     private IQueryable<StorePriceVersion> RegularProductPrices()
@@ -271,7 +294,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         if (product is null) return Missing();
         var price = await RegularProductPrices().FirstOrDefaultAsync(x => x.IdProduct == id, cancellationToken);
 
-        var brands = await db.StoreBrands.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.NameFa)
+        var brands = await db.StoreBrands.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .Select(x => new EditorOption { Id = x.Id, Name = x.NameFa }).ToListAsync(cancellationToken);
         var categories = await GetLeafCategoryOptions(cancellationToken);
 
@@ -984,13 +1007,12 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
     private async Task<List<EditorOption>> GetLeafCategoryOptions(CancellationToken cancellationToken)
     {
-        var nodes = await db.StoreCategories.AsNoTracking().Where(x => x.IsActive)
+        var nodes = await db.StoreCategories.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .Select(x => new { x.Id, x.NameFa, x.IdParentCategory, x.TreePathNames }).ToListAsync(cancellationToken);
         var parentIds = nodes.Where(x => x.IdParentCategory.HasValue).Select(x => x.IdParentCategory!.Value)
             .ToHashSet();
         return nodes.Where(x => !parentIds.Contains(x.Id))
-            .Select(node => new EditorOption { Id = node.Id, Name = node.TreePathNames })
-            .OrderBy(delegate (global::Shop.Data.Infrastructure.Store.StoreCatalogAdminData.EditorOption x) { return x.Name; }, StringComparer.CurrentCulture).ToList();
+            .Select(node => new EditorOption { Id = node.Id, Name = node.TreePathNames }).ToList();
     }
 
     public async Task<AdminOperationResult> ProductDrafts(
@@ -1062,7 +1084,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        var brands = await db.StoreBrands.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.NameFa)
+        var brands = await db.StoreBrands.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .Select(x => new EditorOption { Id = x.Id, Name = x.NameFa }).ToListAsync(cancellationToken);
         var categories = await GetLeafCategoryOptions(cancellationToken);
         var units = await db.WarehouseUnits.AsNoTracking().Where(x => x.IsActive && x.IdParent != null)
@@ -1240,6 +1262,15 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             .ToListAsync(cancellationToken));
     }
 
+    public async Task<AdminOperationResult> ProductBrandOptions(CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("system.full-access")) return Denied();
+        var brands = await db.StoreBrands.AsNoTracking().Where(brand => db.Products.Any(product => product.IdBrand == brand.Id))
+            .OrderBy(brand => brand.SortOrder).ThenBy(brand => brand.Id)
+            .Select(brand => new { id = brand.BrandKey, name = brand.NameFa }).ToListAsync(cancellationToken);
+        return Success(brands);
+    }
+
     public Task<AdminOperationResult> CreateBrand(BrandInput input, CancellationToken cancellationToken)
     {
         return SaveBrand(null, input, cancellationToken);
@@ -1259,8 +1290,12 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         string countryCode = input.CountryCode?.Trim() ?? "";
         if (brandKey.Length is < 1 or > 100 ||
             !System.Text.RegularExpressions.Regex.IsMatch(brandKey, "^[a-z0-9]+(?:-[a-z0-9]+)*$") ||
-            nameFa.Length is < 1 or > 200 || nameEn.Length is < 1 or > 200 || countryCode.Length > 10)
+            nameFa.Length is < 1 or > 200 || nameEn.Length is < 1 or > 200 || countryCode.Length > 10 || input.SortOrder < 0)
             return Invalid(new { title = "شناسه، نام یا کشور برند معتبر نیست." });
+
+        string? logoPath = input.LogoPath?.Trim();
+        if (logoPath is not null && !System.Text.RegularExpressions.Regex.IsMatch(logoPath, "^content/brands/[a-f0-9]{32}\\.(webp|svg)$"))
+            return Invalid(new { title = "مسیر نشان برند معتبر نیست." });
 
         if (countryCode.Length > 0)
         {
@@ -1279,6 +1314,8 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 ? null
                 : await db.StoreBrands.SingleOrDefaultAsync(x => x.BrandKey == brandKey, cancellationToken);
             if (key is not null && brand is null) return Missing();
+            if (logoPath is null && (brand is null || string.IsNullOrWhiteSpace(brand.LogoPath)))
+                return Invalid(new { title = "نشان برند الزامی است." });
 
             if (brand is null)
             {
@@ -1289,6 +1326,8 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             brand.NameFa = nameFa;
             brand.NameEn = nameEn;
             brand.IdCountry = countryId;
+            brand.SortOrder = input.SortOrder;
+            if (logoPath is not null) brand.LogoPath = logoPath;
 
             if (input.ShowInStore.HasValue) brand.ShowInStore = input.ShowInStore.Value;
             await db.SaveChangesAsync(cancellationToken);
@@ -1311,7 +1350,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        return Success(await db.StoreCategories.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.NameFa)
+        return Success(await db.StoreCategories.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .Select(x => new CategoryOption(x.Id, x.CategoryKey, x.NameFa, x.NameEn, x.IdParentCategory, x.TreePathIds,
                 x.TreePathNames)).ToListAsync(cancellationToken));
     }
@@ -1629,7 +1668,17 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         brand.IsActive = input.IsActive;
         await db.SaveChangesAsync(cancellationToken);
 
-        return Success(new { message = input.IsActive ? "برند منتشر شد." : "برند از کاتالوگ خارج شد." });
+        return Success(new { message = input.IsActive ? "برند فعال شد." : "برند غیرفعال شد." });
+    }
+
+    public async Task<AdminOperationResult> SetBrandVisibility(string key, BrandVisibilityInput input, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("system.full-access")) return Denied();
+        var brand = await db.StoreBrands.SingleOrDefaultAsync(x => x.BrandKey == key, cancellationToken);
+        if (brand is null) return Missing();
+        brand.ShowInStore = input.ShowInStore;
+        await db.SaveChangesAsync(cancellationToken);
+        return Success(new { message = input.ShowInStore ? "نمایش برند در فروشگاه فعال شد." : "نمایش برند در فروشگاه غیرفعال شد." });
     }
 
     public async Task<AdminOperationResult> GetSection(
@@ -1715,14 +1764,15 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                 .SelectMany(
                     brandCountries => brandCountries.countries.DefaultIfEmpty(),
                     (brandCountries, country) => new { brandCountries.brand, country })
-                .OrderBy(brandCountry => brandCountry.brand.NameFa)
-                .ThenBy(brandCountry => brandCountry.brand.BrandKey)
+                .OrderBy(brandCountry => brandCountry.brand.SortOrder)
+                .ThenBy(brandCountry => brandCountry.brand.Id)
                 .Select(brandCountry => new BrandRow(
                     brandCountry.brand.BrandKey,
                     brandCountry.brand.NameFa,
                     brandCountry.brand.NameEn,
                     brandCountry.country == null ? "" : brandCountry.country.CountryCode,
                     brandCountry.brand.LogoPath,
+                    brandCountry.brand.SortOrder,
                     brandCountry.brand.IsActive,
                     brandCountry.brand.ShowInStore))
                 .Skip(paging.Offset)
@@ -1841,7 +1891,8 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         string Name,
         string EnglishName,
         string CountryCode,
-        string? LogoPath,
+        string LogoPath,
+        int SortOrder,
         bool IsActive,
         bool ShowInStore)
     {

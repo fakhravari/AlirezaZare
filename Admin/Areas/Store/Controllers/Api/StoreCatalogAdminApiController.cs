@@ -10,9 +10,13 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 [Route("api/admin/store/catalog")]
 public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) : AdminOperationController
 {
+    [HttpGet("brands/product-options")]
+    public async Task<IActionResult> ProductBrandOptions(CancellationToken cancellationToken)
+        => Respond(await data.ProductBrandOptions(cancellationToken));
+
     [HttpGet("purchase-limits")]
-    public async Task<IActionResult> PurchaseLimits([FromQuery] string? q, [FromQuery] decimal[]? productId, [FromQuery] long? salesPlanId, [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize, CancellationToken cancellationToken = default)
-        => Respond(await data.PurchaseLimits(q, productId, salesPlanId, page, pageSize, cancellationToken));
+    public async Task<IActionResult> PurchaseLimits([FromQuery] string? q, [FromQuery] decimal[]? productId, [FromQuery] long? salesPlanId, [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize, [FromQuery] bool all = false, CancellationToken cancellationToken = default)
+        => Respond(await data.PurchaseLimits(q, productId, salesPlanId, page, pageSize, all, cancellationToken));
 
     [HttpGet("purchase-limits/plans")]
     public async Task<IActionResult> PurchaseLimitPlans(CancellationToken cancellationToken)
@@ -22,6 +26,11 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdatePurchaseLimits(long id, [FromBody] ProductPurchaseLimitsInput input, CancellationToken cancellationToken)
         => Respond(await data.UpdatePurchaseLimits(id, input, cancellationToken));
+
+    [HttpPut("purchase-limits/bulk")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdatePurchaseLimitsBulk([FromBody] ProductPurchaseLimitsBulkItem[] items, CancellationToken cancellationToken)
+        => Respond(await data.UpdatePurchaseLimitsBulk(items, cancellationToken));
 
     [HttpGet("products/manage/{id:long}/accessories")]
     public async Task<IActionResult> ProductAccessories(long id, CancellationToken cancellationToken)
@@ -226,6 +235,13 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
         CancellationToken cancellationToken)
     {
         return Respond(await data.SetBrandStatus(key, input, cancellationToken));
+    }
+
+    [HttpPost("brands/manage/{key}/visibility")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetBrandVisibility(string key, [FromBody] BrandVisibilityInput input, CancellationToken cancellationToken)
+    {
+        return Respond(await data.SetBrandVisibility(key, input, cancellationToken));
     }
 
     [HttpGet("{section}")]

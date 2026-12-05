@@ -150,7 +150,8 @@
                                 <th scope="col">برند</th>
                                 <th scope="col">نام لاتین</th>
                                 <th scope="col">کشور</th>
-                                <th scope="col">وضعیت انتشار</th>
+                                <th scope="col">ترتیب</th>
+                                <th scope="col">فعال برای ثبت کالا</th>
                                 <th scope="col">نمایش در فروشگاه</th>
                                 <th scope="col">عملیات</th>
                             }
@@ -677,11 +678,13 @@
                     <label for="brand-name-fa" class="form-label">نام فارسی</label><input id="brand-name-fa" name="nameFa" class="form-control mb-3" maxlength="200" required/>
                     <label for="brand-name-en" class="form-label">نام لاتین</label><input id="brand-name-en" name="nameEn" class="form-control mb-3" maxlength="200" required/>
                     <label for="brand-country" class="form-label">کشور</label><select id="brand-country" name="countryCode" class="form-select"></select>
+                    <label for="brand-sort-order" class="form-label mt-3">ترتیب نمایش</label><input id="brand-sort-order" name="sortOrder" type="number" min="0" max="2147483647" value="0" class="form-control" required/>
                     <div class="form-check mt-3">
                         <input data-admin-switch role="switch" id="brand-show-in-store" name="showInStore" type="checkbox" value="true" class="form-check-input" checked/><label for="brand-show-in-store" class="form-check-label">نمایش در فروشگاه</label>
+                        <div class="form-text">برند فقط در صورت فعال‌بودن و روشن‌بودن این گزینه در فهرست برندهای فروشگاه نمایش داده می‌شود.</div>
                     </div>
                     <div class="mt-3" data-brand-logo-current hidden><span class="form-label d-block">نشان فعلی</span><img data-brand-logo-preview class="admin-brand-logo" alt="" loading="lazy"/></div>
-                    <div class="mt-3"><label for="brand-logo-file" class="form-label">نشان برند (اختیاری)</label><input id="brand-logo-file" name="brandLogo" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml,.svg" class="form-control"/><div class="form-text">JPEG، PNG، WebP یا SVG؛ حداکثر ۱۰ مگابایت</div></div>
+                    <div class="mt-3"><label for="brand-logo-file" class="form-label">نشان برند</label><input id="brand-logo-file" name="brandLogo" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml,.svg" class="form-control"/><div class="form-text">در ثبت برند الزامی است؛ هنگام ویرایش، نشان فعلی حفظ می‌شود. JPEG، PNG، WebP یا SVG؛ حداکثر ۱۰ مگابایت</div></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk me-1" aria-hidden="true"></i>ذخیره</button>

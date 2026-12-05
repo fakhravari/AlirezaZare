@@ -6,9 +6,10 @@ namespace Shop.Data.Application.Store.Contracts;
 public interface IStoreCatalogAdminData
 {
     Task<AdminOperationResult> SavePaymentInstitution(long? id, PaymentInstitutionInput input, CancellationToken cancellationToken);
-    Task<AdminOperationResult> PurchaseLimits(string? q, decimal[]? productIds, long? salesPlanId, int page, int pageSize, CancellationToken cancellationToken);
+    Task<AdminOperationResult> PurchaseLimits(string? q, decimal[]? productIds, long? salesPlanId, int page, int pageSize, bool all, CancellationToken cancellationToken);
     Task<AdminOperationResult> PurchaseLimitPlans(CancellationToken cancellationToken);
     Task<AdminOperationResult> UpdatePurchaseLimits(long id, ProductPurchaseLimitsInput input, CancellationToken cancellationToken);
+    Task<AdminOperationResult> UpdatePurchaseLimitsBulk(ProductPurchaseLimitsBulkItem[] items, CancellationToken cancellationToken);
     Task<AdminOperationResult> ProductAccessories(long id, CancellationToken cancellationToken);
     Task<AdminOperationResult> CreateProductAccessory(long id, ProductAccessoryInput input,
         CancellationToken cancellationToken);
@@ -38,6 +39,7 @@ public interface IStoreCatalogAdminData
     Task<AdminOperationResult> PublishProduct(long id, CancellationToken cancellationToken);
     Task<AdminOperationResult> UnpublishProduct(long id, CancellationToken cancellationToken);
     Task<AdminOperationResult> BrandCountries(CancellationToken cancellationToken);
+    Task<AdminOperationResult> ProductBrandOptions(CancellationToken cancellationToken);
     Task<AdminOperationResult> CreateBrand(BrandInput input, CancellationToken cancellationToken);
     Task<AdminOperationResult> UpdateBrand(string key, BrandInput input, CancellationToken cancellationToken);
     Task<AdminOperationResult> CategoryOptions(CancellationToken cancellationToken);
@@ -55,6 +57,7 @@ public interface IStoreCatalogAdminData
         CancellationToken cancellationToken);
     Task<AdminOperationResult> SetBrandStatus(string key, CatalogStatusInput input,
         CancellationToken cancellationToken);
+    Task<AdminOperationResult> SetBrandVisibility(string key, BrandVisibilityInput input, CancellationToken cancellationToken);
     Task<AdminOperationResult> GetSection(
         string section,
         string? q,
@@ -65,6 +68,7 @@ public interface IStoreCatalogAdminData
 }
 
 public sealed record ProductPurchaseLimitsInput(int MinimumRemainingQuantity, int MaxPurchaseQuantity);
+public sealed record ProductPurchaseLimitsBulkItem(long Id, int MinimumRemainingQuantity, int MaxPurchaseQuantity);
 
 public sealed record ProductAccessoryInput(
     string Name,
@@ -108,7 +112,9 @@ public sealed record BrandInput(
     string? NameFa,
     string? NameEn,
     string? CountryCode,
-    bool? ShowInStore);
+    bool? ShowInStore,
+    int SortOrder,
+    string? LogoPath);
 
 public sealed record PaymentInstitutionInput(string? Code, string? NameFa, bool IsActive);
 
@@ -124,3 +130,5 @@ public sealed record AttributeDefinitionInput(
     bool IsHighlight);
 
 public sealed record CatalogStatusInput(bool IsActive);
+
+public sealed record BrandVisibilityInput(bool ShowInStore);

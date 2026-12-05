@@ -44,7 +44,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             {
                 return category.IsActive && categoryTree.Counts.GetValueOrDefault(category.Id) > 0 && !selectedCategoryIds.Contains(category.Id);
             })
-            .OrderBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Path; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category) { return category.Id; })
+            .OrderBy(category => category.SortOrder).ThenBy(category => category.Id)
             .Select(delegate (global::Shop.Data.Infrastructure.Store.StoreHomeCollectionAdminData.CategoryNode category)
             {
                 return new HomeCollectionCategoryData(category.Id, category.Path, categoryTree.Counts.GetValueOrDefault(category.Id));
@@ -57,7 +57,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
     {
         var categories = await db.StoreCategories.AsNoTracking()
             .Select(category => new CategoryNode(category.Id, category.IdParentCategory, category.TreePathNames,
-                category.IsActive))
+                category.IsActive, category.SortOrder))
             .ToListAsync(cancellationToken);
         var directCounts = await db.Products.AsNoTracking()
             .Where(product => product.IdCategory.HasValue)
@@ -90,15 +90,20 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             .SingleAsync(cancellationToken) == 1;
         if (!tabsReady) return [];
         var assignedIds = await db.StoreHomeCategoryTabs.AsNoTracking().Select(tab => tab.IdCategory).ToListAsync(cancellationToken);
-        if (assignedIds.Count == 0) return [];
+        return await ReadCategoryBranchIdsAsync(assignedIds, cancellationToken);
+    }
+
+    private async Task<long[]> ReadCategoryBranchIdsAsync(IReadOnlyCollection<long> rootIds, CancellationToken cancellationToken)
+    {
+        if (rootIds.Count == 0) return [];
         var categories = await db.StoreCategories.AsNoTracking()
-            .Select(category => new CategoryNode(category.Id, category.IdParentCategory, category.TreePathNames, category.IsActive))
+            .Select(category => new CategoryNode(category.Id, category.IdParentCategory, category.TreePathNames, category.IsActive, category.SortOrder))
             .ToListAsync(cancellationToken);
         var children = categories.Where(category => category.ParentId.HasValue)
             .GroupBy(category => category.ParentId!.Value)
             .ToDictionary(group => group.Key, group => group.Select(category => category.Id).ToArray());
         var branchIds = new HashSet<long>();
-        var pending = new Stack<long>(assignedIds);
+        var pending = new Stack<long>(rootIds);
         while (pending.TryPop(out long categoryId))
         {
             if (!branchIds.Add(categoryId) || !children.TryGetValue(categoryId, out var childIds)) continue;
@@ -132,10 +137,9 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
     {
         decimal[] ids = productIds.Distinct().ToArray();
         if (ids.Length == 0 || ids.Length > 100) return HomeCollectionMutationResult.InvalidProduct;
-        long[] categoryIds = await ReadAssignedCategoryBranchIdsAsync(cancellationToken);
-
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
+        long[] categoryIds = await ReadAssignedCategoryBranchIdsAsync(cancellationToken);
         int availableCount = await db.Products.CountAsync(item => ids.Contains(item.Id) && item.IsStoreEnabled &&
             item.IdCategory.HasValue && categoryIds.Contains(item.IdCategory.Value),
             cancellationToken);
@@ -241,9 +245,19 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
     public async Task<HomeCollectionMutationResult> UpdateCategoryAsync(long id, int sortOrder, bool isActive,
         string operation, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var tab = await db.StoreHomeCategoryTabs.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (tab is null) return HomeCollectionMutationResult.NotFound;
-        if (operation == "remove") db.StoreHomeCategoryTabs.Remove(tab);
+        if (operation == "remove")
+        {
+            long[] categoryIds = await ReadCategoryBranchIdsAsync([tab.IdCategory], cancellationToken);
+            var items = await db.StoreProductCollectionItems.Where(item =>
+                db.StoreProductCollections.Any(collection => collection.Id == item.IdCollection && collection.CollectionKey == "selected") &&
+                db.Products.Any(product => product.Id == item.IdProduct && product.IdCategory.HasValue && categoryIds.Contains(product.IdCategory.Value)))
+                .ToListAsync(cancellationToken);
+            db.StoreProductCollectionItems.RemoveRange(items);
+            db.StoreHomeCategoryTabs.Remove(tab);
+        }
         else if (operation == "save" && sortOrder >= 0)
         {
             tab.SortOrder = sortOrder;
@@ -251,9 +265,10 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
         }
         else return HomeCollectionMutationResult.InvalidOperation;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return HomeCollectionMutationResult.Saved;
     }
 
-    private sealed record CategoryNode(long Id, long? ParentId, string Path, bool IsActive);
+    private sealed record CategoryNode(long Id, long? ParentId, string Path, bool IsActive, int SortOrder);
     private sealed record CategoryTreeData(IReadOnlyList<CategoryNode> Categories, IReadOnlyDictionary<long, int> Counts);
 }

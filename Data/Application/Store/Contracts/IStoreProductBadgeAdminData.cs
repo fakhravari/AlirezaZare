@@ -10,8 +10,11 @@ public interface IStoreProductBadgeAdminData
     Task<ProductBadgeDeleteResult> DeleteBadgeAsync(long id, CancellationToken cancellationToken);
     Task<ProductBadgeAssignmentResult> AssignAsync(long productId, long? badgeId,
         CancellationToken cancellationToken);
+    Task<ProductBadgeAssignmentResult> AssignManyAsync(IReadOnlyCollection<ProductBadgeAssignment> assignments, CancellationToken cancellationToken);
+    Task<int> RemoveFilteredAssignmentsAsync(string search, long badgeId, CancellationToken cancellationToken);
 }
 
+public sealed record ProductBadgeAssignment(long ProductId, long? BadgeId);
 public sealed record ProductBadgeData(decimal Id, string Title, string BackgroundColor, string TextColor,
     string BorderColor, int ProductCount);
 public sealed record ProductBadgeProductData(decimal Id, string Name, string Code, decimal? BadgeId);

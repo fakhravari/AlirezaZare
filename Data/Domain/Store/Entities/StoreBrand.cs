@@ -7,7 +7,8 @@ public sealed class StoreBrand
     public string BrandKey { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
     public string NameFa { get; set; } = string.Empty;
-    public string? LogoPath { get; set; }
+    public string LogoPath { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
     public bool ShowInStore { get; set; } = true;
 }

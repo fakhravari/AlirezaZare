@@ -1,5 +1,7 @@
 # تصویرها و رسانه‌های فروشگاه
 
+نشان جایگزین برندهای قدیمی `content/brands/brand-placeholder.svg` در پروژهٔ CDN است و باید همراه نسخهٔ جدید مستقر شود. ثبت برند جدید نیازمند بارگذاری نشان پیش از ذخیرهٔ برند است؛ ویرایش بدون فایل تازه نشان موجود را حفظ می‌کند. قرارداد مرتب‌سازی و migration در [کاتالوگ](../store/catalog.md) است.
+
 assetهای ثابت رابط در `Shop/wwwroot/` و محتوای بارگذاری‌شده از مسیرهای مدیریت رسانه/CDN تأمین می‌شوند. درخواست‌های upload پنل از `Admin/Areas/Store/Controllers/Api/StoreMediaUploadApiController.cs` و تصاویر محصول از `StoreProductImageApiController.cs` عبور می‌کنند؛ اتصال FTP و خواندن/ارتقای تنظیمات رمز در `Data/Infrastructure/Ftp/FtpMediaUploadService.cs` است. نسخهٔ `FluentFTP` در فایل مرکزی `Directory.Packages.props` تعریف شده و فقط Data آن را مستقیم مصرف می‌کند. برای هر نوع فایل، قبل از تغییر storage path تنظیمات محیط و API را بررسی کنید. ارتباط دیتابیس endpointهای upload و مدیریت اسلاید از `IStoreMediaUploadAdminData` و `Data/Infrastructure/Store/StoreMediaUploadAdminData.cs` عبور می‌کند؛ فایل ابتدا در FTP بارگذاری و سپس ثبت metadata انجام می‌شود، و در صورت رد شدن ثبت، فایل بارگذاری‌شده پاک‌سازی می‌شود.
 
 ## ترتیب رسانهٔ محصول

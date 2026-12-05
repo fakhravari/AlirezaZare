@@ -80,4 +80,32 @@ public sealed class StoreProductBadgeAdminData(ShopDbContext db) : IStoreProduct
         await transaction.CommitAsync(cancellationToken);
         return ProductBadgeAssignmentResult.Saved;
     }
+
+    public async Task<ProductBadgeAssignmentResult> AssignManyAsync(IReadOnlyCollection<ProductBadgeAssignment> assignments, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        decimal[] productIds = assignments.Select(item => (decimal)item.ProductId).ToArray();
+        decimal[] badgeIds = assignments.Where(item => item.BadgeId.HasValue).Select(item => (decimal)item.BadgeId!.Value).Distinct().ToArray();
+        var products = await db.Products.Where(product => productIds.Contains(product.Id)).ToListAsync(cancellationToken);
+        if (products.Count != productIds.Length) return ProductBadgeAssignmentResult.ProductNotFound;
+        if (await db.StoreProductBadges.CountAsync(badge => badgeIds.Contains(badge.Id), cancellationToken) != badgeIds.Length)
+            return ProductBadgeAssignmentResult.BadgeNotFound;
+        var byProductId = assignments.ToDictionary(item => (decimal)item.ProductId);
+        var updatedAt = DateTime.UtcNow;
+        foreach (var product in products)
+        {
+            product.IdBadge = byProductId[product.Id].BadgeId;
+            product.UpdatedAtUtc = updatedAt;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ProductBadgeAssignmentResult.Saved;
+    }
+
+    public async Task<int> RemoveFilteredAssignmentsAsync(string search, long badgeId, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        return await db.Products.Where(product => product.IdBadge == badgeId && (search == "" || product.NameFa.Contains(search) || product.ProductKey.Contains(search)))
+            .ExecuteUpdateAsync(update => update.SetProperty(product => product.IdBadge, (decimal?)null).SetProperty(product => product.UpdatedAtUtc, now), cancellationToken);
+    }
 }

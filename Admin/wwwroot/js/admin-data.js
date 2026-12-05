@@ -881,7 +881,7 @@
             for (const [columnIndex, value] of columns(item).entries()) {
                 const cell = document.createElement("td");
                 if (page.dataset.adminPage === "stock" && [3, 4, 8].includes(columnIndex)) cell.classList.add("text-center");
-                if (page.dataset.adminSection === "brands" && [4, 5].includes(columnIndex)) cell.classList.add("text-center");
+                if (page.dataset.adminSection === "brands" && [4, 5, 6].includes(columnIndex)) cell.classList.add("text-center");
                 if (page.dataset.adminSection === "payment-institutions" && columnIndex === 2 && item.logoUrl) {
                     const image = document.createElement("img"); image.className = "admin-brand-logo"; image.src = item.logoUrl; image.alt = ""; image.width = 44; image.height = 44; image.loading = "lazy"; image.addEventListener("error", () => image.remove(), { once: true }); cell.append(image);
                 } else if (page.dataset.adminSection === "brands" && columnIndex === 1) {
@@ -906,16 +906,19 @@
                     name.textContent = value == null || value === "" ? "—" : String(value);
                     brand.append(name);
                     cell.append(brand);
-                } else if (page.dataset.adminSection === "brands" && columnIndex === 4) {
+                } else if (page.dataset.adminSection === "brands" && [5, 6].includes(columnIndex)) {
                     const wrapper = document.createElement("div");
                     wrapper.className = "form-check form-switch mb-0 admin-brand-status-switch";
                     const toggle = document.createElement("input");
                     toggle.type = "checkbox";
                     toggle.className = "form-check-input";
                     toggle.role = "switch";
-                    toggle.checked = Boolean(item.isActive);
-                    toggle.dataset.catalogStatus = String(index);
-                    toggle.setAttribute("aria-label", item.isActive ? `خروج از انتشار برند ${item.name}` : `انتشار برند ${item.name}`);
+                    const field = columnIndex === 5 ? "isActive" : "showInStore";
+                    toggle.checked = Boolean(item[field]);
+                    toggle.disabled = page.dataset.canUploadImage !== "true";
+                    toggle.dataset.brandToggle = String(index);
+                    toggle.dataset.brandToggleField = field;
+                    toggle.setAttribute("aria-label", `${columnIndex === 5 ? "فعال برای ثبت کالا" : "نمایش در فروشگاه"}: ${item.name}`);
                     wrapper.append(toggle);
                     cell.append(wrapper);
                 } else if (page.dataset.adminSection === "products" && columnIndex === 1) {
@@ -1588,7 +1591,7 @@
                 : section === "categories"
                     ? [item.id, item.name, item.englishName, item.parentId, item.slug, item.isActive ? "منتشر" : "پیش‌نویس"]
                     : section === "brands"
-                        ? [item.id, item.name, item.englishName, item.countryCode, item.isActive ? "منتشر" : "پیش‌نویس", item.showInStore ? "نمایش داده شود" : "مخفی"]
+                        ? [item.id, item.name, item.englishName, item.countryCode, item.sortOrder, item.isActive ? "فعال" : "غیرفعال", item.showInStore ? "نمایش داده شود" : "مخفی"]
                         : section === "payment-institutions"
                             ? [item.nameFa, item.code, item.logoUrl ? "ثبت شده" : "—", item.logoPath, item.isActive ? "فعال" : "غیرفعال"]
                         : [item.key, item.label || item.name, item.sourceKey || item.source, item.filterKey, item.isFilterable ? "بله" : "خیر", item.isHighlight ? "بله" : "خیر", item.isActive ? "منتشر" : "پیش‌نویس"];
@@ -1620,19 +1623,7 @@
     async function loadCatalogBrandOptions() {
         const selects = [...document.querySelectorAll("[data-catalog-brand-filter]")];
         if (!selects.length) return;
-        if (!catalogBrandOptionsPromise) catalogBrandOptionsPromise = (async () => {
-            const api = new URL("/api/admin/store/catalog/brands", window.location.origin);
-            api.searchParams.set("pageSize", "100");
-            api.searchParams.set("page", "1");
-            let result = await ui.getJson(api);
-            const brands = [...(result.items || [])];
-            while (result.hasNext) {
-                api.searchParams.set("page", String(Number(result.page || 1) + 1));
-                result = await ui.getJson(api);
-                brands.push(...(result.items || []));
-            }
-            return brands.sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "fa"));
-        })().catch(error => { catalogBrandOptionsPromise = null; throw error; });
+        if (!catalogBrandOptionsPromise) catalogBrandOptionsPromise = ui.getJson("/api/admin/store/catalog/brands/product-options").catch(error => { catalogBrandOptionsPromise = null; throw error; });
         try {
             const brands = await catalogBrandOptionsPromise;
             for (const select of selects) {
@@ -2291,10 +2282,14 @@
         }
     }
 
-    async function loadPurchaseLimits(page, pageNumber = 1) {
-        page.dataset.adminPageNumber = String(pageNumber);
+    function updatePurchaseLimitBulk(page) {
+        const button = page.querySelector("[data-purchase-limits-bulk]");
+        if (button) button.disabled = !page.__purchaseLimitRows?.some(item => item.min.value !== item.originalMin || item.max.value !== item.originalMax);
+    }
+
+    async function loadPurchaseLimits(page) {
         const form = page.querySelector("[data-admin-filter]");
-        const query = new URLSearchParams({ page: String(pageNumber), pageSize: String(pageSize) });
+        const query = new URLSearchParams({ all: "true" });
         const search = queryValue(form, "q"), plan = queryValue(form, "salesPlanId");
         if (search) query.set("q", search);
         if (plan) query.set("salesPlanId", plan);
@@ -2305,6 +2300,7 @@
             const result = await ui.getJson(`/api/admin/store/catalog/purchase-limits?${query}`, { signal: controller.signal });
             if (!page.isConnected || requests.get(page) !== controller) return;
             const body = page.querySelector("[data-purchase-limits-rows]"); body.replaceChildren();
+            page.__purchaseLimitRows = [];
             const collapsed = page.__purchaseLimitCollapsed ||= new Set();
             let productId = null, groupRows = [];
             for (const item of result.items || []) {
@@ -2328,12 +2324,15 @@
                 row.hidden = collapsed.has(key); groupRows.push(row);
                 const variant = document.createElement("td"); variant.textContent = item.variantName || "بدون تنوع"; row.append(variant);
                 const plans = document.createElement("td"); plans.textContent = item.plans?.length ? item.plans.join("، ") : "—"; row.append(plans);
+                const inputs = [];
                 for (const [name, value] of [["minimumRemainingQuantity", item.minimumRemainingQuantity], ["maxPurchaseQuantity", item.maxPurchaseQuantity]]) {
                     const cell = document.createElement("td"), input = document.createElement("input"); input.type = "number"; input.min = "0"; input.max = "2147483647"; input.step = "1"; input.required = true; input.className = "form-control"; input.name = name; input.value = String(value); input.setAttribute("aria-label", `${name === "minimumRemainingQuantity" ? "کف موجودی فروش" : "حداکثر در سبد"} ${item.nameFa}`); cell.append(input); row.append(cell);
+                    inputs.push(input); input.addEventListener("input", () => updatePurchaseLimitBulk(page));
                 }
+                const entry = { id: item.id, min: inputs[0], max: inputs[1], originalMin: inputs[0].value, originalMax: inputs[1].value }; page.__purchaseLimitRows.push(entry); row.__purchaseLimitEntry = entry;
                 const actions = document.createElement("td"), button = document.createElement("button"); button.type = "button"; button.className = "btn btn-primary btn-sm"; button.textContent = "ذخیره"; button.dataset.purchaseLimitsSave = String(item.id); actions.append(button); row.append(actions); body.append(row);
             }
-            updatePagination(page, pageNumber, pageNumber * pageSize < result.total, Math.ceil(result.total / pageSize), target => loadPurchaseLimits(page, target));
+            updatePurchaseLimitBulk(page);
             status(page, result.items?.length ? "" : "کالایی پیدا نشد.");
         } catch (error) { if (error.name !== "AbortError" && requests.get(page) === controller) status(page, error.message || "دریافت کالاها ناموفق بود.", true); }
         finally { finishRequest(page, controller); }
@@ -2346,6 +2345,9 @@
             const plans = await ui.getJson("/api/admin/store/catalog/purchase-limits/plans");
             if (!page.isConnected) return;
             for (const plan of plans) select.add(new Option(plan.name, String(plan.id)));
+            const regular = plans.find(plan => plan.isRegular);
+            if (regular) select.value = String(regular.id);
+            window.jQuery?.(select).trigger("change.select2");
         } catch (error) { if (page.isConnected) ui.notify(error.message || "دریافت طرح‌های فروش ناموفق بود.", "danger"); }
     }
 
@@ -2370,7 +2372,7 @@
             else if (page.dataset.adminPage === "product-details") void loadProductDetails(page);
             else if (page.dataset.adminPage === "warehouses") void loadWarehouses(page, false);
             else if (page.dataset.adminPage === "stock") void loadStock(page, 1, false);
-            else if (page.dataset.adminPage === "purchase-limits") { void loadPurchaseLimits(page); void loadPurchaseLimitPlans(page); }
+            else if (page.dataset.adminPage === "purchase-limits") { void loadPurchaseLimitPlans(page).then(() => loadPurchaseLimits(page)); }
             else if (page.dataset.adminPage === "orders") void loadOrders(page, 1, false);
             else if (page.dataset.adminPage === "customers") void loadCustomers(page, 1, false);
             else if (page.dataset.adminPage === "faq") void loadFaq(page);
@@ -2389,6 +2391,26 @@
     });
 
     document.addEventListener("click", event => {
+        const bulkLimits = event.target.closest("[data-purchase-limits-bulk]");
+        if (bulkLimits) {
+            const page = bulkLimits.closest('[data-admin-page="purchase-limits"]');
+            const changed = (page.__purchaseLimitRows || []).filter(item => item.min.value !== item.originalMin || item.max.value !== item.originalMax);
+            if (!changed.length) return;
+            if (changed.some(item => !item.min.validity.valid || !item.max.validity.valid)) { ui.notify("مقادیر واردشده معتبر نیست.", "danger"); return; }
+            const changes = changed.map(item => ({ id: item.id, minimumRemainingQuantity: Number(item.min.value), maxPurchaseQuantity: Number(item.max.value) }));
+            void (async () => {
+                if (!await ui.confirm(`تغییر محدودیت ${changes.length.toLocaleString("fa-IR")} قلم ذخیره شود؟`)) return;
+                bulkLimits.disabled = true;
+                try {
+                    const token = page.querySelector('[name="__RequestVerificationToken"]').value;
+                    const result = await ui.getJson("/api/admin/store/catalog/purchase-limits/bulk", { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(changes) });
+                    changed.forEach((item, index) => { item.originalMin = String(changes[index].minimumRemainingQuantity); item.originalMax = String(changes[index].maxPurchaseQuantity); });
+                    ui.notify(result.message, "success");
+                } catch (error) { ui.notify(error.message || "ذخیرهٔ گروهی ناموفق بود.", "danger"); }
+                finally { updatePurchaseLimitBulk(page); }
+            })();
+            return;
+        }
         const saveLimit = event.target.closest("[data-purchase-limits-save]");
         if (saveLimit) {
             const page = saveLimit.closest('[data-admin-page="purchase-limits"]'), row = saveLimit.closest("tr");
@@ -2396,7 +2418,8 @@
             if (!min.reportValidity() || !max.reportValidity()) { ui.notify("مقادیر واردشده معتبر نیست.", "danger"); return; }
             const token = page.querySelector('[name="__RequestVerificationToken"]').value;
             saveLimit.disabled = true;
-            void ui.getJson(`/api/admin/store/catalog/purchase-limits/${encodeURIComponent(saveLimit.dataset.purchaseLimitsSave)}`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ minimumRemainingQuantity: Number(min.value), maxPurchaseQuantity: Number(max.value) }) }).then(result => ui.notify(result.message, "success")).catch(error => ui.notify(error.message || "ذخیره ناموفق بود.", "danger")).finally(() => { saveLimit.disabled = false; });
+            const values = { minimumRemainingQuantity: Number(min.value), maxPurchaseQuantity: Number(max.value) };
+            void ui.getJson(`/api/admin/store/catalog/purchase-limits/${encodeURIComponent(saveLimit.dataset.purchaseLimitsSave)}`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(values) }).then(result => { row.__purchaseLimitEntry.originalMin = String(values.minimumRemainingQuantity); row.__purchaseLimitEntry.originalMax = String(values.maxPurchaseQuantity); updatePurchaseLimitBulk(page); ui.notify(result.message, "success"); }).catch(error => ui.notify(error.message || "ذخیره ناموفق بود.", "danger")).finally(() => { saveLimit.disabled = false; });
             return;
         }
         const manager = event.target.closest("[data-catalog-feature-manager]");
@@ -2658,6 +2681,8 @@
                 form.reset(); form.elements.originalKey.value = item?.id || "";
                 form.elements.key.value = item?.id || ""; form.elements.key.readOnly = !!item;
                 form.elements.nameFa.value = item?.name || ""; form.elements.nameEn.value = item?.englishName || "";
+                form.elements.sortOrder.value = item?.sortOrder ?? 0;
+                form.elements.brandLogo.required = !item?.logoPath;
                 form.elements.showInStore.checked = item ? !!item.showInStore : true;
                 const currentLogo = form.querySelector("[data-brand-logo-current]");
                 const logoPreview = form.querySelector("[data-brand-logo-preview]");
@@ -2697,6 +2722,29 @@
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("attribute-editor-modal")).show();
             }).catch(error => ui.notify(error.message || "دریافت ویژگی ناموفق بود.", "danger"))
                 .finally(() => { attributeAction.disabled = false; });
+            return;
+        }
+        const brandToggle = event.target.closest("[data-brand-toggle]");
+        if (brandToggle instanceof HTMLInputElement) {
+            const page = brandToggle.closest('[data-admin-page="catalog"]');
+            const item = page?.__adminRows?.[Number(brandToggle.dataset.brandToggle)];
+            const field = brandToggle.dataset.brandToggleField;
+            if (!page || !item || !["isActive", "showInStore"].includes(field) || brandToggle.disabled) return;
+            const nextValue = brandToggle.checked, previousValue = Boolean(item[field]);
+            const label = field === "isActive" ? "فعال‌بودن برند برای ثبت کالا" : "نمایش برند در فروشگاه";
+            const token = document.querySelector('[data-brand-editor] [name="__RequestVerificationToken"]')?.value || "";
+            brandToggle.disabled = true;
+            void (async () => {
+                try {
+                    if (!await ui.confirm(`${label} «${item.name}» ${nextValue ? "فعال" : "غیرفعال"} شود؟`)) { brandToggle.checked = previousValue; return; }
+                    const body = field === "isActive" ? { isActive: nextValue } : { showInStore: nextValue };
+                    const endpoint = field === "isActive" ? "status" : "visibility";
+                    const result = await ui.getJson(`/api/admin/store/catalog/brands/manage/${encodeURIComponent(item.id)}/${endpoint}`, { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) });
+                    ui.notify(result.message, "success");
+                    await loadCatalog(page, Number(page.dataset.adminPageNumber || 1));
+                } catch (error) { brandToggle.checked = previousValue; ui.notify(error.message || "تغییر وضعیت برند ناموفق بود.", "danger"); }
+                finally { brandToggle.disabled = false; }
+            })();
             return;
         }
         const catalogStatus = event.target.closest("[data-catalog-status]");
@@ -3128,20 +3176,21 @@
             if (save.disabled) return;
             const original = brandEditor.elements.originalKey.value;
             const token = brandEditor.querySelector('[name="__RequestVerificationToken"]')?.value || "";
-            const body = { key: brandEditor.elements.key.value, nameFa: brandEditor.elements.nameFa.value, nameEn: brandEditor.elements.nameEn.value, countryCode: brandEditor.elements.countryCode.value, showInStore: brandEditor.elements.showInStore.checked };
+            const body = { key: brandEditor.elements.key.value, nameFa: brandEditor.elements.nameFa.value, nameEn: brandEditor.elements.nameEn.value, countryCode: brandEditor.elements.countryCode.value, showInStore: brandEditor.elements.showInStore.checked, sortOrder: Number(brandEditor.elements.sortOrder.value), logoPath: null };
             const logoFile = brandEditor.elements.brandLogo.files[0];
             save.disabled = true;
-            void ui.getJson(`/api/admin/store/catalog/brands/manage${original ? `/${encodeURIComponent(original)}` : ""}`, { method: original ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
-                .then(async result => {
+            void (async () => {
                     if (logoFile) {
                         const media = new FormData();
-                        media.append("__RequestVerificationToken", token); media.append("kind", "brand"); media.append("brandKey", body.key); media.append("file", logoFile);
-                        try { await ui.getJson("/api/admin/store/media", { method: "POST", body: media }); ui.notify(`${result.message} نشان برند هم بارگذاری شد.`, "success"); }
-                        catch (error) { ui.notify(`برند ذخیره شد، اما بارگذاری نشان ناموفق بود: ${error.message}`, "danger"); }
-                    } else ui.notify(result.message, "success");
+                        media.append("__RequestVerificationToken", token); media.append("kind", "brand"); media.append("file", logoFile);
+                        const upload = await ui.getJson("/api/admin/store/media", { method: "POST", body: media });
+                        body.logoPath = upload.path;
+                    }
+                    const result = await ui.getJson(`/api/admin/store/catalog/brands/manage${original ? `/${encodeURIComponent(original)}` : ""}`, { method: original ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) });
+                    ui.notify(result.message, "success");
                     window.bootstrap?.Modal?.getInstance(document.getElementById("brand-editor-modal"))?.hide();
                     return refreshBrandList();
-                })
+                })()
                 .catch(error => ui.notify(error.message || "ذخیرهٔ برند ناموفق بود.", "danger"))
                 .finally(() => { save.disabled = false; });
             return;

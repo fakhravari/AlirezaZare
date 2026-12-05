@@ -8,7 +8,11 @@
     const form = root.querySelector("[data-badge-form]"), search = root.querySelector("[data-badge-search]"), modal = root.querySelector("#badge-editor-modal"), badgeModal = modal ? window.bootstrap?.Modal?.getOrCreateInstance(modal) : null;
     const token = root.querySelector('input[name="__RequestVerificationToken"]').value;
     const api = "/api/admin/store/product-badges";
-    let badges = [], page = 1, total = 0, query = "", badgeFilter = "none", request = 0;
+    let badges = [], page = 1, total = 0, query = "", badgeFilter = "none", request = 0, currentProducts = [];
+    const bulkSave = root.querySelector("[data-badge-save-bulk]");
+    const removePage = root.querySelector("[data-badge-remove-page]");
+    const changedAssignments = () => currentProducts.filter(item => item.select.value && item.select.value !== item.original).map(item => ({ productId: item.id, badgeId: Number(item.select.value) }));
+    const updateBulkSave = () => { bulkSave.disabled = changedAssignments().length === 0; };
     const options = method => ({ method, headers: { "Content-Type": "application/json", RequestVerificationToken: token } });
     const button = (label, action) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-default btn-sm me-1"; b.textContent = label; b.addEventListener("click", action); return b; };
     const cell = (row, value) => { const td = document.createElement("td"); td.textContent = value; row.append(td); return td; };
@@ -53,13 +57,16 @@
         if (badgeFilter === "none") url.searchParams.set("withoutBadge", "true");
         else if (badgeFilter) url.searchParams.set("badgeId", badgeFilter);
         const result = await ui.getJson(url); if (serial !== request) return;
-        total = result.total; const table = root.querySelector("[data-badge-products]")?.closest("table"); ui.destroyDataTable?.(table); const body = root.querySelector("[data-badge-products]"); body.replaceChildren();
+        total = result.total;
+        if (!result.items.length && page > 1 && total <= (page - 1) * result.pageSize) { page = Math.max(1, Math.ceil(total / result.pageSize)); return loadProducts(); }
+        currentProducts = []; const table = root.querySelector("[data-badge-products]")?.closest("table"); ui.destroyDataTable?.(table); const body = root.querySelector("[data-badge-products]"); body.replaceChildren();
         for (const product of result.items) {
             const row = body.insertRow(); cell(row, product.code); cell(row, product.name);
             const select = document.createElement("select"); select.className = "form-select"; select.setAttribute("aria-label", `نشان ${product.name}`);
             const placeholder = new Option("انتخاب نشان", ""); placeholder.disabled = true; select.add(placeholder);
             for (const badge of badges) select.add(new Option(badge.title, String(badge.id)));
             select.value = product.idBadge == null ? "" : String(product.idBadge); const td = cell(row, ""); td.append(select);
+            currentProducts.push({ id: product.id, original: select.value, select });
             const actions = cell(row, "");
             const save = button("ذخیره", async () => {
                 if (!select.value) return;
@@ -67,7 +74,7 @@
                 try { await ui.getJson(`${api}/products/${product.id}`, opts); await refresh(); ui.notify("نشان کالا ذخیره شد.", "success"); } catch (e) { error(e); }
             });
             save.disabled = !select.value;
-            select.addEventListener("change", () => { save.disabled = !select.value; });
+            select.addEventListener("change", () => { save.disabled = !select.value; updateBulkSave(); });
             actions.append(save);
             if (product.idBadge != null) actions.append(button("حذف نشان", async () => {
                 if (!await ui.confirm(`نشان کالای «${product.name}» حذف شود؟`)) return;
@@ -76,6 +83,8 @@
             }));
         }
         ui.refreshDataTable?.(root.querySelector("[data-badge-products]")?.closest("table"));
+        updateBulkSave();
+        removePage.disabled = badgeFilter === "none" || !total;
         root.querySelector("[data-badge-status]").textContent = `${total.toLocaleString("fa-IR")} کالا`;
         root.querySelector("[data-badge-page]").textContent = `صفحه ${page.toLocaleString("fa-IR")}`;
         root.querySelector("[data-badge-prev]").disabled = page <= 1;
@@ -88,6 +97,20 @@
         try { await ui.getJson(id ? `${api}/${id}` : api, opts); await refresh(); badgeModal?.hide(); resetForm(); ui.notify("نشان ذخیره شد.", "success"); } catch (e) { error(e); }
     });
     root.querySelector("[data-badge-create]").addEventListener("click", () => openEditor());
+    bulkSave.addEventListener("click", async () => {
+        const assignments = changedAssignments();
+        if (!assignments.length || !await ui.confirm(`تغییر نشان ${assignments.length.toLocaleString("fa-IR")} کالا در این صفحه ذخیره شود؟`)) return;
+        bulkSave.disabled = true;
+        try { const opts = options("PUT"); opts.body = JSON.stringify(assignments); await ui.getJson(`${api}/products/bulk`, opts); await refresh(); ui.notify("تغییر نشان کالاها ذخیره شد.", "success"); }
+        catch (e) { error(e); updateBulkSave(); }
+    });
+    removePage.addEventListener("click", async () => {
+        const unsaved = changedAssignments().length ? " تغییرات ذخیره‌نشدهٔ این صفحه نیز کنار گذاشته می‌شود." : "";
+        if (badgeFilter === "none" || !total || !await ui.confirm(`نشان ${total.toLocaleString("fa-IR")} کالای مطابق فیلتر در همهٔ صفحه‌ها حذف شود؟${unsaved}`)) return;
+        removePage.disabled = true; bulkSave.disabled = true;
+        try { const opts = options("PUT"); opts.body = JSON.stringify({ badgeId: Number(badgeFilter), search: query }); const result = await ui.getJson(`${api}/products/remove-filtered`, opts); await refresh(); ui.notify(`نشان ${Number(result.removed).toLocaleString("fa-IR")} کالا حذف شد.`, "success"); }
+        catch (e) { error(e); removePage.disabled = false; updateBulkSave(); }
+    });
     search.addEventListener("submit", event => { event.preventDefault(); query = search.elements.q.value.trim(); badgeFilter = search.elements.badgeFilter.value; page = 1; void loadProducts().catch(error); });
     root.querySelector("[data-badge-prev]").addEventListener("click", () => { if (page > 1) { page--; void loadProducts().catch(error); } });
     root.querySelector("[data-badge-next]").addEventListener("click", () => { if (page * 30 < total) { page++; void loadProducts().catch(error); } });
