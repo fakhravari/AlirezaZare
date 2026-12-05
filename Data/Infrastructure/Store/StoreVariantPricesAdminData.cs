@@ -112,7 +112,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             salesPlanName = db.SalesPlanReferences.Where(plan => plan.Id == x.IdSalesPlan)
                 .Select(plan => plan.DisplayName).FirstOrDefault(),
             targetType = x.IdAccessory.HasValue ? "accessory" : x.IdVariant.HasValue ? "variant" : "product",
-            targetId = x.IdVariant ?? x.IdAccessory,
+            targetId = (decimal?)x.IdVariant ?? x.IdAccessory,
             IdProductVariant = x.IdVariant, x.IdAccessory,
             PriceAmount = x.PriceBeforeDiscountAmount, x.DiscountPercent, x.FinalPriceAmount, x.IsActive,
             x.CreatedAtUtc, x.IdChangedBy, x.ChangeReason, x.IdPreviousVersion

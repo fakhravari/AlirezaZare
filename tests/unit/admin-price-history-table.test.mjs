@@ -1,7 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
 import {chromium} from '@playwright/test';
+
+test('price history uses one numeric type for variant and accessory targets', async () => {
+  const source = await readFile(new URL('../../Data/Infrastructure/Store/StoreVariantPricesAdminData.cs', import.meta.url), 'utf8');
+  assert.match(source, /targetId\s*=\s*\(decimal\?\)x\.IdVariant\s*\?\?\s*x\.IdAccessory/);
+});
 
 test('price history uses the shared table without DataTables paging after refresh', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
