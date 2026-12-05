@@ -395,7 +395,7 @@
             } catch (error) { ui.notify(error.message, "danger"); }
             finally { form.dataset.saving = "false"; submit.disabled = false; }
         });
-        page.querySelector("[data-user-form]")?.addEventListener("submit", async event => {
+        document.getElementById("admin-user-modal")?.querySelector("[data-user-form]")?.addEventListener("submit", async event => {
             event.preventDefault();
             const form = event.currentTarget;
             if (form.dataset.saving === "true") return;

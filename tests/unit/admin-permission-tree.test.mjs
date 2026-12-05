@@ -43,3 +43,55 @@ test('permission tree preserves explicit parent grants and sends only permission
   assert.equal(await parent.isChecked(), false);
   assert.equal(await parent.evaluate(input => input.indeterminate), true);
 });
+
+test('role modals outside the page create and edit roles', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<div data-admin-users data-admin-users-page="roles" data-api="/api/admin/users"><div data-users-status></div><table data-admin-datatable><tbody data-role-rows></tbody></table></div><div id="admin-role-create-modal"><form data-role-create-form><input name="roleKey"><input name="name"><button type="submit">create</button></form></div><div id="admin-role-edit-modal"><form data-role-edit-form><input name="id"><input name="name"><input type="checkbox" name="isActive"><button type="submit">save</button></form></div>');
+  await page.evaluate(() => {
+    window.requests = [];
+    window.bootstrap = {Modal: {getOrCreateInstance: () => ({show() {}, hide() {}})}};
+    window.AdminUI = {notify() {}, destroyDataTable() {}, refreshDataTable() {}, async getJson(url, options) {
+      if (options.method !== 'GET') { window.requests.push({url, method: options.method, body: JSON.parse(options.body)}); return {message: 'ok'}; }
+      return {roles: [{id: 1, roleKey: 'test', name: 'old', isActive: true, userCount: 0}], users: []};
+    }};
+  });
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-users.js'});
+  await page.evaluate(() => window.AdminUsers.initialize(document));
+  await page.locator('[data-role-edit]').waitFor();
+  await page.locator('[data-role-create-form] [name="roleKey"]').fill('new.role');
+  await page.locator('[data-role-create-form] [name="name"]').fill('New role');
+  await page.locator('[data-role-create-form] button').click();
+  await page.waitForFunction(() => window.requests.length === 1);
+  assert.deepEqual(await page.evaluate(() => window.requests[0]), {url: '/api/admin/users/roles', method: 'POST', body: {roleKey: 'new.role', name: 'New role'}});
+  await page.locator('[data-role-edit]').click();
+  assert.equal(await page.locator('[data-role-edit-form] [name="name"]').inputValue(), 'old');
+  await page.locator('[data-role-edit-form] [name="name"]').fill('Updated');
+  await page.locator('[data-role-edit-form] button').click();
+  await page.waitForFunction(() => window.requests.length === 2);
+  assert.deepEqual(await page.evaluate(() => window.requests[1]), {url: '/api/admin/users/roles/1?section=roles', method: 'PUT', body: {name: 'Updated', isActive: true}});
+});
+
+test('user form outside the page submits to the user API', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<div data-admin-users data-admin-users-page="users" data-api="/api/admin/users"><div data-users-status></div><button data-user-create>create</button><table data-admin-datatable><tbody data-users-rows></tbody></table></div><div id="admin-user-modal"><form data-user-form><input name="id"><input name="userName"><input name="displayName"><input name="password"><input type="checkbox" name="isActive" checked><button type="submit">save</button></form></div>');
+  await page.evaluate(() => {
+    window.requests = [];
+    window.bootstrap = {Modal: {getOrCreateInstance: () => ({show() {}, hide() {}})}};
+    window.AdminUI = {notify() {}, destroyDataTable() {}, refreshDataTable() {}, formatDateTime: value => value || '—', async getJson(url, options) {
+      if (options.method !== 'GET') { window.requests.push({url, method: options.method, body: JSON.parse(options.body)}); return {message: 'ok'}; }
+      return {roles: [], users: [], warehouses: []};
+    }};
+  });
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-users.js'});
+  await page.evaluate(() => window.AdminUsers.initialize(document));
+  await page.locator('[data-user-form] [name="userName"]').fill('test');
+  await page.locator('[data-user-form] [name="displayName"]').fill('Test');
+  await page.locator('[data-user-form] [name="password"]').fill('test-password');
+  await page.locator('[data-user-form] button').click();
+  await page.waitForFunction(() => window.requests.length === 1);
+  assert.deepEqual(await page.evaluate(() => window.requests[0]), {url: '/api/admin/users', method: 'POST', body: {id: null, userName: 'test', displayName: 'Test', password: 'test-password', isActive: true, roleIds: [], warehouseIds: []}});
+});
