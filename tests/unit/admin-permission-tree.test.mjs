@@ -38,6 +38,18 @@ test('warehouse definitions API maps to its registered permissions', () => {
   assert.match(mapping, /"UpdateVariantName" or "ActivateVariantName" or "ActivateVariant" => "Save"/);
 });
 
+test('warehouse definition operations require their own page permission', () => {
+  const data = readFileSync('Data/Infrastructure/Warehouse/WarehouseDefinitionsAdminData.cs', 'utf8');
+  for (const method of ['Get', 'Create', 'Save', 'Deactivate']) {
+    const body = data.slice(data.indexOf(`Task<AdminOperationResult> ${method}(`));
+    assert.match(body.slice(0, 500), /CanAccessSection\(section\)/);
+  }
+  const sectionAccess = data.slice(data.indexOf('private bool CanAccessSection('), data.indexOf('private bool CanAccessVariantNames('));
+  assert.match(sectionAccess, /"unit-groups"[\s\S]*?"units"/);
+  assert.match(sectionAccess, /"references", "product-units", "variants", "warehouses"/);
+  assert.match(sectionAccess, /Warehouse:Features:Index:/);
+});
+
 test('permission tree preserves explicit parent grants and sends only permission changes', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());

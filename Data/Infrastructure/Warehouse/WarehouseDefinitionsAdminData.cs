@@ -16,6 +16,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     public async Task<AdminOperationResult> Get(string section, CancellationToken cancellationToken)
     {
+        if (!CanAccessSection(section)) return Denied();
         return section switch
     {
         "companies" => await GetCompaniesAsync(cancellationToken),
@@ -82,7 +83,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     private async Task<AdminOperationResult> GetVariantsAsync(CancellationToken cancellationToken)
     {
-        if (!CanAccessVariants("variants")) return Denied();
+        if (!CanAccessSection("variants")) return Denied();
         var variants = await db.ProductVariants
             .AsNoTracking()
             .Join(
@@ -174,7 +175,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     public async Task<AdminOperationResult> GetVariantNames(CancellationToken cancellationToken)
     {
-        if (!CanAccessVariantNames() && !CanAccessVariants("variants")) return Denied();
+        if (!CanAccessVariantNames() && !CanAccessSection("variants")) return Denied();
         var nodes = await db.VariantNames.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new { x.Id, x.IdParent, x.Name, x.TreePathIds, x.TreePathNames, x.IsActive })
             .ToListAsync(cancellationToken);
@@ -299,7 +300,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     public async Task<AdminOperationResult> GetVariantOptions(long productId, long? variantId,
         CancellationToken cancellationToken)
     {
-        if (!CanAccessVariants("variants")) return Denied();
+        if (!CanAccessSection("variants")) return Denied();
         if (!await db.Products.AnyAsync(x => x.Id == productId && x.IsWarehouseEnabled, cancellationToken))
             return Missing();
         if (variantId.HasValue &&
@@ -362,13 +363,13 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     public async Task<AdminOperationResult> Create(string section, JsonElement payload,
         CancellationToken cancellationToken)
     {
-        return !CanAccessVariants(section) ? Denied() : await SaveCoreAsync(section, null, payload, cancellationToken);
+        return !CanAccessSection(section) ? Denied() : await SaveCoreAsync(section, null, payload, cancellationToken);
     }
 
     public async Task<AdminOperationResult> Save(string section, long id, JsonElement payload,
         CancellationToken cancellationToken)
     {
-        return !CanAccessVariants(section) ? Denied() : await SaveCoreAsync(section, id, payload, cancellationToken);
+        return !CanAccessSection(section) ? Denied() : await SaveCoreAsync(section, id, payload, cancellationToken);
     }
 
     public async Task<AdminOperationResult> DeleteUnusedDefinition(string section, long id,
@@ -454,7 +455,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     public async Task<AdminOperationResult> DeleteUnusedVariant(long id, CancellationToken cancellationToken)
     {
-        if (!CanAccessVariants("variants")) return Denied();
+        if (!CanAccessSection("variants")) return Denied();
         if (!User.IsInRole("system.full-access")) return Denied();
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -604,7 +605,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     public async Task<AdminOperationResult> Deactivate(string section, long id, CancellationToken cancellationToken)
     {
-        if (!CanAccessVariants(section)) return Denied();
+        if (!CanAccessSection(section)) return Denied();
         switch (section)
         {
             case "companies":
@@ -720,7 +721,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
     public async Task<AdminOperationResult> ActivateVariant(long id, CancellationToken cancellationToken)
     {
-        if (!CanAccessVariants("variants")) return Denied();
+        if (!CanAccessSection("variants")) return Denied();
         if (!User.IsInRole("system.full-access") &&
             !User.HasClaim("admin_permission", "Warehouse:DefinitionsApi:Save")) return Denied();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -1286,10 +1287,13 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         return true;
     }
 
-    private bool CanAccessVariants(string section)
+    private bool CanAccessSection(string section)
     {
-        return !string.Equals(section, "variants", StringComparison.OrdinalIgnoreCase) ||
-        User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Warehouse:Features:Index:variants");
+        if (User.IsInRole("system.full-access")) return true;
+        if (string.Equals(section, "lookups", StringComparison.OrdinalIgnoreCase))
+            return new[] { "references", "product-units", "variants", "warehouses" }.Any(item => User.HasClaim("admin_permission", $"Warehouse:Features:Index:{item}"));
+        string feature = string.Equals(section, "unit-groups", StringComparison.OrdinalIgnoreCase) ? "units" : section.ToLowerInvariant();
+        return User.HasClaim("admin_permission", $"Warehouse:Features:Index:{feature}");
     }
 
     private bool CanAccessVariantNames()
