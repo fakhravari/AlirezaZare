@@ -5,6 +5,7 @@ namespace Shop.Data.Application.Warehouse.Contracts;
 
 public interface IWarehouseMovementsAdminData
 {
+    Task<AdminOperationResult> GetPlans(CancellationToken cancellationToken = default);
     Task<AdminOperationResult> Get(bool products, long? warehouseId, string? search,
         DateOnly? from, DateOnly? to, int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,

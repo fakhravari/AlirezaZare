@@ -24,3 +24,12 @@ test("manual and order vouchers use the same snapshot contract", async () => {
     assert.match(dispatch, /WarehouseVoucherSnapshot\.CaptureAsync\(db, document\.Id, ct, ids\)/);
     assert.match(client, /orderIds: "سفارش‌های مرتبط"/);
 });
+
+test("historical plan options respect warehouse access", async () => {
+    const source = await readFile("Data/Infrastructure/Warehouse/WarehouseMovementsAdminData.cs", "utf8");
+    const controller = await readFile("Admin/Areas/Warehouse/Controllers/Api/WarehouseMovementsApiController.cs", "utf8");
+    assert.match(source, /plan\.IsActive \|\| usedPlans\.Contains\(plan\.Id\) \|\| historicalPlans\.Contains\(plan\.Id\)/);
+    assert.match(source, /fullAccess \|\| allowed\.Contains\(x\.voucher\.IdWarehouse\)/);
+    assert.match(source, /audit\.WarehouseId IN \(SELECT value FROM OPENJSON\(\{allowedJson\}\)/);
+    assert.match(controller, /\[HttpGet\("plans"\)\]/);
+});

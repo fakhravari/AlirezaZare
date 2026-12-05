@@ -10,6 +10,32 @@ namespace Shop.Data.Infrastructure.Warehouse;
 
 public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Security.Claims.ClaimsPrincipal User) : IWarehouseMovementsAdminData
 {
+    public async Task<AdminOperationResult> GetPlans(CancellationToken cancellationToken = default)
+    {
+        bool fullAccess = User.IsInRole("system.full-access");
+        long userId = long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out long parsed) ? parsed : 0;
+        long[] allowed = fullAccess ? [] : await db.AdminSystemUserWarehouses.AsNoTracking().Where(access => access.IdUser == userId)
+            .Select(access => access.IdWarehouse).ToArrayAsync(cancellationToken);
+        string allowedJson = JsonSerializer.Serialize(allowed);
+        var historicalPlans = db.Database.SqlQuery<long>($"""
+            SELECT DISTINCT COALESCE(line.IdSalesPlanReference, TRY_CONVERT(bigint, JSON_VALUE(snapshot.[Json], '$.IdSalesPlanReference'))) AS [Value]
+            FROM [Warehouse].[VoucherAudit] AS audit
+            CROSS APPLY (VALUES (audit.BeforeJson), (audit.AfterJson)) AS snapshot([Json])
+            CROSS APPLY OPENJSON(snapshot.[Json], '$.Lines') WITH (IdSalesPlanReference bigint '$.IdSalesPlanReference') AS line
+            WHERE COALESCE(line.IdSalesPlanReference, TRY_CONVERT(bigint, JSON_VALUE(snapshot.[Json], '$.IdSalesPlanReference'))) IS NOT NULL
+              AND ({fullAccess} = 1 OR audit.WarehouseId IN (SELECT value FROM OPENJSON({allowedJson}) WITH (value bigint '$')))
+            """);
+        var usedPlans = db.VoucherLines.AsNoTracking().Join(db.Vouchers.AsNoTracking(), line => line.IdVoucher, voucher => voucher.Id,
+            (line, voucher) => new { line, voucher }).Where(x => fullAccess || allowed.Contains(x.voucher.IdWarehouse))
+            .Select(x => x.line.IdSalesPlanReference ?? x.voucher.IdSalesPlanReference);
+        var plans = await db.SalesPlanReferences.AsNoTracking()
+            .Where(plan => plan.IsActive || usedPlans.Contains(plan.Id) || historicalPlans.Contains(plan.Id))
+            .OrderBy(plan => plan.DisplayName).ThenBy(plan => plan.Id)
+            .Select(plan => new { id = plan.StoreSalesPlanKey, name = plan.DisplayName, isActive = plan.IsActive })
+            .ToListAsync(cancellationToken);
+        return Success(plans);
+    }
+
     public async Task<AdminOperationResult> Get(bool products, long? warehouseId, string? search,
         DateOnly? from, DateOnly? to, int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,

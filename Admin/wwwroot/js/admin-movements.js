@@ -144,12 +144,12 @@
         try {
             const [warehouses, plans] = await Promise.all([
                 get("/api/admin/warehouse/warehouses"),
-                get("/api/admin/warehouse/stock/plans")
+                get("/api/admin/warehouse/movements/plans")
             ]);
             const select = page.querySelector("[name=warehouseId]");
             for (const warehouse of warehouses) { const option = el("option", `${warehouse.companyName} / ${warehouse.name} (${warehouse.code})`); option.value = warehouse.id; select.append(option); }
             const salesPlan = page.querySelector("[name=salesPlan]");
-            for (const plan of plans) { const option = el("option", `${plan.name} (${plan.id})`); option.value = plan.id; salesPlan.append(option); }
+            for (const plan of plans) { const option = el("option", `${plan.name} (${plan.id})${plan.isActive === false ? " — غیرفعال" : ""}`); option.value = plan.id; salesPlan.append(option); }
             salesPlan.dispatchEvent(new Event("change", { bubbles: true }));
             if (!["stock", "summary", "audit"].includes(page.dataset.mode)) page.dataset.mode = "stock";
             page.dataset.page = "1";
