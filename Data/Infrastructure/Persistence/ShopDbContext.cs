@@ -1305,8 +1305,8 @@ public partial class ShopDbContext : DbContext
                 .HasMaxLength(160);
             entity.Property(e => e.IsActive)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.LastLoginAtUtc)
                 .HasColumnType("datetime2(3)");
             entity.Property(e => e.NormalizedUserName)
@@ -1589,8 +1589,8 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bigint");
             entity.Property(e => e.IsPublished)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.Kicker)
                 .HasColumnType("nvarchar(300)")
                 .HasMaxLength(300);
@@ -2488,8 +2488,8 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bigint");
             entity.Property(e => e.IsPublished)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.LinkText)
                 .HasColumnType("nvarchar(300)")
                 .HasMaxLength(300);
@@ -2929,8 +2929,8 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("numeric(30,0)");
             entity.Property(e => e.IsActive)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.SortOrder)
                 .HasColumnType("int");
             entity.Property(e => e.Title)
@@ -3088,8 +3088,8 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bigint");
             entity.Property(e => e.IsEnabled)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.MaxPurchaseQuantity)
                 .HasColumnType("int");
             entity.Property(e => e.UpdatedAtUtc)
@@ -3238,8 +3238,8 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("bigint");
             entity.Property(e => e.IsEnabled)
                 .HasColumnType("bit")
-                .ValueGeneratedOnAdd()
-                .HasDefaultValueSql("((1))");
+                .HasDefaultValueSql("((1))")
+                .ValueGeneratedNever();
             entity.Property(e => e.UpdatedAtUtc)
                 .HasColumnType("datetime2(3)");
 
