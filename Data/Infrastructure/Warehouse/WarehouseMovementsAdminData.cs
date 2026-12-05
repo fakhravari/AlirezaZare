@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using Shop.Data.Infrastructure.Persistence;
 using Shop.Data.Helpers;
 using Shop.Data.Application.Warehouse.Contracts;
@@ -324,13 +325,15 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
                     item.Product.NameFa,
                     Code = item.Product.ProductKey
                 });
-        if (!User.IsInRole("system.full-access"))
+        bool fullAccess = User.IsInRole("system.full-access");
+        long[] allowed = [];
+        if (!fullAccess)
         {
             long userId = long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
                 out long parsed)
                 ? parsed
                 : 0;
-            long[] allowed = (await db.AdminSystemUserWarehouses
+            allowed = (await db.AdminSystemUserWarehouses
                 .AsNoTracking()
                 .Where(access => access.IdUser == userId)
                 .Select(access => access.IdWarehouse)
@@ -339,9 +342,20 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
             query = query.Where(x => allowed.Contains(x.IdWarehouse));
         }
 
+        string allowedJson = JsonSerializer.Serialize(allowed);
+        var historicalItems = db.Database.SqlQuery<decimal>($"""
+            SELECT DISTINCT line.IdInventoryItem AS [Value]
+            FROM [Warehouse].[VoucherAudit] AS audit
+            CROSS APPLY (VALUES (audit.BeforeJson), (audit.AfterJson)) AS snapshot([Json])
+            CROSS APPLY OPENJSON(snapshot.[Json], '$.Lines') WITH (IdInventoryItem numeric(30,0) '$.IdInventoryItem') AS line
+            WHERE line.IdInventoryItem IS NOT NULL AND ({fullAccess} = 1 OR audit.WarehouseId IN (SELECT value FROM OPENJSON({allowedJson}) WITH (value bigint '$')))
+            """);
+        var historicalProducts = db.InventoryItems.AsNoTracking().Where(item => historicalItems.Contains(item.Id))
+            .Select(item => new { item.Product.Id, Name = item.Product.NameFa, Code = item.Product.ProductKey });
+        var allProducts = query.Select(x => new { x.Id, Name = x.NameFa, x.Code }).Union(historicalProducts);
         if (!string.IsNullOrEmpty(paging.Search))
-            query = query.Where(x => x.NameFa.Contains(paging.Search) || x.Code.Contains(paging.Search));
-        var products = await query.Select(x => new { x.Id, Name = x.NameFa, x.Code }).Distinct()
+            allProducts = allProducts.Where(x => x.Name.Contains(paging.Search) || x.Code.Contains(paging.Search));
+        var products = await allProducts
             .OrderBy(x => x.Name).ThenBy(x => x.Id).Skip(paging.Offset).Take(size + 1).ToListAsync(cancellationToken);
         return Success(new { items = products.Take(size), more = products.Count > size });
     }
@@ -394,13 +408,28 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         if (productId is { Length: > 0 } || !string.IsNullOrWhiteSpace(salesPlan))
         {
             decimal[] productIds = productId?.Select(delegate (long id) { return (decimal)id; }).ToArray() ?? [];
+            string productIdsJson = JsonSerializer.Serialize(productIds);
+            string planFilter = salesPlan?.Trim() ?? string.Empty;
+            bool filterProducts = productIds.Length > 0;
+            bool filterPlans = planFilter.Length > 0;
+            var historicalAudits = db.VoucherAudits.FromSql($"""
+                SELECT audit.* FROM [Warehouse].[VoucherAudit] AS audit
+                WHERE EXISTS (
+                    SELECT 1 FROM (VALUES (audit.BeforeJson), (audit.AfterJson)) AS snapshot([Json])
+                    CROSS APPLY OPENJSON(snapshot.[Json], '$.Lines') WITH (IdInventoryItem numeric(30,0) '$.IdInventoryItem', IdSalesPlanReference bigint '$.IdSalesPlanReference') AS line
+                    JOIN [Warehouse].[InventoryItem] AS item ON item.Id = line.IdInventoryItem
+                    WHERE ({filterProducts} = 0 OR item.IdProduct IN (SELECT value FROM OPENJSON({productIdsJson}) WITH (value numeric(30,0) '$')))
+                      AND ({filterPlans} = 0 OR COALESCE(line.IdSalesPlanReference, TRY_CONVERT(bigint, JSON_VALUE(snapshot.[Json], '$.IdSalesPlanReference'))) IN
+                          (SELECT salesPlan.Id FROM [Warehouse].[SalesPlanReference] AS salesPlan WHERE salesPlan.StoreSalesPlanKey = {planFilter} OR salesPlan.DisplayName = {planFilter}))
+                )
+                """).Select(audit => audit.Id);
+            var auditsWithoutLines = db.VoucherAudits.FromSqlRaw("SELECT audit.* FROM [Warehouse].[VoucherAudit] AS audit WHERE JSON_QUERY(audit.BeforeJson, '$.Lines') IS NULL AND JSON_QUERY(audit.AfterJson, '$.Lines') IS NULL").Select(audit => audit.Id);
             var voucherLines = db.VoucherLines.AsNoTracking();
             if (productId is { Length: > 0 })
                 voucherLines = voucherLines.Where(line => db.InventoryItems.Any(item =>
                     item.Id == line.IdInventoryItem && productIds.Contains(item.IdProduct)));
             if (!string.IsNullOrWhiteSpace(salesPlan))
             {
-                string planFilter = salesPlan.Trim();
                 long[] planIds = await db.SalesPlanReferences.AsNoTracking()
                     .Where(plan => plan.StoreSalesPlanKey == planFilter || plan.DisplayName == planFilter)
                     .Select(plan => plan.Id).ToArrayAsync(cancellationToken);
@@ -410,7 +439,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
                         voucher.Id == line.IdVoucher && planIds.Contains(voucher.IdSalesPlanReference))));
             }
             var voucherIds = voucherLines.Select(line => line.IdVoucher);
-            query = query.Where(x => voucherIds.Contains(x.audit.VoucherId));
+            query = query.Where(x => historicalAudits.Contains(x.audit.Id) || (auditsWithoutLines.Contains(x.audit.Id) && voucherIds.Contains(x.audit.VoucherId)));
         }
 
         if (from.HasValue)
