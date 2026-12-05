@@ -21,9 +21,8 @@ public sealed class WarehouseInventoryAdminService(ShopDbContext db) : IWarehous
             .Where(plan => plan.IsRegular && plan.IsActive).Select(plan => (long?)plan.Id)
             .SingleOrDefaultAsync(cancellationToken);
         if (!valid || !regularPlanId.HasValue) return false;
-        var balance = await db.StockBalances.SingleOrDefaultAsync(row => row.IdWarehouse == warehouseId &&
-            row.IdInventoryItem == inventoryItemId && row.IdSalesPlanReference == regularPlanId.Value,
-            cancellationToken);
+        var balance = await db.StockBalances.FromSqlInterpolated($"SELECT * FROM [Warehouse].[StockBalance] WITH (UPDLOCK, HOLDLOCK) WHERE [IdWarehouse] = {warehouseId} AND [IdInventoryItem] = {inventoryItemId} AND [IdSalesPlanReference] = {regularPlanId.Value}")
+            .SingleOrDefaultAsync(cancellationToken);
         if (balance is null)
         {
             db.StockBalances.Add(new StockBalance
