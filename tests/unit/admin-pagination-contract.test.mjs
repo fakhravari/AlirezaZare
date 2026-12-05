@@ -85,6 +85,15 @@ test("warehouse movements return the paged contract consumed by the movement UI"
     assert.match(client, /result\.hasNext === true/);
 });
 
+test("warehouse stock looks ahead from the page boundary and orders ties consistently", async () => {
+    const controller = await source("Admin/Areas/Warehouse/Controllers/Api/WarehouseAdminApiController.cs");
+    const repository = await source("Data/Infrastructure/Persistence/Repositories/WarehouseReadRepository.cs");
+    const stock = methodBody(controller, "Task<IActionResult> GetStock(");
+
+    assert.match(stock, /ReadPage\(paging\.Offset \+ paging\.PageSize \+ 1, 1\)/);
+    assert.match(repository, /\.ThenBy\(x => x\.plan\.StoreSalesPlanKey\)\.ThenBy\(x => x\.warehouse\.Id\)\.ThenBy\(x => x\.inventoryItem\.Id\)\.ThenBy\(x => x\.plan\.Id\)/);
+});
+
 test("Admin list endpoints share bounded paging, search, response, and Excel export helpers", async () => {
     const helper = await source("Data/Helpers/AdminListQuery.cs");
     const excel = await source("Data/Infrastructure/Export/DataTableExcelExportService.cs");

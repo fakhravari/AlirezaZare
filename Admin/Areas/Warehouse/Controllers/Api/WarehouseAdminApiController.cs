@@ -83,7 +83,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         }
 
         IReadOnlyList<WarehouseStockItem> items = await ReadPage(paging.Page, paging.PageSize);
-        bool hasNext = items.Count == paging.PageSize && (await ReadPage(paging.Page + 1, 1)).Count > 0;
+        bool hasNext = items.Count == paging.PageSize && (await ReadPage(paging.Offset + paging.PageSize + 1, 1)).Count > 0;
 
         return Ok(AdminListQuery.CreateLookaheadResult(items, hasNext, paging));
     }

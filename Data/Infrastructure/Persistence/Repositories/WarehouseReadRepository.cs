@@ -133,7 +133,8 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         return await query.OrderBy(x => x.warehouse.Name).ThenBy(x => x.inventoryItem.Product.NameFa)
             .ThenBy(x =>
                 x.inventoryItem.ProductVariant == null ? string.Empty : x.inventoryItem.ProductVariant.VariantName.Name)
-            .ThenBy(x => x.plan.StoreSalesPlanKey).Skip((page - 1) * pageSize).Take(pageSize).Select(x =>
+            .ThenBy(x => x.plan.StoreSalesPlanKey).ThenBy(x => x.warehouse.Id).ThenBy(x => x.inventoryItem.Id).ThenBy(x => x.plan.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize).Select(x =>
                 new WarehouseStockItem(
                     x.warehouse.Id,
                     x.inventoryItem.Id,
