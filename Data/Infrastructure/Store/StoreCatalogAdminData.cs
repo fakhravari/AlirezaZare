@@ -1382,7 +1382,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             !System.Text.RegularExpressions.Regex.IsMatch(categoryKey, "^[a-z0-9]+(?:-[a-z0-9]+)*$") ||
             nameFa.Length is < 1 or > 200 || nameEn.Length is < 1 or > 200 ||
             !nameEn.Any(delegate (char c) { return c is >= 'A' and <= 'Z' or >= 'a' and <= 'z'; }) ||
-            nameFa.Any(char.IsControl) || nameEn.Any(char.IsControl) || input.ParentId is <= 0)
+            nameFa.Any(char.IsControl) || nameEn.Any(char.IsControl) || input.ParentId is <= 0 || input.SortOrder < 0)
             return Invalid(new { title = "شناسه یا نام دسته معتبر نیست." });
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -1430,7 +1430,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                     NameFa = nameFa,
                     PathJson = path,
                     IdParentCategory = parentId,
-                    SortOrder = parentPath.Count,
+                    SortOrder = input.SortOrder,
                     IsActive = true
                 });
             }
@@ -1465,6 +1465,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
 
                 current.NameFa = nameFa;
                 current.NameEn = nameEn;
+                current.SortOrder = input.SortOrder;
             }
 
             await db.SaveChangesAsync(cancellationToken);
@@ -1737,6 +1738,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
                     x.NameFa,
                     x.NameEn,
                     x.IdParentCategory,
+                    x.SortOrder,
                     x.IsActive
                 })
                 .ToListAsync(cancellationToken);
@@ -1746,7 +1748,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             var rows = all.Select(x => new CategoryRow(x.CategoryKey, x.NameFa, x.NameEn, x.CategoryKey,
                 x.IdParentCategory is long parentId && parents.TryGetValue(parentId, out string? parentKey)
                     ? parentKey
-                    : "", x.IsActive)).ToArray();
+                    : "", x.SortOrder, x.IsActive)).ToArray();
 
             return Success(AdminListQuery.CreateResult(rows, total, paging));
         }
@@ -1888,6 +1890,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         string EnglishName,
         string Slug,
         string ParentId,
+        int SortOrder,
         bool IsActive);
 
     private sealed record BrandRow(

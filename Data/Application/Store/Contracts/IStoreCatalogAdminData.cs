@@ -118,7 +118,7 @@ public sealed record BrandInput(
 
 public sealed record PaymentInstitutionInput(string? Code, string? NameFa, bool IsActive, string? LogoPath);
 
-public sealed record CategoryInput(string? Key, string? NameFa, string? NameEn, long? ParentId);
+public sealed record CategoryInput(string? Key, string? NameFa, string? NameEn, long? ParentId, int SortOrder);
 
 public sealed record AttributeDefinitionInput(
     string? Key,

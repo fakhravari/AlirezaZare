@@ -24,3 +24,17 @@ test('permission migration preserves existing effective route grants while movin
   assert.match(databaseGuide, /دسترسی مؤثر همهٔ نقش‌ها به routeها/);
   assert.match(databaseGuide, /در صورت تغییر هر دسترسی مسیر متوقف و rollback می‌کند/);
 });
+
+test('catalog feature routes, category controls and API share the existing feature permission', async () => {
+  const [security, controller, view, sidebar] = await Promise.all([
+    readFile('Admin/Security/AdminAuthentication.cs', 'utf8'),
+    readFile('Admin/Areas/Store/Controllers/Api/StoreCatalogFeaturesApiController.cs', 'utf8'),
+    readFile('Admin/Areas/Store/Views/Catalog/Index.cshtml', 'utf8'),
+    readFile('Admin/Views/Shared/_AdminSidebar.cshtml', 'utf8')
+  ]);
+  assert.match(security, /controller, "StoreCatalogFeaturesApi"[\s\S]*?controller = "Catalog";\s*action = "Attributes";/);
+  assert.match(security, /action, "PriceVariations"[\s\S]*?action, "DisplayFeatures"[\s\S]*?action = "Attributes";/);
+  assert.match(controller, /User\.IsInRole\("system\.full-access"\) \|\| User\.HasClaim\("admin_permission", "Store:Catalog:Attributes"\)/);
+  assert.match(view, /User\.HasClaim\("admin_permission", "Store:Catalog:Attributes"\)\)[\s\S]*?<section class="border rounded p-3 mt-3" data-category-features>/);
+  assert.match(sidebar, /hidden="@\(!Can\("Store:Catalog:Attributes"\)\)"[\s\S]*?asp-action="PriceVariations"[\s\S]*?asp-action="DisplayFeatures"/);
+});

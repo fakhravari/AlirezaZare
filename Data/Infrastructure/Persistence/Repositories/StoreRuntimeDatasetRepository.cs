@@ -23,6 +23,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
         var countries = await dbContext.GeoCountries.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken);
         var categories = await dbContext.StoreCategories.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
+        var categoryFilterSettings = await dbContext.StoreCategoryFeatureFilterSettings.AsNoTracking().ToListAsync(cancellationToken);
         var assets = await dbContext.StoreProductAssets.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
         var badges = await dbContext.StoreProductBadges.AsNoTracking().ToDictionaryAsync(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductBadge x) { return x.Id; }, cancellationToken);
@@ -81,6 +82,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 assignmentFeatureValue.assignment.IdProduct,
                 FeatureId = assignmentFeatureValue.feature.Id,
                 FeatureName = assignmentFeatureValue.feature.Name,
+                FeatureIcon = assignmentFeatureValue.feature.IconClass,
                 ValueId = assignmentFeatureValue.value.Id,
                 ValueName = assignmentFeatureValue.value.Name,
                 assignmentFeatureValue.value.ValueKey,
@@ -228,6 +230,10 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
         var specCategoryById = specCategories.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreSpecificationCategory x) { return x.Id; });
 
         var root = new JsonObject { ["schemaVersion"] = 2 };
+        root["categoryFeatureFilterSettings"] = new JsonArray(categoryFilterSettings.Where(x => categoryById.ContainsKey(x.IdCategory)).Select(x => (JsonNode?)new JsonObject
+        {
+            ["categoryId"] = categoryById[x.IdCategory].CategoryKey, ["featureId"] = x.IdFeature, ["isVisible"] = x.IsVisible
+        }).ToArray());
         root["homeCategoryTabs"] = new JsonArray(homeCategoryTabs
             .Select(tab => (JsonNode?)new JsonObject { ["id"] = tab.CategoryKey, ["name"] = tab.NameFa }).ToArray());
         root["catalogFeatureOptions"] = new JsonArray(catalogFeatureOptions.Select(x => (JsonNode?)new JsonObject
@@ -359,6 +365,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 {
                     ["featureId"] = x.FeatureId,
                     ["featureName"] = x.FeatureName,
+                    ["featureIcon"] = x.FeatureIcon,
                     ["valueId"] = x.ValueId,
                     ["valueName"] = x.ValueName,
                     ["kind"] = 2,

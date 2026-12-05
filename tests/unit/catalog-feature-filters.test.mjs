@@ -10,7 +10,7 @@ test('feature filters select, restore, combine and clear catalog values', { skip
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const group = (id, slug) => `<div class="filter-group" data-filter-slug="${slug}"><button type="button"></button><div class="filter-options" id="${id}Filters"></div></div>`;
-  const html = `<div class="search-main"></div><div id="filterPanel">${group('brand', 'brand')}${group('type', 'product-group')}${group('color', 'color')}${group('salesPlan', 'sales-plan')}<div class="filter-group" data-filter-slug="price-range"><button type="button"></button></div></div>
+  const html = `<style>.filter-option { display: flex; }</style><div class="search-main"></div><div id="filterPanel">${group('brand', 'brand')}${group('type', 'product-group')}${group('color', 'color')}${group('salesPlan', 'sales-plan')}<div class="filter-group" data-filter-slug="price-range"><button type="button"></button></div></div>
     <div id="filterBackdrop"></div><button id="mobileFilterToggle"></button><button id="closeFilters"></button>
     <div class="price-range"></div><input id="minPrice" value="0"><input id="maxPrice" value="60"><span id="minPriceLabel"></span><span id="maxPriceLabel"></span>
     <input id="productSearch"><input id="discountFilter" type="checkbox"><div id="productResults"></div>
@@ -22,12 +22,13 @@ test('feature filters select, restore, combine and clear catalog values', { skip
   await page.evaluate(() => {
     window.HNProducts = [
       { id: 1, name: 'A', brand: 'B', type: 'Group', categoryId: 'c', categorySlug: 'c', colors: [], catalogFeatures: [{ featureId: 10, featureName: 'Power', valueId: 100, valueName: '18V', kind: 2 }, { featureId: 11, featureName: 'Color', valueId: 110, valueName: 'Blue', kind: 2 }, { featureId: 12, featureName: 'Capacity', valueId: 120, valueName: '2Ah', kind: 1 }] },
-      { id: 2, name: 'B', brand: 'B', type: 'Group', categoryId: 'c', categorySlug: 'c', colors: [], catalogFeatures: [{ featureId: 10, featureName: 'Power', valueId: 101, valueName: '12V', kind: 2 }] },
+      { id: 2, name: 'B', brand: 'B', type: 'Group', categoryId: 'd', categorySlug: 'c', colors: [], catalogFeatures: [{ featureId: 10, featureName: 'Power', valueId: 101, valueName: '12V', kind: 2 }] },
     ];
     window.HNCatalog = { categories: { c: { id: 'c', slug: 'c', fa: 'Group', en: 'Group', path: ['Group'] } },
       attributeDefinitions: { brand: { is_filterable: true }, category: { is_filterable: true }, color: { is_filterable: true } },
       categoryContains: () => true, categoryForSlug: () => ({ id: 'c', slug: 'c', fa: 'Group', en: 'Group', path: ['Group'] }),
-      categoryForLabel: () => null, categoryFacets: () => ({ brand: ['B'], type: ['c'], color: [] }), categoryUrl: () => '/Search', searchText: p => p.name };
+      categoryForLabel: () => null, categoryFacets: () => ({ brand: ['B'], type: ['c'], color: [] }), categoryUrl: () => '/Search', searchText: p => p.name,
+      isFeatureFilterVisible: categoryId => !(window.hiddenCategories || []).includes(categoryId), filterableProductColors: p => p.colors };
     window.HNProductCard = { availableStock: () => 1, priceDetails: () => ({ discount: 0 }), currentPrice: () => 1000000, render: p => `<article data-id="${p.id}">${p.name}</article>` };
     window.HNUI = { ready: fn => fn(), mount: (_name, _root, fn) => fn(), formatNumber: String, normalizeSearchText: value => value.toLowerCase(), storage: { json: () => [] }, enhance: () => {}, cart: { read: () => [] }, dialog: { trap: () => {} }, scrollLock: { lock: () => {}, unlock: () => {} } };
   });
@@ -46,5 +47,12 @@ test('feature filters select, restore, combine and clear catalog values', { skip
   await page.locator('#clearFilters').click();
   assert.equal(await page.locator('#productResults article').count(), 2);
   assert.equal(new URL(page.url()).searchParams.has('feature-10'), false);
+  await page.evaluate(() => { window.hiddenCategories = ['d']; });
+  await page.locator('#clearFilters').dispatchEvent('click');
+  assert.equal(await page.locator('input[data-catalog-feature="10"][value="101"]').isDisabled(), true);
+  assert.equal(await page.locator('input[data-catalog-feature="10"][value="101"]').locator('..').evaluate(element => getComputedStyle(element).display), 'none');
+  await page.evaluate(() => { window.hiddenCategories = ['c', 'd']; });
+  await page.locator('#clearFilters').dispatchEvent('click');
+  assert.equal(await page.locator('[data-filter-slug="feature-10"]').isVisible(), false);
   assert.deepEqual(errors, []);
 });

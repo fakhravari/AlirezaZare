@@ -12,7 +12,7 @@ test('category creation and editing use the real options contract and preserve t
   await page.setContent(`<div data-admin-page="catalog" data-admin-section="categories" data-admin-api="/api" data-can-upload-image="true">
     <button data-category-create>افزودن</button><form data-admin-filter><input name="q"></form><div data-admin-status></div>
     <div data-admin-results role="tree"></div><div data-admin-empty></div><div data-admin-pagination></div></div>
-    <div id="category-editor-modal"><form data-category-editor><input name="originalKey" type="hidden"><input name="key"><input name="nameFa"><input name="nameEn"><select name="parentId"></select><button type="submit">ذخیره</button></form></div>`);
+    <div id="category-editor-modal"><form data-category-editor><input name="originalKey" type="hidden"><input name="key"><input name="nameFa"><input name="nameEn"><input name="sortOrder" value="0"><select name="parentId"></select><button type="submit">ذخیره</button></form></div>`);
   await page.addScriptTag({path:'Admin/wwwroot/js/admin-ui.js'});
   await page.evaluate(() => {
     window.saved = [];
@@ -42,7 +42,7 @@ test('category creation and editing use the real options contract and preserve t
   await form.locator('[name=nameFa]').fill('ابزار برقی');
   await form.locator('button[type=submit]').click();
   await page.waitForFunction(() => window.saved.length === 1);
-  assert.deepEqual(await page.evaluate(() => window.saved[0]), {url:'/api/admin/store/catalog/categories/manage/child', method:'PUT', body:{key:'child', nameFa:'ابزار برقی', nameEn:'Power', parentId:1}});
+  assert.deepEqual(await page.evaluate(() => window.saved[0]), {url:'/api/admin/store/catalog/categories/manage/child', method:'PUT', body:{key:'child', nameFa:'ابزار برقی', nameEn:'Power', parentId:1, sortOrder:0}});
   await page.locator('[data-category-create]').click();
   await page.waitForFunction(() => window.shown === 2);
   assert.equal(await form.locator('[name=parentId]').isEnabled(), true);

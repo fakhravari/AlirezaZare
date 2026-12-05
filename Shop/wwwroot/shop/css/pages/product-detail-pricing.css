@@ -1013,8 +1013,9 @@
 .detail-price-dialog-head h2 {
   margin: 4px 0 0;
   color: #17324b;
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 900;
+  line-height: 1.5;
 }
 
 .detail-price-dialog-head > .site-modal-close {
@@ -1023,8 +1024,90 @@
 
 .detail-price-dialog-body {
   display: grid;
-  gap: 16px;
-  padding-top: 18px;
+  gap: 22px;
+  padding-top: 22px;
+}
+
+.detail-price-scope {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.detail-price-scope legend {
+  float: none;
+  width: auto;
+  margin: 0 0 5px;
+  color: #17324b;
+  font-size: 19px;
+  font-weight: 850;
+  line-height: 1.6;
+}
+
+.detail-price-scope-hint {
+  margin: 0 0 12px;
+  color: #596f81;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.detail-price-scope-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.detail-price-scope-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #ded8cb;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.detail-price-scope-options label:hover,
+.detail-price-scope-options label.is-selected {
+  border-color: #c39418;
+  background: #fff9e9;
+}
+
+.detail-price-scope-options label:focus-within {
+  outline: 2px solid #b48714;
+  outline-offset: 2px;
+}
+
+.detail-price-scope-options input[type="radio"] {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  margin: 3px 0 0;
+  accent-color: #b48714;
+}
+
+.detail-price-scope-options label > span {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.detail-price-scope-options strong {
+  color: #17324b;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.detail-price-scope-options small {
+  color: #596f81;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .detail-price-dialog-state {
@@ -1046,18 +1129,19 @@
 }
 
 .detail-price-dialog-state > strong {
-  font-size: var(--product-type-control);
+  font-size: 15px;
   font-weight: 850;
+  line-height: 1.8;
 }
 
 .detail-price-dialog-state > span {
   color: #647689;
-  font-size: var(--product-type-label);
+  font-size: 14px;
   line-height: 1.7;
 }
 
 .detail-price-history-chart {
-  padding: 12px 12px 8px;
+  padding: 18px;
   border: 1px solid #e9dfcd;
   border-radius: var(--product-radius-card);
   background: linear-gradient(145deg, #fffdf9, #fffaf1);
@@ -1086,7 +1170,7 @@
   align-items: center;
   gap: 5px;
   color: var(--product-color-muted);
-  font-size: var(--product-type-small);
+  font-size: 13px;
 }
 
 .detail-price-chart-legend > span > i {
@@ -1107,14 +1191,23 @@
   justify-content: space-between;
   margin-top: 8px;
   color: #7a8b9a;
-  font-size: var(--product-type-small);
+  font-size: 13px;
+}
+
+.detail-price-history-title {
+  margin: 20px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid #eee5d5;
+  color: #17324b;
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .detail-price-history-list {
   display: grid;
-  gap: 7px;
+  gap: 10px;
   max-height: 220px;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
@@ -1123,8 +1216,8 @@
 .detail-price-history-list li {
   display: grid;
   grid-template-columns: minmax(90px, 1fr) auto;
-  gap: 3px 12px;
-  padding: 9px 10px;
+  gap: 6px 14px;
+  padding: 13px 14px;
   border: 1px solid #eee5d5;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.76);
@@ -1133,7 +1226,8 @@
 .detail-price-history-list time,
 .detail-price-history-list span {
   color: var(--product-color-muted);
-  font-size: var(--product-type-small);
+  font-size: 13px;
+  line-height: 1.8;
 }
 
 .detail-price-history-list strong {
@@ -1141,7 +1235,7 @@
   grid-row: 1 / span 2;
   align-self: center;
   color: #18324b;
-  font-size: var(--product-type-control);
+  font-size: 15px;
 }
 
 @media (max-width: 575px) {
@@ -1161,14 +1255,22 @@
   }
 
   .detail-price-dialog-head h2 {
-    font-size: 19px;
+    font-size: 21px;
+  }
+
+  .detail-price-scope-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-price-history-chart {
+    padding: 14px;
   }
 
   .detail-price-dialog-state > span {
-    font-size: var(--product-type-label);
+    font-size: 14px;
   }
 
   .detail-price-chart-legend > span {
-    font-size: var(--product-type-small);
+    font-size: 13px;
   }
 }

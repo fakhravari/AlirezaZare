@@ -183,12 +183,12 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         return SaveProductFeaturesStatus.Saved;
     }
 
-    public async Task<CatalogFeatureMutationResult> CreateFeatureAsync(string name, byte kind,
+    public async Task<CatalogFeatureMutationResult> CreateFeatureAsync(string name, byte kind, string? iconClass,
         CancellationToken cancellationToken)
     {
         if (await db.StoreCatalogFeatures.AnyAsync(x => x.IdParent == null && x.Kind == kind && x.Name == name, cancellationToken))
             return new CatalogFeatureMutationResult(CatalogFeatureMutationStatus.Duplicate, 0, name, kind);
-        var feature = new StoreCatalogFeature { Name = name, Kind = kind };
+        var feature = new StoreCatalogFeature { Name = name, Kind = kind, IconClass = iconClass };
         db.StoreCatalogFeatures.Add(feature);
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateException)
@@ -241,10 +241,19 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         return new CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus.Created, value.Id, value.Name);
     }
 
+    public async Task<bool> UpdateFeatureIconAsync(long featureId, string iconClass, CancellationToken cancellationToken)
+    {
+        var feature = await db.StoreCatalogFeatures.SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null, cancellationToken);
+        if (feature is null) return false;
+        feature.IconClass = iconClass;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<IReadOnlyList<CatalogFeatureData>> ReadFeaturesAsync(CancellationToken cancellationToken)
     {
         var features = await db.StoreCatalogFeatures.AsNoTracking().Where(x => x.IdParent == null).OrderBy(x => x.Kind).ThenBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.Kind, x.IsActive, x.TreePathIds, x.TreePathNames }).ToListAsync(cancellationToken);
+            .Select(x => new { x.Id, x.Name, x.Kind, x.IsActive, x.IconClass, x.TreePathIds, x.TreePathNames }).ToListAsync(cancellationToken);
         var values = await db.StoreCatalogFeatures.AsNoTracking().Where(x => x.IdParent != null).OrderBy(x => x.Name)
             .Select(x => new { x.Id, IdFeature = x.IdParent!.Value, x.Name, x.IsActive, x.TreePathIds, x.TreePathNames, x.ValueKey, x.NameEn, x.HexCode }).ToListAsync(cancellationToken);
         long[] featureIds = features.Select(feature => feature.Id).ToArray();
@@ -260,7 +269,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .Concat(await db.StoreVariantCatalogFeatureValues.AsNoTracking().Where(x => valueIds.Contains(x.IdFeatureValue))
                 .Select(x => x.IdFeatureValue).Distinct().ToListAsync(cancellationToken)).ToHashSet();
         return features.Select(feature => new CatalogFeatureData(feature.Id, feature.Name, feature.Kind,
-            feature.IsActive, feature.TreePathIds, feature.TreePathNames, values.Where(value => value.IdFeature == feature.Id)
+            feature.IsActive, feature.IconClass, feature.TreePathIds, feature.TreePathNames, values.Where(value => value.IdFeature == feature.Id)
                 .Select(value => new CatalogFeatureValueData(value.Id, value.Name, value.IsActive,
                     value.TreePathIds, value.TreePathNames, value.ValueKey, value.NameEn, value.HexCode,
                     !assignedValues.Contains(value.Id))).ToArray(), !assignedFeatures.Contains(feature.Id)))
@@ -276,6 +285,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             await db.StoreProductCatalogFeatureValues.AnyAsync(x => x.IdFeature == featureId, cancellationToken) ||
             await db.StoreVariantCatalogFeatureValues.AnyAsync(x => x.IdFeature == featureId, cancellationToken);
         if (isAssigned) return CatalogFeatureDeleteStatus.InUse;
+        db.StoreCategoryFeatureFilterSettings.RemoveRange(await db.StoreCategoryFeatureFilterSettings.Where(x => x.IdFeature == featureId).ToListAsync(cancellationToken));
         var values = await db.StoreCatalogFeatures.Where(x => x.IdParent == featureId).ToListAsync(cancellationToken);
         db.StoreCatalogFeatures.RemoveRange(values);
         db.StoreCatalogFeatures.Remove(feature);
@@ -305,12 +315,42 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .SingleOrDefaultAsync(cancellationToken);
         if (categoryId == 0) return null;
         var chain = await ReadCategoryChainAsync(categoryId, cancellationToken);
-        if (chain is null) return new CategoryFeatureData(false, [], []);
+        if (chain is null) return new CategoryFeatureData(false, [], [], [], []);
         var links = await db.StoreCategoryCatalogFeatures.AsNoTracking().Where(x => chain.Contains(x.IdCategory))
             .Select(x => new { x.IdCategory, x.IdFeature }).ToListAsync(cancellationToken);
+        var filterSettings = await db.StoreCategoryFeatureFilterSettings.AsNoTracking().Where(x => chain.Contains(x.IdCategory)).ToListAsync(cancellationToken);
+        var inheritedSettings = filterSettings.Where(x => x.IdCategory != categoryId).OrderBy(x => chain.IndexOf(x.IdCategory))
+            .GroupBy(x => x.IdFeature).Select(x => new CategoryFeatureFilterSettingData(x.Key, x.First().IsVisible)).ToArray();
         return new CategoryFeatureData(true,
             links.Where(x => x.IdCategory == categoryId).Select(x => x.IdFeature).Distinct().ToArray(),
-            links.Where(x => x.IdCategory != categoryId).Select(x => x.IdFeature).Distinct().ToArray());
+            links.Where(x => x.IdCategory != categoryId).Select(x => x.IdFeature).Distinct().ToArray(),
+            filterSettings.Where(x => x.IdCategory == categoryId).Select(x => new CategoryFeatureFilterSettingData(x.IdFeature, x.IsVisible)).ToArray(), inheritedSettings);
+    }
+
+    public async Task<SaveCategoryFeaturesStatus> SaveCategoryFilterSettingsAsync(string key, IReadOnlyList<CategoryFeatureFilterSettingData> settings, CancellationToken cancellationToken)
+    {
+        long categoryId = await db.StoreCategories.Where(x => x.CategoryKey == key).Select(x => x.Id).SingleOrDefaultAsync(cancellationToken);
+        if (categoryId == 0) return SaveCategoryFeaturesStatus.NotFound;
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var chain = await ReadCategoryChainAsync(categoryId, cancellationToken);
+        if (chain is null) return SaveCategoryFeaturesStatus.InvalidHierarchy;
+        long[] ids = settings.Select(x => x.FeatureId).ToArray();
+        if (ids.Distinct().Count() != ids.Length) return SaveCategoryFeaturesStatus.InvalidFeatures;
+        int valid = await db.StoreCategoryCatalogFeatures.Where(x => chain.Contains(x.IdCategory) && ids.Contains(x.IdFeature))
+            .Join(db.StoreCatalogFeatures.Where(x => x.IdParent == null && x.IsActive && x.Kind == StoreCatalogFeatureKinds.Display), link => link.IdFeature, feature => feature.Id, (link, feature) => feature.Id)
+            .Distinct().CountAsync(cancellationToken);
+        if (valid != ids.Length) return SaveCategoryFeaturesStatus.InvalidFeatures;
+        var existing = await db.StoreCategoryFeatureFilterSettings.Where(x => x.IdCategory == categoryId).ToListAsync(cancellationToken);
+        db.StoreCategoryFeatureFilterSettings.RemoveRange(existing.Where(x => !ids.Contains(x.IdFeature)));
+        foreach (var setting in settings)
+        {
+            var current = existing.SingleOrDefault(x => x.IdFeature == setting.FeatureId);
+            if (current is null) db.StoreCategoryFeatureFilterSettings.Add(new StoreCategoryFeatureFilterSetting { IdCategory = categoryId, IdFeature = setting.FeatureId, IsVisible = setting.IsVisible });
+            else current.IsVisible = setting.IsVisible;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return SaveCategoryFeaturesStatus.Saved;
     }
 
     public async Task<ProductFeatureData> ReadProductFeaturesAsync(long productId,

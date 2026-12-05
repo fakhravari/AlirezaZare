@@ -81,6 +81,25 @@
   }));
   const categoryEntriesBySlug = new Map(categoryEntries.map((category) => [category.slug, category]));
   const categoryEntriesById = new Map(categoryEntries.map((category) => [category.id, category]));
+  const categoryFeatureFilterSettings = new Map();
+  for (const setting of data.categoryFeatureFilterSettings || []) {
+    const categoryId = String(setting.categoryId), featureId = String(setting.featureId);
+    if (!categoryFeatureFilterSettings.has(categoryId)) categoryFeatureFilterSettings.set(categoryId, new Map());
+    categoryFeatureFilterSettings.get(categoryId).set(featureId, setting.isVisible === true);
+  }
+  const isFeatureFilterVisible = (categoryId, featureId) => {
+    const visited = new Set();
+    let current = categoryEntriesById.get(String(categoryId));
+    while (current && !visited.has(current.id)) {
+      visited.add(current.id);
+      const settings = categoryFeatureFilterSettings.get(current.id);
+      if (settings?.has(String(featureId))) return settings.get(String(featureId));
+      current = current.parentId === null ? null : categoryEntriesById.get(current.parentId);
+    }
+    return true;
+  };
+  const filterableProductColors = product => (product.colors || []).filter(color => (product.catalogFeatures || []).some(item =>
+    item.kind === 2 && item.featureName === "رنگ" && String(item.valueKey || item.valueId) === String(color.slug) && isFeatureFilterVisible(product.categoryId, item.featureId)));
   const normalizeCategoryLabel = (value) => String(value ?? "").trim()
     .toLocaleLowerCase("fa").replace(/[يى]/g, "ی").replace(/ك/g, "ک")
     .replace(/[\u200c\u200f\s]+/g, " ");
@@ -275,7 +294,7 @@
     const values = key => [...new Set(scoped.map(product => product[key]).filter(Boolean))];
     return {
       brand: values('brand'),
-      color: [...new Set(scoped.flatMap(product => product.colors.map(color => color.slug)))],
+      color: [...new Set(scoped.flatMap(product => filterableProductColors(product).map(color => color.slug)))],
       type: categoryEntries.filter(category =>
         (!selected.length || selected.some(parent => categoryContains(parent, category.id))) &&
         scoped.some(product => categoryContains(category.id, product.categoryId)))
@@ -302,5 +321,5 @@
     specificationFeatures: freeze(specificationFeatures), collections: freeze(data.collections), homeCategoryTabs: freeze(data.homeCategoryTabs || []),
     find: (id) => byId.get(String(id)) || null, url: productUrl, searchText,
     categoryUrl, categoryUrlForLabels, categoryForSlug, categoryForLabel, categoryContains, categoryMatchesPath,
-    categoryFacets});
+    categoryFacets, isFeatureFilterVisible, filterableProductColors});
 })(window, document);

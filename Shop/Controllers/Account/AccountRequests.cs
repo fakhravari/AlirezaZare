@@ -1,4 +1,4 @@
-namespace Shop.Controllers;
+namespace Shop.Controllers.Account;
 
     public sealed record ProfileRequest(
         string FirstName,

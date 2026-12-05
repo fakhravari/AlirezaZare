@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Account.Contracts;
 
-namespace Shop.Controllers;
+namespace Shop.Controllers.Account;
 
 [ApiController]
 [Authorize(AuthenticationSchemes = "ShopCookie")]

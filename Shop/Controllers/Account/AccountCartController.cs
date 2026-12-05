@@ -33,14 +33,14 @@ public sealed class AccountCartController : AccountApiControllerBase
     [HttpPut("cart")]
     public async Task<IActionResult> SaveCart([FromBody] CartRequest request, CancellationToken ct)
     {
-        if (request.Items is null || request.Items.Count > 99 || request.Items.Any(delegate (global::Shop.Controllers.CartLineRequest i)
+        if (request.Items is null || request.Items.Count > 99 || request.Items.Any(delegate (global::Shop.Controllers.Account.CartLineRequest i)
         {
             return i is null || i.ProductId is < 1 or > int.MaxValue || i.VariantId is < 1 || i.Quantity < 1 ||
                 string.IsNullOrWhiteSpace(i.SalesPlanId) || i.SalesPlanId.Length > 64;
         }))
             return BadRequest(new { code = "invalid-cart" });
 
-        var duplicate = request.Items.GroupBy(delegate (global::Shop.Controllers.CartLineRequest i)
+        var duplicate = request.Items.GroupBy(delegate (global::Shop.Controllers.Account.CartLineRequest i)
         {
             return new { i.ProductId, i.SalesPlanId };
         }).Any(g => g.Count() > 1);
@@ -104,7 +104,7 @@ public sealed class AccountCartController : AccountApiControllerBase
                 return Conflict(new { code = "invalid-product-options" });
         }
 
-        var cartLines = request.Items.Select(delegate (global::Shop.Controllers.CartLineRequest line)
+        var cartLines = request.Items.Select(delegate (global::Shop.Controllers.Account.CartLineRequest line)
         {
             return new AccountCartLineData(line.ProductId, line.SalesPlanId, line.VariantId, line.Quantity, line.AccessoryIds?.ToArray() ?? []);
         }).ToArray();

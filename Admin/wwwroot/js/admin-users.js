@@ -344,7 +344,7 @@
                 button.disabled = !selectedRole || selectedRole.roleKey === "system.full-access";
             }
         });
-        page.querySelector("[data-role-create-form]")?.addEventListener("submit", async event => {
+        roleCreateModalElement?.querySelector("[data-role-create-form]")?.addEventListener("submit", async event => {
             event.preventDefault();
             const form = event.currentTarget;
             if (form.dataset.saving === "true") return;
@@ -366,7 +366,8 @@
             const button = event.target.closest("[data-role-edit]");
             const role = button && byId(data?.roles || [], Number(button.dataset.roleEdit));
             if (!role) return;
-            const form = page.querySelector("[data-role-edit-form]");
+            const form = roleEditModalElement?.querySelector("[data-role-edit-form]");
+            if (!form) return;
             form.elements.id.value = String(role.id);
             form.elements.name.value = role.name;
             form.elements.name.disabled = role.roleKey === "system.full-access";
@@ -374,7 +375,7 @@
             form.elements.isActive.disabled = role.roleKey === "system.full-access";
             roleEditModal?.show();
         });
-        page.querySelector("[data-role-edit-form]")?.addEventListener("submit", async event => {
+        roleEditModalElement?.querySelector("[data-role-edit-form]")?.addEventListener("submit", async event => {
             event.preventDefault();
             const form = event.currentTarget;
             if (form.dataset.saving === "true" || !data) return;

@@ -348,3 +348,8 @@ Migration `177-order-accessory-id-and-unique-reference.sql` در ۲۶ نوامب
 Migration `174-order-schema-cleanup.sql` در ۲۶ نوامبر ۲۰۲۶ روی پایگاه اصلی اجرا شد: ستون‌های `Store.OrderStatus.Code` و `Store.Order.OrderNumber` و جدول‌های `Store.OrderShipmentTrackingHistory` و `Store.OrderPreviousNumber` حذف شدند. مقدار نمایشی شماره از کلید `Store.Order.Id` ساخته می‌شود؛ نام انگلیسی وضعیت برای منطق برنامه به کار می‌رود و API کدهای وضعیت را از آن نگاشت می‌کند. صفحه‌ها فقط اطلاعات جاری حمل سفارش را نشان می‌دهند؛ تاریخچهٔ رهگیری تا پیاده‌سازی دوباره در دسترس نیست. markerهای نمونهٔ نمایشی از شماره‌های قبلی منتقل شدند تا seedها تکرارپذیر بمانند. پس از اجرا، هر دو marker ثبت، هر ۲۳ سفارش حفظ، و هیچ سفارش بدون مرجع وضعیت نبود.
 
 پیش از اجرا، پشتیبان COPY_ONLY با CHECKSUM در مسیر سرور `C:\Program Files\Microsoft SQL Server\MSSQL16.SQLSERVER2022\MSSQL\Backup\bsshopir-before-order-schema-cleanup-20261126-133554.bak` کامل و در `msdb` ثبت شد. `RESTORE VERIFYONLY` به‌دلیل نداشتن مجوز `CREATE DATABASE` در `master` تأیید نشد؛ صحت بازیابی پشتیبان مستقلاً بررسی نشده است.
+# آیکن ویژگی‌های کاتالوگ
+
+Migration `197-catalog-feature-filter-icons.sql` ستون اختیاری `Store.CatalogFeature.IconClass` را اضافه می‌کند و برای ریشه‌های فاقد آیکن مقادیر اولیه قرار می‌دهد. در ۵ دسامبر ۲۰۲۶ روی پایگاه تنظیم‌شدهٔ فروشگاه اجرا شد؛ marker ثبت شد و هر ۳۶ ریشه، از جمله ۲۳ ویژگی نمایشی، مقدار آیکن داشتند. وضعیت استقرار برنامه و سایر پایگاه‌ها مستقل است.
+
+Migration `198-category-feature-filter-settings.sql` جدول تنظیم مستقل نمایش فیلتر را با کلید مرکب دسته و ویژگی و دو کلید خارجی ایجاد می‌کند. در ۵ دسامبر ۲۰۲۶ روی پایگاه تنظیم‌شده اجرا شد؛ marker و هر دو کلید خارجی وجود دارند و جدول در شروع خالی است، بنابراین نمایش پیش‌فرض فیلترها حفظ می‌شود. وضعیت سایر پایگاه‌ها و استقرار برنامه مستقل است.

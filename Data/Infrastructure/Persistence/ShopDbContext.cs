@@ -138,6 +138,7 @@ public partial class ShopDbContext : DbContext
     public virtual DbSet<StoreCatalogFeature> StoreCatalogFeatures { get; set; }
 
     public virtual DbSet<StoreCategoryCatalogFeature> StoreCategoryCatalogFeatures { get; set; }
+    public virtual DbSet<StoreCategoryFeatureFilterSetting> StoreCategoryFeatureFilterSettings { get; set; }
 
     public virtual DbSet<StoreProductCatalogFeatureValue> StoreProductCatalogFeatureValues { get; set; }
 
@@ -2208,6 +2209,7 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.ValueKey).HasColumnType("nvarchar(80)").HasMaxLength(80);
             entity.Property(e => e.NameEn).HasColumnType("nvarchar(300)").HasMaxLength(300);
             entity.Property(e => e.HexCode).HasColumnType("char(7)").HasMaxLength(7);
+            entity.Property(e => e.IconClass).HasColumnType("varchar(100)").HasMaxLength(100);
             entity.Property(e => e.Kind)
                 .HasColumnType("tinyint")
                 .ValueGeneratedNever();
@@ -2237,6 +2239,7 @@ public partial class ShopDbContext : DbContext
 
             entity.ToTable("Category", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Store.Entities.StoreCategory> table)
             {
+                table.UseSqlOutputClause(false);
                 table.HasCheckConstraint("CK_Store_Category_IconClass", "([IconClass] like N'bi-%' AND charindex(N' ',[IconClass])=(0))");
                 table.HasCheckConstraint("CK_Store_Category_PathJson", "(isjson([PathJson])=(1))");
                 table.HasCheckConstraint("CK_Store_Category_ProductContentJson", "(([ProductHighlightsJson] IS NULL OR isjson([ProductHighlightsJson])=(1)) AND ([ProductSpecsJson] IS NULL OR isjson([ProductSpecsJson])=(1)))");
@@ -2328,6 +2331,15 @@ public partial class ShopDbContext : DbContext
                 .HasForeignKey(e => e.IdFeature)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Store_CategoryCatalogFeature_Feature");
+        });
+
+        modelBuilder.Entity<StoreCategoryFeatureFilterSetting>(entity =>
+        {
+            entity.ToTable("CategoryFeatureFilterSetting", "Store");
+            entity.HasKey(e => new { e.IdCategory, e.IdFeature }).HasName("PK_CategoryFeatureFilterSetting");
+            entity.HasOne<StoreCategory>().WithMany().HasForeignKey(e => e.IdCategory).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CategoryFeatureFilterSetting_Category");
+            entity.HasOne<StoreCatalogFeature>().WithMany().HasForeignKey(e => e.IdFeature).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CategoryFeatureFilterSetting_Feature");
+            entity.HasIndex(e => e.IdFeature).HasDatabaseName("IX_CategoryFeatureFilterSetting_Feature");
         });
 
         modelBuilder.Entity<StoreContactMessage>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.StoreContactMessage> entity)

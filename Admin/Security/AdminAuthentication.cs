@@ -250,6 +250,14 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
             feature = null;
         }
 
+        if (string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase) &&
+            (string.Equals(action, "PriceVariations", StringComparison.OrdinalIgnoreCase) || string.Equals(action, "DisplayFeatures", StringComparison.OrdinalIgnoreCase)))
+        {
+            action = "Attributes";
+            feature = null;
+        }
+
         if (string.Equals(area, "Warehouse", StringComparison.OrdinalIgnoreCase) &&
             string.Equals(controller, "WarehouseDefinitionsApi", StringComparison.OrdinalIgnoreCase))
         {

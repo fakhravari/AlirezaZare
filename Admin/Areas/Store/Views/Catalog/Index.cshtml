@@ -39,12 +39,25 @@
                             </div>
                             <div class="modal-body">
                                 <label class="form-label" for="reference-feature-name">نام ویژگی</label><input id="reference-feature-name" name="name" class="form-control" maxlength="200" required/>
+                                <label class="form-label mt-3" for="reference-feature-icon">آیکن فیلتر</label><input id="reference-feature-icon" name="iconClass" class="form-control" dir="ltr" list="reference-feature-icons" pattern="bi-[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" value="bi-sliders" required/>
+                                <div class="form-text">یک آیکن Bootstrap انتخاب کنید یا کلاس آن را وارد کنید.</div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button class="btn btn-primary" type="submit">ثبت ویژگی</button>
                             </div>
                         </form>
                     </div>
+                </div>
+                <datalist id="reference-feature-icons">
+                    <option value="bi-sliders" label="تنظیمات"></option><option value="bi-tools" label="ابزار"></option><option value="bi-lightning-charge" label="برق"></option><option value="bi-palette" label="رنگ"></option><option value="bi-speedometer2" label="سرعت"></option><option value="bi-thermometer-half" label="دما"></option><option value="bi-eye" label="نمایش"></option><option value="bi-shield-check" label="ایمنی"></option><option value="bi-gear" label="دستگاه"></option><option value="bi-rulers" label="اندازه‌گیری"></option><option value="bi-lightbulb" label="روشنایی"></option><option value="bi-search" label="آزمون"></option><option value="bi-box-seam" label="مجموعه"></option><option value="bi-battery-charging" label="باتری"></option><option value="bi-plug" label="منبع تغذیه"></option><option value="bi-grid" label="ساختار"></option>
+                </datalist>
+                <div class="modal fade" id="reference-feature-icon-modal" tabindex="-1" aria-labelledby="reference-feature-icon-title" aria-hidden="true">
+                    <div class="modal-dialog"><form class="modal-content" data-reference-feature-icon>
+                        @Html.AntiForgeryToken()<input type="hidden" name="featureId"/>
+                        <div class="modal-header"><h2 class="modal-title fs-5" id="reference-feature-icon-title">آیکن ویژگی</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button></div>
+                        <div class="modal-body"><label class="form-label" for="reference-feature-icon-edit">کلاس آیکن فیلتر</label><input id="reference-feature-icon-edit" name="iconClass" class="form-control" dir="ltr" list="reference-feature-icons" pattern="bi-[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" required/><div class="form-text">یک آیکن Bootstrap انتخاب کنید یا کلاس آن را وارد کنید.</div></div>
+                        <div class="modal-footer"><button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button class="btn btn-primary" type="submit">ذخیره</button></div>
+                    </form></div>
                 </div>
             </div>
         </section>
@@ -584,6 +597,7 @@
                         <label class="form-label" for="category-key">شناسهٔ لاتین (slug)</label><input class="form-control mb-3" id="category-key" name="key" maxlength="150" pattern="[a-z0-9]+(-[a-z0-9]+)*" required/>
                         <label class="form-label" for="category-name-fa">نام فارسی</label><input class="form-control mb-3" id="category-name-fa" name="nameFa" maxlength="200" required/>
                         <label class="form-label" for="category-name-en">نام لاتین</label><input class="form-control mb-3" id="category-name-en" name="nameEn" maxlength="200" required/>
+                        <label class="form-label" for="category-sort-order">ترتیب نمایش</label><input class="form-control mb-3" id="category-sort-order" name="sortOrder" type="number" min="0" max="2147483647" step="1" value="0" required/>
                         <label class="form-label" for="category-parent">دستهٔ والد</label><select class="form-select" id="category-parent" name="parentId" data-native-select></select>
                         <p class="text-muted mt-2">والد دسته پس از ساخت تغییر نمی‌کند. برای دستهٔ دارای کالای منتشرشده نمی‌توان زیردسته ساخت.</p>
                     </div>
@@ -608,7 +622,7 @@
                     <label for="category-intro" class="form-label">معرفی</label><textarea id="category-intro" name="intro" class="form-control mb-3" rows="4" maxlength="10000"></textarea>
                     <label for="category-highlights" class="form-label">نکات برجسته، هر مورد در یک خط</label><textarea id="category-highlights" name="highlights" class="form-control mb-3" rows="4"></textarea>
                     <input type="hidden" name="specs"/>
-                    @if (User.IsInRole("system.full-access"))
+                    @if (User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Store:Catalog:Attributes"))
                     {
                         <section class="border rounded p-3 mt-3" data-category-features>
                             <h3 class="fs-6">ویژگی‌های دسته</h3>
@@ -639,6 +653,12 @@
                                 </div>
                             </div>
                             <button type="button" class="btn btn-primary mt-3" data-feature-save disabled>ذخیرهٔ ویژگی‌های دسته</button>
+                            <section class="border rounded p-3 mt-4" aria-labelledby="category-filter-settings-title">
+                                <h4 class="fs-6" id="category-filter-settings-title">نمایش فیلترهای فروشگاه</h4>
+                                <p class="text-muted">برای ویژگی‌های نمایشی ذخیره‌شده مشخص کنید فیلتر در این دسته نمایش داده شود. تنظیم دستهٔ والد به زیردسته‌ها می‌رسد و در هر زیردسته قابل تغییر است.</p>
+                                <div data-category-filter-settings></div>
+                                <button type="button" class="btn btn-outline-primary mt-3" data-category-filter-save data-admin-confirm="تنظیم نمایش فیلترهای این دسته ذخیره شود؟" disabled>ذخیرهٔ نمایش فیلترها</button>
+                            </section>
                         </section>
                     }
                 </div>

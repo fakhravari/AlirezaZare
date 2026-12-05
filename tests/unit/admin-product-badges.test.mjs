@@ -23,6 +23,7 @@ test('badge management searches products and assigns or clears their badge', {sk
   });
   await page.goto('https://example.test/');
   await page.setContent(`<div data-product-badges><button data-badge-create>create</button><div class="modal fade" id="badge-editor-modal"><div class="modal-dialog"><form class="modal-content" data-badge-form><input name="__RequestVerificationToken" value="token"><input name="id"><h2 data-badge-editor-title></h2><input name="title" required><input name="backgroundColor" type="color" value="#102a43"><input name="textColor" type="color" value="#ffffff"><input name="borderColor" type="color" value="#ffffff"><div data-badge-form-status hidden></div><button>save</button></form></div></div><table><tbody data-badge-rows></tbody></table><form data-badge-search><input name="q"><select name="badgeFilter"></select><button>search</button></form><p data-badge-status></p><table><tbody data-badge-products></tbody></table><button data-badge-prev></button><span data-badge-page></span><button data-badge-next></button></div>`);
+  await page.locator('[data-badge-products]').evaluate(body => body.closest('table').insertAdjacentHTML('afterend', '<button data-badge-save-bulk></button><button data-badge-remove-page></button>'));
   await page.addScriptTag({path: 'Admin/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'});
   await page.evaluate(() => { window.AdminUI = {getJson: async (url, options) => (await fetch(url, options)).json(), confirm: async () => true, notify() {}}; });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-product-badges.js'});
@@ -96,7 +97,7 @@ test('badge data loads when navigating from the admin sidebar and on return', {s
   const browser = await chromium.launch({headless: true, executablePath: browserPath});
   t.after(() => browser.close());
   const page = await browser.newPage();
-  const badgeContent = `<div data-product-badges><button data-badge-create></button><input name="__RequestVerificationToken" value="token"><form data-badge-form><input name="id"><input name="title"></form><table><tbody data-badge-rows></tbody></table><form data-badge-search><input name="q"><select name="badgeFilter"></select></form><p data-badge-status></p><table><tbody data-badge-products></tbody></table><button data-badge-prev></button><span data-badge-page></span><button data-badge-next></button></div>`;
+  const badgeContent = `<div data-product-badges><button data-badge-create></button><input name="__RequestVerificationToken" value="token"><form data-badge-form><input name="id"><input name="title"></form><table><tbody data-badge-rows></tbody></table><form data-badge-search><input name="q"><select name="badgeFilter"></select></form><p data-badge-status></p><table><tbody data-badge-products></tbody></table><button data-badge-save-bulk></button><button data-badge-remove-page></button><button data-badge-prev></button><span data-badge-page></span><button data-badge-next></button></div>`;
   await page.route('https://example.test/**', route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/api/admin/store/product-badges/products')) return route.fulfill({json: {items: [{id: 7, code: '123', name: 'کالا', idBadge: 1}], total: 1, pageSize: 30}});

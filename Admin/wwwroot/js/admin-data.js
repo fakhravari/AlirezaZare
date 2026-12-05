@@ -155,6 +155,8 @@
                         node.setAttribute("aria-expanded", String(expanded)); childList.hidden = !expanded;
                     });
                     const title = document.createElement("strong"); title.className = "admin-permission-name"; title.textContent = featurePathLabel(feature);
+                    const editIcon = document.createElement("button"); editIcon.type = "button"; editIcon.className = "btn btn-sm btn-outline-secondary text-nowrap";
+                    editIcon.dataset.referenceEditIcon = String(feature.id); editIcon.dataset.iconClass = feature.iconClass || "bi-sliders"; editIcon.textContent = "آیکن فیلتر";
                     const rename = document.createElement("button"); rename.type = "button"; rename.className = "btn btn-sm btn-outline-secondary";
                     rename.dataset.referenceRenameFeature = String(feature.id); rename.dataset.currentName = feature.name; rename.textContent = "ویرایش نام";
                     if (isColorFeature) { rename.disabled = true; rename.title = "نام ریشهٔ رنگ برای اتصال رنگ‌ها ثابت است."; }
@@ -162,7 +164,7 @@
                     removeFeature.dataset.referenceDeleteFeature = String(feature.id); removeFeature.dataset.adminConfirm = `ویژگی «${feature.name}» و مقدارهای استفاده‌نشدهٔ آن حذف شوند؟`;
                     removeFeature.textContent = "حذف"; removeFeature.disabled = !feature.canDelete;
                     removeFeature.title = feature.canDelete ? "حذف ویژگی استفاده‌نشده" : "این ویژگی به دسته، کالا یا تنوع کالا متصل است.";
-                    row.append(toggle, title, rename, removeFeature); node.append(row);
+                    row.append(toggle, title, editIcon, rename, removeFeature); node.append(row);
                     for (const value of feature.values || []) {
                         const valueNode = document.createElement("li"); valueNode.className = "admin-permission-node"; valueNode.setAttribute("role", "treeitem");
                         const valueRow = document.createElement("div"); valueRow.className = "admin-permission-row";
@@ -221,7 +223,9 @@
         const request = host.__featureRequest = (host.__featureRequest || 0) + 1;
         const message = host.querySelector("[data-feature-message]");
         const save = host.querySelector("[data-feature-save]");
+        const filterSave = host.querySelector("[data-category-filter-save]");
         save.disabled = true;
+        filterSave.disabled = true;
         message.textContent = "در حال دریافت ویژگی‌ها...";
         try {
             const [features, assigned] = await Promise.all([
@@ -283,10 +287,29 @@
                 }
                 groups.append(section);
             }
+            const filterHost = host.querySelector("[data-category-filter-settings]");
+            const assignedIds = new Set([...assigned.direct, ...assigned.inherited].map(String));
+            const directSettings = new Map((assigned.filterSettings || []).map(item => [String(item.featureId), item.isVisible]));
+            const inheritedSettings = new Map((assigned.inheritedFilterSettings || []).map(item => [String(item.featureId), item.isVisible]));
+            const displayFeatures = features.filter(feature => feature.kind === 2 && feature.isActive && assignedIds.has(String(feature.id)));
+            filterHost.replaceChildren();
+            for (const feature of displayFeatures) {
+                const id = String(feature.id), inheritedVisible = inheritedSettings.get(id) ?? true;
+                const row = document.createElement("div"); row.className = "row g-2 align-items-center mb-2";
+                const name = document.createElement("label"); name.className = "col-sm-7"; name.htmlFor = `category-filter-${id}`; name.textContent = feature.name;
+                const column = document.createElement("div"); column.className = "col-sm-5";
+                const select = document.createElement("select"); select.className = "form-select form-select-sm"; select.id = name.htmlFor; select.dataset.categoryFilterFeature = id;
+                select.add(new Option(`ارث‌بری (${inheritedVisible ? "نمایش" : "پنهان"})`, "inherit")); select.add(new Option("نمایش", "show")); select.add(new Option("پنهان", "hide"));
+                select.value = directSettings.has(id) ? (directSettings.get(id) ? "show" : "hide") : "inherit";
+                column.append(select); row.append(name, column); filterHost.append(row);
+            }
+            if (!displayFeatures.length) filterHost.textContent = "ابتدا ویژگی نمایشی را برای این دسته یا والد آن ذخیره کنید.";
+            filterSave.disabled = !displayFeatures.length;
             message.textContent = ""; save.disabled = false;
         } catch (error) {
             if (request !== host.__featureRequest || form.elements.key.value !== key) return;
             host.querySelector("[data-feature-groups]").replaceChildren();
+            host.querySelector("[data-category-filter-settings]").replaceChildren();
             message.textContent = error.message || "دریافت ویژگی‌ها ناموفق بود.";
         }
     }
@@ -359,7 +382,7 @@
                 }).catch(error => { if (form.elements.productId.value === id) status.textContent = error.message || "دریافت ویژگی‌های کالا ناموفق بود."; });
             return;
         }
-        const button = event.target.closest("[data-feature-create], [data-feature-value-create], [data-feature-save], [data-feature-rename], [data-feature-rename-value]");
+        const button = event.target.closest("[data-feature-create], [data-feature-value-create], [data-feature-save], [data-feature-rename], [data-feature-rename-value], [data-category-filter-save]");
         if (!button) return;
         const form = button.closest("[data-category-content-form]");
         const host = button.closest("[data-category-features]");
@@ -368,7 +391,10 @@
         let url = "/api/admin/store/catalog-features";
         let method = "POST";
         let body;
-        if (button.hasAttribute("data-feature-rename") || button.hasAttribute("data-feature-rename-value")) {
+        if (button.hasAttribute("data-category-filter-save")) {
+            url += `/categories/${encodeURIComponent(form.elements.key.value)}/filters`; method = "PUT";
+            body = { settings: [...host.querySelectorAll("[data-category-filter-feature]")].filter(select => select.value !== "inherit").map(select => ({ featureId: Number(select.dataset.categoryFilterFeature), isVisible: select.value === "show" })) };
+        } else if (button.hasAttribute("data-feature-rename") || button.hasAttribute("data-feature-rename-value")) {
             const name = window.prompt("نام جدید را وارد کنید:", button.dataset.featureCurrentName || "");
             if (name === null) return;
             body = { name: name.trim() };
@@ -394,7 +420,7 @@
             .then(async () => {
                 if (button.hasAttribute("data-feature-create")) host.querySelector("[data-feature-name]").value = "";
                 if (button.hasAttribute("data-feature-value-create")) host.querySelector("[data-feature-value-name]").value = "";
-                ui.notify("اطلاعات ویژگی ذخیره شد.", "success");
+                ui.notify(button.hasAttribute("data-category-filter-save") ? "تنظیم نمایش فیلترها ذخیره شد." : "اطلاعات ویژگی ذخیره شد.", "success");
                 await loadCategoryFeatures(form, !button.hasAttribute("data-feature-save"));
             }).catch(error => ui.notify(error.message || "ذخیرهٔ ویژگی ناموفق بود.", "danger"))
             .finally(() => { button.disabled = false; });
@@ -2434,6 +2460,13 @@
         }
         const refreshFeatures = event.target.closest("[data-feature-manager-refresh]");
         if (refreshFeatures) { const page = refreshFeatures.closest("[data-admin-page]"); if (page) void loadCatalogFeatureManager(page); return; }
+        const editFeatureIcon = event.target.closest("[data-reference-edit-icon]");
+        if (editFeatureIcon && manager) {
+            const form = manager.querySelector("[data-reference-feature-icon]");
+            form.elements.featureId.value = editFeatureIcon.dataset.referenceEditIcon; form.elements.iconClass.value = editFeatureIcon.dataset.iconClass;
+            window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("reference-feature-icon-modal")).show();
+            return;
+        }
         const deleteFeature = event.target.closest("[data-reference-delete-feature]");
         const deleteValue = event.target.closest("[data-reference-delete-value]");
         if (deleteFeature || deleteValue) {
@@ -2496,6 +2529,7 @@
                 form.reset(); form.elements.originalKey.value = category?.categoryKey || "";
                 form.elements.key.value = category?.categoryKey || ""; form.elements.key.readOnly = !!category;
                 form.elements.nameFa.value = category?.nameFa || ""; form.elements.nameEn.value = category?.nameEn || "";
+                form.elements.sortOrder.value = item?.sortOrder ?? 0;
                 const nodesById = new Map(nodes.map(node => [String(node.id), node]));
                 const categoryPath = node => {
                     if (node.treePathNames) return node.treePathNames;
@@ -3007,6 +3041,18 @@
     });
 
     document.addEventListener("submit", event => {
+        const iconForm = event.target.closest("[data-reference-feature-icon]");
+        if (iconForm) {
+            event.preventDefault();
+            const manager = iconForm.closest("[data-catalog-feature-manager]"), button = iconForm.querySelector('[type="submit"]');
+            const token = iconForm.querySelector('[name="__RequestVerificationToken"]')?.value || "";
+            button.disabled = true;
+            void ui.getJson(`/api/admin/store/catalog-features/${encodeURIComponent(iconForm.elements.featureId.value)}/icon`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ iconClass: iconForm.elements.iconClass.value.trim() }) })
+                .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("reference-feature-icon-modal"))?.hide(); return loadCatalogFeatureManager(manager.closest("[data-admin-page]")); })
+                .catch(error => ui.notify(error.message || "ذخیرهٔ آیکن ناموفق بود.", "danger"))
+                .finally(() => { button.disabled = false; });
+            return;
+        }
         const featureForm = event.target.closest("[data-reference-feature-create]");
         const valueForm = event.target.closest("[data-reference-value-create]");
         const valueUpdateForm = event.target.closest("[data-reference-value-update]");
@@ -3026,7 +3072,7 @@
             ? `${baseUrl}/${encodeURIComponent(featureId)}/values/${encodeURIComponent(valueId)}`
             : `${baseUrl}/${encodeURIComponent(featureId)}/values`;
         const isColorValue = form.hasAttribute("data-reference-color-value");
-        const body = featureForm ? { name, kind } : isColorValue
+        const body = featureForm ? { name, kind, iconClass: form.elements.iconClass.value.trim() } : isColorValue
             ? { name, nameEn: form.elements.nameEn.value.trim(), valueKey: form.elements.valueKey.value.trim(), hexCode: form.elements.hexCode.value.trim() }
             : { name };
         const button = form.querySelector('[type="submit"]'); button.disabled = true;
@@ -3051,7 +3097,7 @@
             keyInput.setCustomValidity(duplicateKey ? "این slug قبلاً برای دستهٔ دیگری ثبت شده است." : "");
             if (duplicateKey) { keyInput.reportValidity(); return; }
             const parentId = categoryEditor.elements.parentId.value;
-            const body = { key: categoryEditor.elements.key.value, nameFa: categoryEditor.elements.nameFa.value, nameEn: categoryEditor.elements.nameEn.value, parentId: parentId ? Number(parentId) : null };
+            const body = { key: categoryEditor.elements.key.value, nameFa: categoryEditor.elements.nameFa.value, nameEn: categoryEditor.elements.nameEn.value, parentId: parentId ? Number(parentId) : null, sortOrder: Number(categoryEditor.elements.sortOrder.value) };
             save.disabled = true;
             void ui.getJson(`/api/admin/store/catalog/categories/manage${original ? `/${encodeURIComponent(original)}` : ""}`, { method: original ? "PUT" : "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
                 .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("category-editor-modal"))?.hide(); const page = document.querySelector('[data-admin-section="categories"]'); if (page) return loadCatalog(page, Number(page.dataset.adminPageNumber || 1)); })

@@ -15,6 +15,10 @@ test('catalog exposes product specifications and priced variant values to search
     products:[{id:1, name:'دریل', brandId:'b', categoryId:'c', detailId:'c', mediaId:'m',
       catalogFeatures:[{featureId:8, featureName:'رنگ', valueId:12, valueName:'آبی', valueKey:'blue', nameEn:'Blue', hexCode:'#0000FF', kind:2}],
       specificationValues:[{featureId:'f',value:'۱۸ ولت'}]}]};
+  catalog.categories.child = {fa:'فرزند', en:'Child', slug:'child', parentId:'c', path:['دریل', 'فرزند']};
+  catalog.categories.grandchild = {fa:'نوه', en:'Grandchild', slug:'grandchild', parentId:'child', path:['دریل', 'فرزند', 'نوه']};
+  catalog.categories.sibling = {fa:'هم‌سطح', en:'Sibling', slug:'sibling', parentId:'c', path:['دریل', 'هم‌سطح']};
+  catalog.categoryFeatureFilterSettings = [{categoryId:'c', featureId:8, isVisible:false}, {categoryId:'child', featureId:8, isVisible:true}];
   const plans = {inventoryVariants:[{productId:1, attributes:[{label:'رنگ', value:'blue', display:'آبی'}]}, {productId:2, attributes:[{label:'رنگ', display:'قرمز'}]}]};
   await page.setContent('<script type="application/json" id="storeCatalog"></script><script type="application/json" id="storeSalesPlans"></script>');
   await page.evaluate(({catalog,plans}) => { document.querySelector('#storeCatalog').textContent = JSON.stringify(catalog); document.querySelector('#storeSalesPlans').textContent = JSON.stringify(plans); }, {catalog,plans});
@@ -24,6 +28,9 @@ test('catalog exposes product specifications and priced variant values to search
   assert.deepEqual(await page.evaluate(() => window.HNProducts[0].colors[0]),
     {id:'blue', fa:'آبی', en:'Blue', hex:'#0000FF', slug:'blue'});
   assert.equal(await page.evaluate(() => window.HNProductColors.blue.hex), '#0000FF');
+  assert.deepEqual(await page.evaluate(() => ['c', 'child', 'grandchild', 'sibling'].map(id => window.HNCatalog.isFeatureFilterVisible(id, 8))), [false, true, true, false]);
+  assert.equal(await page.evaluate(() => window.HNCatalog.isFeatureFilterVisible('grandchild', 99)), true);
+  assert.deepEqual(await page.evaluate(() => window.HNCatalog.filterableProductColors(window.HNProducts[0])), []);
   const searchText = await page.evaluate(() => window.HNCatalog.searchText(window.HNProducts[0]));
   assert.ok(searchText.includes('۱۸ ولت'));
   assert.ok(searchText.includes('آبی'));

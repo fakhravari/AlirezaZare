@@ -1125,12 +1125,12 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
                 return index < 0 ? 0 : index;
             };
             const priceScope = priceDialog.querySelector(".detail-price-scope");
-            priceScope.innerHTML = `<legend>ترکیب مورد بررسی</legend>${priceCombinations.map((combination, index) => {
+            priceScope.innerHTML = `<legend>ترکیب مورد بررسی</legend><p class="detail-price-scope-hint">برای مشاهدهٔ تاریخچه، یک ترکیب را انتخاب کنید.</p><div class="detail-price-scope-options">${priceCombinations.map((combination, index) => {
                 const checked = index === currentPriceCombinationIndex();
                 const label = combination.labels.join("، ") || "بدون ویژگی";
                 const currentPrice = priceForInventoryVariant(combination.inventoryVariant);
                 return `<label class="${checked ? "is-selected" : ""}"><input type="radio" name="detail-price-combination" value="${index}" ${checked ? "checked" : ""}><span><strong>${esc(label)}</strong><small>قیمت فعلی: ${currentPrice == null ? "ثبت نشده" : money(currentPrice)}</small></span></label>`;
-            }).join("")}`;
+            }).join("")}</div>`;
             if (!hasPriceVariants) priceScope.remove();
             const selectedPriceCombination = () => priceCombinations[Number(priceDialog.querySelector('input[name="detail-price-combination"]:checked')?.value)] || priceCombinations[0];
             let priceDialogTrigger = null;
@@ -1207,7 +1207,7 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
                     const yFor = value => 170 - ((value - min) / Math.max(1, max - min)) * 140;
                     const points = plottedEvents.map((item, index) => `${xFor(index).toFixed(1)},${yFor(values[index]).toFixed(1)}`);
                     const priceTicks = [max, (min + max) / 2, min].map((value, index) =>
-                        `<text x="132" y="${[30, 100, 170][index]}" text-anchor="start" dominant-baseline="middle" direction="rtl" font-size="12" fill="#65788a">${esc(money(Math.round(value)))}</text>`).join("");
+                        `<text x="132" y="${[30, 100, 170][index]}" text-anchor="start" dominant-baseline="middle" direction="rtl" font-size="14" fill="#52677a">${esc(money(Math.round(value)))}</text>`).join("");
                     const formatDate = value => window.HNUI.formatDateTime(value);
                     const polyline = points.length > 1 ? `<polyline points="${points.join(" ")}" fill="none" stroke="#c39418" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : "";
                     const dots = plottedEvents.map((item, index) => `<circle cx="${xFor(index).toFixed(1)}" cy="${yFor(values[index]).toFixed(1)}" r="4.5" fill="#c39418" stroke="#fff" stroke-width="2"><title>${esc(formatDate(item.createdAtUtc))}: ${esc(money(values[index]))}</title></circle>`).join("");
@@ -1215,7 +1215,7 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
                     const latestItems = events.slice(-20).reverse();
                     const historyRows = latestItems.map(item => `<li><time datetime="${esc(item.createdAtUtc)}">${esc(formatDate(item.createdAtUtc))}</time><strong>${esc(money(Number(item.finalAmount)))}</strong><span>${item.component === "variant" ? "قیمت تنوع" : item.component === "product" ? "قیمت پایه" : `ویژگی ${esc(combination.labels.join("، "))}`} · نسخهٔ قیمت #${fa(item.priceVersionId)}${item.isActive ? " · فعال" : ""}</span></li>`).join("");
                     state.innerHTML = `<i class="bi bi-graph-up" aria-hidden="true"></i><strong>قیمت ${combination.labels.length && combination.labels[0] !== "بدون ویژگی" ? `کالا و ${esc(combination.labels.join("، "))}` : "پایهٔ کالا"} بر اساس نسخه‌های ثبت‌شده</strong><span>${fa(history.length)} رویداد قیمت؛ سابقهٔ پیش از آغاز ثبت نسخه‌ها در دسترس نیست.</span>`;
-                    chart.innerHTML = `${svg}<div class="detail-price-chart-legend"><span><i style="--price-series-color:#c39418"></i>قیمت نهایی پس از تخفیف</span></div><div class="detail-price-chart-axis"><span>${esc(formatDate(plottedEvents[0].createdAtUtc))}</span><span>${esc(formatDate(plottedEvents.at(-1).createdAtUtc))}</span></div><ol class="detail-price-history-list">${historyRows}</ol>`;
+                    chart.innerHTML = `${svg}<div class="detail-price-chart-legend"><span><i style="--price-series-color:#c39418"></i>قیمت نهایی پس از تخفیف</span></div><div class="detail-price-chart-axis"><span>${esc(formatDate(plottedEvents[0].createdAtUtc))}</span><span>${esc(formatDate(plottedEvents.at(-1).createdAtUtc))}</span></div><h3 class="detail-price-history-title">جزئیات تغییرات قیمت</h3><ol class="detail-price-history-list">${historyRows}</ol>`;
                     chart.hidden = false;
                 } catch {
                     state.innerHTML = '<i class="bi bi-exclamation-circle" aria-hidden="true"></i><strong>دریافت تاریخچه انجام نشد</strong><span>بار دیگر نمودار را باز کنید تا رکوردهای قیمت از پایگاه خوانده شوند.</span>';

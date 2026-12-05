@@ -26,10 +26,23 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
             input.Kind is not (StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) ||
             (input.Kind == StoreCatalogFeatureKinds.PriceVariant && name.Length > 80))
             return BadRequest(new { title = "نام و نوع ویژگی معتبر نیست." });
-        var result = await featureData.CreateFeatureAsync(name, input.Kind, cancellationToken);
+        string iconClass = (input.IconClass ?? "bi-sliders").Trim();
+        if (!IsValidIconClass(iconClass)) return BadRequest(new { title = "کلاس آیکن معتبر نیست." });
+        var result = await featureData.CreateFeatureAsync(name, input.Kind, iconClass, cancellationToken);
         if (result.Status == CatalogFeatureMutationStatus.Duplicate)
             return Conflict(new { title = "ثبت ویژگی انجام نشد؛ نام تکراری را بررسی کنید." });
         return Ok(new { result.Id, result.Name, result.Kind });
+    }
+
+    [HttpPut("{id:long}/icon")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateIcon(long id, [FromBody] FeatureIconInput input, CancellationToken cancellationToken)
+    {
+        if (!CanManageFeatures()) return Forbid();
+        string iconClass = (input.IconClass ?? "").Trim();
+        if (!IsValidIconClass(iconClass)) return BadRequest(new { title = "کلاس آیکن معتبر نیست." });
+        if (!await featureData.UpdateFeatureIconAsync(id, iconClass, cancellationToken)) return NotFound();
+        return Ok(new { message = "آیکن ویژگی ذخیره شد." });
     }
 
     [HttpPost("{id:long}/values")]
@@ -123,7 +136,23 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
         if (!CanManageFeatures()) return Forbid();
         var result = await featureData.ReadCategoryFeaturesAsync(key, cancellationToken);
         if (result is null || !result.ValidHierarchy) return NotFound();
-        return Ok(new { direct = result.Direct, inherited = result.Inherited });
+        return Ok(new { direct = result.Direct, inherited = result.Inherited, filterSettings = result.FilterSettings, inheritedFilterSettings = result.InheritedFilterSettings });
+    }
+
+    [HttpPut("categories/{key}/filters")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveCategoryFilters(string key, [FromBody] CategoryFeatureFilterSettingsInput input, CancellationToken cancellationToken)
+    {
+        if (!CanManageFeatures()) return Forbid();
+        var settings = input.Settings ?? [];
+        if (settings.Length > 500 || settings.Any(x => x.FeatureId < 1)) return BadRequest();
+        var result = await featureData.SaveCategoryFilterSettingsAsync(key, settings, cancellationToken);
+        return result switch
+        {
+            SaveCategoryFeaturesStatus.NotFound or SaveCategoryFeaturesStatus.InvalidHierarchy => NotFound(),
+            SaveCategoryFeaturesStatus.InvalidFeatures => BadRequest(new { title = "ویژگی فیلتر برای این دسته معتبر نیست." }),
+            _ => Ok(new { message = "تنظیم نمایش فیلترهای دسته ذخیره شد." })
+        };
     }
 
     [HttpPut("categories/{key}")]
@@ -181,13 +210,18 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
         return User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Store:Catalog:Attributes");
     }
 
+    private static bool IsValidIconClass(string iconClass) => iconClass.Length <= 100 && System.Text.RegularExpressions.Regex.IsMatch(iconClass, "^bi-[a-z0-9]+(?:-[a-z0-9]+)*$");
+
 }
 
-public sealed record FeatureInput(string? Name, byte Kind);
+public sealed record FeatureInput(string? Name, byte Kind, string? IconClass);
+
+public sealed record FeatureIconInput(string? IconClass);
 
 public sealed record FeatureValueInput(string? Name, string? ValueKey, string? NameEn, string? HexCode);
 
 public sealed record CategoryFeaturesInput(long[]? FeatureIds);
+public sealed record CategoryFeatureFilterSettingsInput(CategoryFeatureFilterSettingData[]? Settings);
 
 public sealed record ProductFeatureSelection(long FeatureId, long ValueId);
 

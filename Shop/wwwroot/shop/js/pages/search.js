@@ -70,7 +70,7 @@
     if (item.kind !== 2) continue;
     const featureId = String(item.featureId), valueId = String(item.valueId);
     if (!/^\d+$/.test(featureId) || !/^\d+$/.test(valueId) || !item.featureName || !item.valueName) continue;
-    if (!featureFilters.has(featureId)) featureFilters.set(featureId, { name: item.featureName, values: new Map(), selected: new Set() });
+    if (!featureFilters.has(featureId)) featureFilters.set(featureId, { name: item.featureName, icon: /^bi-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.featureIcon || "") ? item.featureIcon : "bi-sliders", values: new Map(), selected: new Set() });
     featureFilters.get(featureId).values.set(valueId, item.valueName);
   }
   let searchRenderTimer = 0;
@@ -395,7 +395,9 @@
     for (const [id, feature] of featureFilters) {
       const group = document.createElement("div"); group.className = "filter-group"; group.dataset.filterSlug = `feature-${id}`;
       const button = document.createElement("button"); button.type = "button"; button.setAttribute("aria-expanded", "false");
-      const title = document.createElement("span"); title.className = "filter-group-title"; title.textContent = feature.name;
+      const title = document.createElement("span"); title.className = "filter-group-title";
+      const featureIcon = document.createElement("i"); featureIcon.className = `bi ${feature.icon}`; featureIcon.setAttribute("aria-hidden", "true");
+      const featureName = document.createElement("span"); featureName.textContent = feature.name; title.append(featureIcon, featureName);
       const arrow = document.createElement("span"); arrow.className = "filter-group-arrow"; arrow.setAttribute("aria-hidden", "true");
       const icon = document.createElement("i"); icon.className = "bi bi-chevron-down"; arrow.append(icon); button.append(title, arrow);
       const options = document.createElement("div"); options.className = "filter-options";
@@ -421,13 +423,15 @@
     const facets = window.HNCatalog.categoryFacets(state.type);
     const scope = listings.filter(product => !state.type.size || [...state.type].some(type => window.HNCatalog.categoryContains(type, product.categoryId)));
     for (const [id, feature] of featureFilters) {
-      const allowed = new Set(scope.flatMap(product => (product.catalogFeatures || []).filter(item => String(item.featureId) === id).map(item => String(item.valueId))));
+      const allowed = new Set(scope.flatMap(product => (product.catalogFeatures || []).filter(item => String(item.featureId) === id && window.HNCatalog.isFeatureFilterVisible(product.categoryId, id)).map(item => String(item.valueId))));
       for (const value of feature.selected) if (!allowed.has(value)) feature.selected.delete(value);
       if (!feature.element) continue;
       feature.element.hidden = !allowed.size;
+      feature.element.style.display = allowed.size ? '' : 'none';
       feature.element.querySelectorAll("input[data-catalog-feature]").forEach(input => {
         input.disabled = !allowed.has(input.value); input.checked = feature.selected.has(input.value);
         input.closest(".filter-option").hidden = input.disabled;
+        input.closest(".filter-option").style.display = input.disabled ? 'none' : '';
       });
     }
     for (const key of ['brand', 'type', 'color']) {
@@ -476,9 +480,9 @@
         (!selectedTypes.length || selectedTypes.some((type) =>
           window.HNCatalog?.categoryContains?.(type, p.categoryId))) &&
         (!state.color.size ||
-          (p.colors || []).some((color) => state.color.has(color.slug))) &&
+          window.HNCatalog.filterableProductColors(p).some((color) => state.color.has(color.slug))) &&
         [...featureFilters.entries()].every(([id, feature]) => !feature.selected.size ||
-          (p.catalogFeatures || []).some(item => String(item.featureId) === id && feature.selected.has(String(item.valueId)))) &&
+          (p.catalogFeatures || []).some(item => String(item.featureId) === id && window.HNCatalog.isFeatureFilterVisible(p.categoryId, id) && feature.selected.has(String(item.valueId)))) &&
         (!state.query ||
           normalizeFilterSearch([window.HNCatalog.searchText(p), ...Object.entries(p._salesPlanListing?.specificationOverrides || {}).flat()].join(" "))
             .includes(normalizeFilterSearch(state.query))) &&
