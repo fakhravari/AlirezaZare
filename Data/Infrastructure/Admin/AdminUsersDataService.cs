@@ -33,6 +33,9 @@ public sealed class AdminUsersDataService(ShopDbContext db,
         if (input.Password is { Length: > 200 })
             return Validation("گذرواژه حداکثر ۲۰۰ نویسه می‌تواند داشته باشد.");
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.AdminRoles.FromSqlRaw("SELECT * FROM [Admin].[Role] WITH (UPDLOCK, HOLDLOCK) WHERE [RoleKey] = 'system.full-access'")
+            .AsNoTracking().SingleOrDefaultAsync(cancellationToken);
         string normalized = input.UserName.Trim().ToUpperInvariant();
         AdminSystemUser? user = input.Id is null
             ? null
@@ -99,6 +102,7 @@ public sealed class AdminUsersDataService(ShopDbContext db,
             db.AdminSystemUserWarehouses.Add(new AdminSystemUserWarehouse { User = user, IdWarehouse = warehouseId });
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return Success(new { user.Id, message = "اطلاعات کاربر ذخیره شد." });
     }

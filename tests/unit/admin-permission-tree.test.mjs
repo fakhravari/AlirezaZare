@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
+test('user updates serialize the last full-access administrator check', () => {
+  const data = readFileSync('Data/Infrastructure/Admin/AdminUsersDataService.cs', 'utf8');
+  const saveUser = data.slice(data.indexOf('Task<AdminOperationResult> SaveUser('), data.indexOf('Task<AdminOperationResult> SaveRole('));
+  assert.match(saveUser, /BeginTransactionAsync\(cancellationToken\)[\s\S]*?FROM \[Admin\]\.\[Role\] WITH \(UPDLOCK, HOLDLOCK\)[\s\S]*?targetHasFullAccess[\s\S]*?SaveChangesAsync\(cancellationToken\)[\s\S]*?transaction\.CommitAsync\(cancellationToken\)/);
+});
+
 test('the admin landing page is available only to authenticated users and respects feature grants', () => {
   const auth = readFileSync('Admin/Security/AdminAuthentication.cs', 'utf8');
   const home = readFileSync('Admin/Areas/Admin/Views/Home/Index.cshtml', 'utf8');
