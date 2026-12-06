@@ -40,6 +40,15 @@ test('voucher data enforces receipt and dispatch permissions for reads and mutat
   assert.match(data, /"R" => "receipts", "I" => "dispatches"/);
 });
 
+test('manual voucher mutations return a conflict for SQL deadlocks', () => {
+  const data = readFileSync('Data/Infrastructure/Warehouse/WarehouseVouchersAdminData.cs', 'utf8');
+  for (const operation of ['CreateCore', 'UpdateCore', 'DeleteCore']) assert.match(data, new RegExp(`ExecuteWithDeadlockHandlingAsync\\(\\(\\) => ${operation}\\(`));
+  assert.match(data, /catch \(Exception exception\) when \(IsDeadlock\(exception\)\)/);
+  assert.match(data, /SqlException \{ Number: 1205 \}/);
+  assert.match(data, /return Conflict\(new \{ detail = .*دوباره تلاش کنید/);
+  assert.ok(data.indexOf('stockLedger.LockBalancesAsync(input.WarehouseId') < data.indexOf('var document = new Voucher'));
+});
+
 test('warehouse action pages and return classification are removed', () => {
   const catalog = readFileSync('Admin/Areas/Warehouse/Features/WarehouseAdminFeatureCatalog.cs', 'utf8');
   const sidebar = readFileSync('Admin/Views/Shared/_AdminSidebar.cshtml', 'utf8');

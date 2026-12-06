@@ -7,6 +7,12 @@ namespace Shop.Data.Infrastructure.Warehouse;
 
 public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedger
 {
+    public async Task LockBalancesAsync(long warehouseId, IReadOnlyCollection<(decimal InventoryItemId, long SalesPlanId)> keys, CancellationToken ct)
+    {
+        foreach (var key in keys.Distinct().OrderBy(x => x.InventoryItemId).ThenBy(x => x.SalesPlanId))
+            await db.StockBalances.FromSqlInterpolated($"SELECT * FROM [Warehouse].[StockBalance] WITH (UPDLOCK, HOLDLOCK) WHERE [IdWarehouse] = {warehouseId} AND [IdInventoryItem] = {key.InventoryItemId} AND [IdSalesPlanReference] = {key.SalesPlanId}").AsNoTracking().SingleOrDefaultAsync(ct);
+    }
+
     public async Task RebuildVoucherAsync(decimal voucherId, CancellationToken ct, IReadOnlyCollection<long>? excludedLineIds = null)
     {
         var document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == voucherId, ct) ?? throw new InvalidOperationException("Warehouse voucher was not found.");

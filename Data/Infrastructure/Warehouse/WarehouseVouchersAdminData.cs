@@ -244,6 +244,11 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     public async Task<AdminOperationResult> Create(SaveVoucherInput input,
         CancellationToken cancellationToken)
     {
+        return await ExecuteWithDeadlockHandlingAsync(() => CreateCore(input, cancellationToken));
+    }
+
+    private async Task<AdminOperationResult> CreateCore(SaveVoucherInput input, CancellationToken cancellationToken)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         if (!await CanAccessWarehouseAsync(input.WarehouseId, cancellationToken)) return Denied();
 
@@ -260,7 +265,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         if (lines.Length != input.Lines!.Count)
             return Validation("کالا یا واحد انتخاب‌شده برای یکی از اقلام معتبر نیست.");
 
-        // Acquire balance keys before inserting documents so competing issues lock in the same order.
+        if (input.Status == "F") await stockLedger.LockBalancesAsync(input.WarehouseId, lines.Select(line => (line.InventoryItemId, line.SalesPlanId ?? input.SalesPlanId)).ToArray(), cancellationToken);
         var document = new Voucher
         {
             VoucherNumber = await voucherNumberGenerator.NextAsync(cancellationToken),
@@ -310,6 +315,11 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     public async Task<AdminOperationResult> Update(decimal id, SaveVoucherInput input,
         CancellationToken cancellationToken)
+    {
+        return await ExecuteWithDeadlockHandlingAsync(() => UpdateCore(id, input, cancellationToken));
+    }
+
+    private async Task<AdminOperationResult> UpdateCore(decimal id, SaveVoucherInput input, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
@@ -384,6 +394,11 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     public async Task<AdminOperationResult> Delete(decimal id, CancellationToken cancellationToken)
     {
+        return await ExecuteWithDeadlockHandlingAsync(() => DeleteCore(id, cancellationToken));
+    }
+
+    private async Task<AdminOperationResult> DeleteCore(decimal id, CancellationToken cancellationToken)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
             .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> update) { update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow); }, cancellationToken);
@@ -427,6 +442,22 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         {
             return Conflict(new { detail = "بازگردانی گردش این سند موجودی منفی ایجاد می‌کند؛ حذف نشد." });
         }
+    }
+
+    private static async Task<AdminOperationResult> ExecuteWithDeadlockHandlingAsync(Func<Task<AdminOperationResult>> operation)
+    {
+        try { return await operation(); }
+        catch (Exception exception) when (IsDeadlock(exception))
+        {
+            return Conflict(new { detail = "عملیات هم‌زمان دیگری در حال تغییر اطلاعات انبار است. لطفاً دوباره تلاش کنید." });
+        }
+    }
+
+    private static bool IsDeadlock(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+            if (current is Microsoft.Data.SqlClient.SqlException { Number: 1205 }) return true;
+        return false;
     }
 
     private async Task<AdminOperationResult?> ValidateHeaderAsync(SaveVoucherInput input,
