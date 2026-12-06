@@ -43,9 +43,9 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
                 .SumAsync(ct);
             if (itemSubtotal != order.SubtotalAmount) return new("amount-mismatch");
 
-            bool active = await db.StorePaymentAttempts.AnyAsync(
-                x => x.IdOrder == orderId &&
-                     (x.StatusReference.Code == "initiated" || x.StatusReference.Code == "awaiting"), ct);
+            bool active = await db.StorePaymentAttempts
+                .FromSqlInterpolated($"SELECT * FROM [Store].[PaymentAttempt] WITH (UPDLOCK, HOLDLOCK) WHERE [IdOrder] = {orderId}")
+                .AnyAsync(x => x.StatusReference.Code == "initiated" || x.StatusReference.Code == "awaiting", ct);
             if (active) return new("already-started");
 
             amount = order.TotalAmount;
