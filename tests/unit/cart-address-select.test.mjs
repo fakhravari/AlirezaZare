@@ -36,6 +36,38 @@ test('long cart addresses stay inside the select on desktop and mobile', {skip: 
   }
 });
 
+test('a pending checkout can be recovered after reload with an empty cart', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('https://example.test/', route => route.fulfill({body: '', contentType: 'text/html'}));
+  await page.goto('https://example.test/');
+  await page.setContent(`<div class="cart-address-section"><select id="addressSelect"></select><div id="addressPreview"></div><p id="addressStatus"></p><button id="newAddress"></button></div>
+    <div class="cart-payment-section"><input type="radio" name="paymentMethod" value="zarinpal"><p id="paymentMethodStatus"></p></div><div id="cartView"></div>
+    <dialog id="addressDialog"></dialog><button id="closeAddress"></button><form id="addressForm"><label><input name="phone"></label><label><input name="postal"></label></form><div id="addressFormStatus"><i></i><span class="address-form-status-message"></span></div>`);
+  await page.evaluate(() => {
+    const request = {addressId: 42, paymentMethod: 'zarinpal', couponCode: null, requestId: '4c1e0101-b605-45d3-b936-4692c25bed58', items: [{productId: 1, variantId: null, quantity: 1, salesPlanId: 'regular', accessoryIds: []}]};
+    window.sessionStorage.setItem('checkout-pending-v1', JSON.stringify({profileId: '1', request}));
+    window.confirmFormSubmission = async () => true;
+    window.HNUI = {
+      ready: callback => callback(), mount: (_name, _root, callback) => callback(),
+      storage: {get: () => '', hydrate() {}, remove() { throw new Error('stop navigation'); }},
+      cart: {read: () => [], syncAccount: async () => { throw new Error('must not save again'); }, restoreAccountLines() { throw new Error('must not clear a different cart'); }},
+      auth: {isLoggedIn: () => true}, setMessage(node, message) { if (node) node.textContent = message; }, setMessageType() {},
+      api: {request: async (url, options) => {
+        if (url === 'account/state') return {ok: true, json: async () => ({id: 1, addresses: []})};
+        window.recoveredRequest = JSON.parse(options.body);
+        return {ok: true, json: async () => ({id: 77, recovered: true})};
+      }}
+    };
+  });
+  await page.addScriptTag({path: 'Shop/wwwroot/shop/js/pages/checkout.js'});
+  await page.getByRole('link', {name: 'پیگیری ثبت سفارش قبلی'}).click();
+  await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('سفارش شمارهٔ 77 ثبت شد'));
+  assert.equal(await page.evaluate(() => window.recoveredRequest.requestId), '4c1e0101-b605-45d3-b936-4692c25bed58');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('checkout-pending-v1')), null);
+});
+
 test('selecting an address enables checkout and sends the selected address', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
@@ -53,10 +85,10 @@ test('selecting an address enables checkout and sends the selected address', {sk
     window.HNUI = {
       ready: callback => callback(), mount: (_name, _root, callback) => callback(),
       storage: {get: key => key === 'hn-delivery-addresses' ? JSON.stringify(addresses) : '', hydrate() {}, remove() {}},
-      cart: {read: () => [{id: '1', quantity: 1, price: 100}], syncAccount: async () => ({ok: true, json: async () => ({})}), write() { if (window.checkoutScenario === 'cleanup') throw new Error('storage unavailable'); }},
+      cart: {read: () => [{id: '1', quantity: 1, price: 100}], syncAccount: async () => { window.cartSaves = (window.cartSaves || 0) + 1; return {ok: true, json: async () => ({})}; }, restoreAccountLines() { if (window.checkoutScenario === 'cleanup') throw new Error('storage unavailable'); }},
       auth: {isLoggedIn: () => true}, setMessage(node, message) { if (node) node.textContent = message; }, setMessageType() {},
       api: {request: async (url, options) => {
-        if (url === 'account/state') return {ok: true, json: async () => ({addresses})};
+        if (url === 'account/state') return {ok: true, json: async () => ({id: 1, addresses})};
         if (url === 'account/cart') return {ok: true, json: async () => ({})};
         window.checkoutSubmission = JSON.parse(options.body);
         if (window.checkoutScenario === 'network') throw new Error('connection lost');
@@ -86,9 +118,12 @@ test('selecting an address enables checkout and sends the selected address', {sk
   await page.locator('.cart-checkout-link').click();
   await page.waitForFunction(() => window.checkoutSubmission);
   const submission = await page.evaluate(() => window.checkoutSubmission);
-  assert.deepEqual(submission, {addressId: 42, paymentMethod: 'zarinpal', couponCode: null});
+  assert.deepEqual({...submission, requestId: 'uuid'}, {addressId: 42, paymentMethod: 'zarinpal', couponCode: null, requestId: 'uuid', items: [{productId: 1, variantId: null, quantity: 1, salesPlanId: 'regular', accessoryIds: []}]});
+  assert.match(submission.requestId, /^[0-9a-f-]{36}$/);
   await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('موجودی کافی'));
   assert.equal(await page.locator('.cart-checkout-link').getAttribute('aria-disabled'), 'false');
+  let retryId;
+  let savesAfterNetwork;
   for (const scenario of ['network', 'server', 'invalid']) {
     await page.evaluate(value => { window.checkoutScenario = value; document.querySelector('#paymentMethodStatus').textContent = ''; }, scenario);
     await page.locator('.cart-checkout-link').click();
@@ -96,6 +131,11 @@ test('selecting an address enables checkout and sends the selected address', {sk
     assert.match(await page.locator('#paymentMethodStatus').innerText(), /پیش از تلاش دوباره.*سفارش/);
     assert.equal(await page.getByRole('link', {name: 'مشاهدهٔ سفارش‌های من'}).getAttribute('href'), 'Profile/Orders');
     assert.equal(await page.locator('.cart-checkout-link').getAttribute('aria-disabled'), 'false');
+    const state = await page.evaluate(() => ({id: window.checkoutSubmission.requestId, saves: window.cartSaves}));
+    retryId ??= state.id;
+    savesAfterNetwork ??= state.saves;
+    assert.equal(state.id, retryId);
+    assert.equal(state.saves, savesAfterNetwork);
   }
   await page.evaluate(() => { window.checkoutScenario = 'cleanup'; document.querySelector('#paymentMethodStatus').textContent = ''; });
   await page.locator('.cart-checkout-link').click();

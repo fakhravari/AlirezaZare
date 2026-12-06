@@ -116,6 +116,8 @@ public sealed class AccountArticleFeedback
 public sealed class StoreCustomerOrderReference
 {
     public decimal Id { get; set; }
+    public Guid? CheckoutRequestId { get; set; }
+    public string? CheckoutRequestHash { get; set; }
     public decimal IdProfile { get; set; }
     public int IdStatus { get; set; }
     public OrderStatusReference StatusReference { get; set; } = null!;

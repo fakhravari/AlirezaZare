@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Application.Account.Contracts;
@@ -32,6 +34,16 @@ public sealed class AccountCheckoutData(
     private static string NormalizeCouponCode(string? code)
     {
         return (code ?? string.Empty).Trim().ToUpperInvariant();
+    }
+
+    private static string CheckoutHash(long addressId, string paymentMethod, string? couponCode, IEnumerable<AccountCartLineData> items)
+    {
+        var normalized = items.OrderBy(item => item.ProductId).ThenBy(item => item.SalesPlanKey, StringComparer.Ordinal).Select(item => new
+        {
+            item.ProductId, item.SalesPlanKey, item.VariantId, item.Quantity, AccessoryIds = item.AccessoryIds.Order().ToArray()
+        }).ToArray();
+        string json = JsonSerializer.Serialize(new { addressId, paymentMethod, couponCode = NormalizeCouponCode(couponCode), items = normalized });
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
     }
 
     private Task<bool> ProductVariantExistsAsync(decimal productId, long variantId, CancellationToken cancellationToken)
@@ -192,12 +204,26 @@ public sealed class AccountCheckoutData(
         });
     }
 
-    public async Task<CheckoutResult> CheckoutAsync(long profileId, long addressId, string paymentMethod, string? requestedCouponCode, CancellationToken ct)
+    public async Task<CheckoutResult> CheckoutAsync(long profileId, long addressId, string paymentMethod, string? requestedCouponCode, CancellationToken ct, Guid? requestId = null, IReadOnlyList<AccountCartLineData>? expectedCart = null)
     {
         if (addressId < 1 ||
             paymentMethod != "zarinpal") return CheckoutResult.BadRequest(new { code = "invalid-checkout" });
 
+        if (requestId == Guid.Empty || (requestId.HasValue != (expectedCart is not null))) return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
+        if (expectedCart is not null && (expectedCart.Count is < 1 or > 99 || expectedCart.Any(item => item is null || item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity < 1 || string.IsNullOrWhiteSpace(item.SalesPlanKey) || item.SalesPlanKey.Length > 64 || item.AccessoryIds is null || item.AccessoryIds.Any(id => id < 1) || item.AccessoryIds.Distinct().Count() != item.AccessoryIds.Count) || expectedCart.GroupBy(item => (item.ProductId, item.SalesPlanKey)).Any(group => group.Count() > 1)))
+            return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
+        string? requestHash = expectedCart is null ? null : CheckoutHash(addressId, paymentMethod, requestedCouponCode, expectedCart);
+
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        if (requestId.HasValue)
+        {
+            var existing = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [CheckoutRequestId] = {requestId}").AsNoTracking().SingleOrDefaultAsync(ct);
+            if (existing is not null)
+            {
+                if (existing.IdProfile != profileId || existing.CheckoutRequestHash != requestHash) return CheckoutResult.Conflict(new { code = "checkout-request-conflict" });
+                return CheckoutResult.Ok(new { id = existing.Id, number = existing.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), recovered = true });
+            }
+        }
         Data.Domain.Account.Entities.AccountCoupon? appliedCoupon = null;
         if (!string.IsNullOrWhiteSpace(requestedCouponCode))
         {
@@ -260,9 +286,16 @@ public sealed class AccountCheckoutData(
                 selectedAccessory.selected.IdCart,
                 selectedAccessory.selected.IdProduct,
                 selectedAccessory.selected.IdSalesPlan,
+                ProductAccessoryId = selectedAccessory.link.Id,
                 AccessoryId = selectedAccessory.accessory.Id
             })
             .ToListAsync(ct);
+        if (expectedCart is not null)
+        {
+            var currentCart = storedCartRows.Select(item => new AccountCartLineData(item.IdProduct, item.SalesPlanId, item.IdVariant, item.Quantity,
+                storedAccessoryRows.Where(accessory => accessory.IdCart == item.IdCart && accessory.IdProduct == item.IdProduct && accessory.IdSalesPlan == item.IdSalesPlan).Select(accessory => accessory.ProductAccessoryId).ToArray())).ToArray();
+            if (CheckoutHash(addressId, paymentMethod, requestedCouponCode, currentCart) != requestHash) return CheckoutResult.Conflict(new { code = "checkout-cart-changed" });
+        }
         var cartLines = storedCartRows.Select(item =>
         {
             var selections = new
@@ -489,6 +522,8 @@ public sealed class AccountCheckoutData(
         var order = new StoreCustomerOrderReference
         {
             IdProfile = profileId,
+            CheckoutRequestId = requestId,
+            CheckoutRequestHash = requestHash,
             IdAddress = addressId,
             IdStatus = pendingPaymentStatusId,
             IdBank = paymentBank.Id,

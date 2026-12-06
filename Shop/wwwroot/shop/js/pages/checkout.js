@@ -14,6 +14,12 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
     let selectedPaymentMethod = checkoutPage?.dataset.paymentMethod || "zarinpal";
     let checkoutPending = false;
     let savedOrder = null;
+    const pendingCheckoutKey = "checkout-pending-v1";
+    const checkoutItems = () => ui.cart.read().map((item) => ({
+        productId: Number(String(item.id).replace(/:.*$/, "")), variantId: item.variantId || null,
+        quantity: Number(item.quantity), salesPlanId: String(item.salesPlanId || "regular"),
+        accessoryIds: (item.options?.accessories || []).filter((accessory) => accessory.selected !== false).map((accessory) => Number(accessory.productAccessoryId)).filter((id) => Number.isSafeInteger(id) && id > 0).sort((left, right) => left - right),
+    })).sort((left, right) => left.productId - right.productId || left.salesPlanId.localeCompare(right.salesPlanId));
     function setActionLoading(control, message) {
         if (!actionContents.has(control)) {
             actionContents.set(control, [...control.childNodes].map((node) => node.cloneNode(true)));
@@ -69,7 +75,11 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
         "address-not-owned": "نشانی انتخاب‌شده در حساب شما ثبت نشده است؛ نشانی دیگری انتخاب کنید.",
         "payment-method-unavailable": "روش پرداخت در حال حاضر در دسترس نیست؛ بعداً دوباره تلاش کنید.",
         "invalid-checkout": "نشانی یا روش پرداخت معتبر نیست؛ اطلاعات تسویه‌حساب را بازبینی کنید.",
+        "invalid-checkout-request": "اطلاعات درخواست معتبر نیست؛ صفحه را تازه کنید.",
+        "checkout-request-conflict": "اطلاعات درخواست قبلی با این حساب یا سفارش مطابقت ندارد؛ فهرست سفارش‌ها را بررسی کنید.",
+        "checkout-cart-changed": "سبد پس از درخواست قبلی تغییر کرده است؛ فهرست سفارش‌ها را بررسی و دوباره اقدام کنید.",
     })[code] || "ثبت فاکتور انجام نشد؛ اطلاعات سبد، نشانی و شرایط خرید را بررسی کنید.";
+    const definitiveCheckoutErrors = new Set(["insufficient-stock", "inventory-variant-required", "inventory-variant-or-stock-changed", "product-variant-unavailable", "purchase-limit", "offer-disabled", "inactive-plan", "product-not-in-plan", "unknown-plan", "invalid-product-options", "price-or-stock-changed", "invalid-cart", "product-or-plan-unavailable", "account-cart-empty-or-invalid", "invalid-account-cart", "invalid-account-cart-options", "product-unavailable", "product-options-unavailable", "invalid-coupon", "coupon-unavailable", "coupon-limit-reached", "coupon-no-eligible-items", "order-amount-out-of-range", "address-not-owned", "payment-method-unavailable", "invalid-checkout", "invalid-checkout-request", "checkout-request-conflict", "checkout-cart-changed"]);
     const readAddresses = () => {
         try {
             const value = JSON.parse(ui.storage.get(addressKey, "[]"));
@@ -281,7 +291,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
             dialog.close();
         });
         document.addEventListener("click", async (event) => {
-            const link = event.target.closest("#cartView .cart-checkout-link");
+            const link = event.target.closest("#cartView .cart-checkout-link, #checkoutRecovery");
             if (!link) return;
             event.preventDefault();
             if (checkoutPending) return;
@@ -305,29 +315,49 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                         return;
                     }
                     setActionLoading(link, "در حال بررسی و ثبت سفارش");
-                    const saveResponse = await ui.cart.syncAccount();
-                    if (!saveResponse) throw new Error("ذخیرهٔ سبد در حساب آماده نیست؛ صفحه را تازه کنید.");
-                    if (!saveResponse.ok) {
-                        const error = await saveResponse.json().catch(() => ({}));
-                        throw new Error(checkoutErrorText(error.code));
+                    const accountResponse = await ui.api.request("account/state");
+                    if (!accountResponse.ok) throw new Error("دریافت اطلاعات حساب انجام نشد.");
+                    const account = await accountResponse.json();
+                    if (!account.id) throw new Error("شناسهٔ حساب در دسترس نیست.");
+                    let pending;
+                    try { pending = JSON.parse(window.sessionStorage.getItem(pendingCheckoutKey) || "null"); }
+                    catch { throw new Error("بازیابی درخواست قبلی امکان‌پذیر نیست؛ فهرست سفارش‌ها را بررسی کنید."); }
+                    if (pending && String(pending.profileId) !== String(account.id)) throw new Error("درخواست ناتمام به حساب دیگری تعلق دارد؛ با همان حساب وارد شوید و سفارش‌های آن را بررسی کنید.");
+                    if (!pending) {
+                        const items = checkoutItems();
+                        const saveResponse = await ui.cart.syncAccount();
+                        if (!saveResponse) throw new Error("ذخیرهٔ سبد در حساب آماده نیست؛ صفحه را تازه کنید.");
+                        if (!saveResponse.ok) {
+                            const error = await saveResponse.json().catch(() => ({}));
+                            throw new Error(checkoutErrorText(error.code));
+                        }
+                        const couponCode = String(ui.storage.get("hn-coupon-code", ui.storage.get("hn-demo-coupon", ""))).trim().toUpperCase();
+                        pending = { profileId: String(account.id), request: { addressId: Number(selected), paymentMethod: selectedPaymentMethod, couponCode: couponCode || null, requestId: window.crypto.randomUUID(), items } };
+                        try { window.sessionStorage.setItem(pendingCheckoutKey, JSON.stringify(pending)); }
+                        catch { throw new Error("ذخیرهٔ موقت درخواست ممکن نیست؛ تنظیمات ذخیره‌سازی مرورگر را بررسی کنید."); }
                     }
-                    const couponCode = String(ui.storage.get("hn-coupon-code", ui.storage.get("hn-demo-coupon", ""))).trim().toUpperCase();
                     checkoutOutcomeUnknown = true;
-                    const response = await ui.api.request("account/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addressId: Number(selected), paymentMethod: selectedPaymentMethod, couponCode: couponCode || null }) });
+                    const response = await ui.api.request("account/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pending.request) });
                     const result = await response.json().catch(() => ({}));
                     if (!response.ok) {
-                        if ([400, 401, 403, 404, 409, 422].includes(response.status)) checkoutOutcomeUnknown = false;
+                        if ([400, 404, 409, 422].includes(response.status) && definitiveCheckoutErrors.has(result.code)) {
+                            checkoutOutcomeUnknown = false;
+                            window.sessionStorage.removeItem(pendingCheckoutKey);
+                            document.querySelector("#checkoutRecovery")?.remove();
+                        }
                         throw new Error(checkoutErrorText(result.code));
                     }
                     if (!result.id) throw new Error("پاسخ ثبت سفارش نامعتبر است.");
                     checkoutOutcomeUnknown = false;
                     registeredOrderId = result.id;
+                    window.sessionStorage.removeItem(pendingCheckoutKey);
+                    document.querySelector("#checkoutRecovery")?.remove();
                     ui.storage.remove("hn-coupon-code");
                     ui.storage.remove("hn-demo-coupon");
-                    ui.cart.write([]);
+                    if (JSON.stringify(checkoutItems()) === JSON.stringify(pending.request.items)) ui.cart.restoreAccountLines([]);
                     window.location.assign(`${link.href.split("?")[0]}?orderId=${encodeURIComponent(result.id)}`);
                 } catch (error) {
-                    checkoutPending = false;
+                    checkoutPending = Boolean(registeredOrderId);
                     clearActionLoading(link);
                     syncPayment();
                     const message = registeredOrderId
@@ -516,6 +546,17 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
     document.addEventListener("hn:cart-change", () => {
         syncPayment();
     });
+
+    try {
+        if (window.sessionStorage.getItem(pendingCheckoutKey) && document.querySelector(".cart-payment-section")) {
+            const recovery = document.createElement("a");
+            recovery.id = "checkoutRecovery";
+            recovery.className = "ui-inline-action";
+            recovery.href = "Checkout";
+            recovery.textContent = "پیگیری ثبت سفارش قبلی";
+            document.querySelector(".cart-payment-section").append(recovery);
+        }
+    } catch {}
 
     renderAddresses();
     if (ui.auth.isLoggedIn()) void ui.api.request("account/state").then(async (response) => {

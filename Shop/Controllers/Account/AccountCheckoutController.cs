@@ -19,7 +19,9 @@ public sealed class AccountCheckoutController(IAccountCheckoutData checkoutServi
     [HttpPost("checkout")]
     public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request, CancellationToken cancellationToken)
     {
-        return ToActionResult(await checkoutService.CheckoutAsync(ProfileId, request.AddressId, request.PaymentMethod, request.CouponCode, cancellationToken));
+        if (!request.RequestId.HasValue || request.Items is null || request.Items.Any(line => line is null)) return BadRequest(new { code = "invalid-checkout-request" });
+        var items = request.Items?.Select(line => new AccountCartLineData(line.ProductId, line.SalesPlanId, line.VariantId, line.Quantity, line.AccessoryIds ?? [])).ToArray();
+        return ToActionResult(await checkoutService.CheckoutAsync(ProfileId, request.AddressId, request.PaymentMethod, request.CouponCode, cancellationToken, request.RequestId, items));
     }
 
     private long ProfileId

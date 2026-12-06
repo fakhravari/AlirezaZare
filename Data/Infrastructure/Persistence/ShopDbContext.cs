@@ -1014,10 +1014,13 @@ public partial class ShopDbContext : DbContext
             {
                 table.HasCheckConstraint("CK_Store_Order_CouponAmounts", "([SubtotalAmount]>=[CouponDiscountAmount])");
                 table.HasCheckConstraint("CK_Store_Order_CouponDiscountAmount", "([CouponDiscountAmount]>=(0))");
+                table.HasCheckConstraint("CK_Order_CheckoutRequest", "(([CheckoutRequestId] IS NULL AND [CheckoutRequestHash] IS NULL) OR ([CheckoutRequestId] IS NOT NULL AND [CheckoutRequestHash] IS NOT NULL))");
             });
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
                 .UseIdentityColumn();
+            entity.Property(e => e.CheckoutRequestHash).HasMaxLength(64).IsUnicode(false);
+            entity.HasIndex(e => e.CheckoutRequestId).HasDatabaseName("UX_Order_CheckoutRequestId").IsUnique().HasFilter("[CheckoutRequestId] IS NOT NULL");
             entity.Property(e => e.CouponDiscountAmount)
                 .HasColumnType("decimal(19,0)")
                 .ValueGeneratedOnAdd()
