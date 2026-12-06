@@ -335,7 +335,15 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                         : checkoutOutcomeUnknown
                             ? "نتیجهٔ ثبت سفارش مشخص نیست و ممکن است سفارش ثبت شده باشد. پیش از تلاش دوباره، فهرست سفارش‌های حساب خود را بررسی کنید."
                             : `ثبت سفارش انجام نشد: ${error.message || "ارتباط با فروشگاه برقرار نشد."}`;
-                    ui.setMessage(document.querySelector("#paymentMethodStatus"), message, "error");
+                    const status = document.querySelector("#paymentMethodStatus");
+                    ui.setMessage(status, message, "error");
+                    if (status && (checkoutOutcomeUnknown || registeredOrderId)) {
+                        const ordersLink = document.createElement("a");
+                        ordersLink.href = "Profile/Orders";
+                        ordersLink.className = "ui-inline-action";
+                        ordersLink.textContent = "مشاهدهٔ سفارش‌های من";
+                        status.append(" ", ordersLink);
+                    }
                 }
                 return;
             }

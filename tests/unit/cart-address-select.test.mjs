@@ -94,9 +94,11 @@ test('selecting an address enables checkout and sends the selected address', {sk
     await page.locator('.cart-checkout-link').click();
     await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('نتیجهٔ ثبت سفارش مشخص نیست'));
     assert.match(await page.locator('#paymentMethodStatus').innerText(), /پیش از تلاش دوباره.*سفارش/);
+    assert.equal(await page.getByRole('link', {name: 'مشاهدهٔ سفارش‌های من'}).getAttribute('href'), 'Profile/Orders');
     assert.equal(await page.locator('.cart-checkout-link').getAttribute('aria-disabled'), 'false');
   }
   await page.evaluate(() => { window.checkoutScenario = 'cleanup'; document.querySelector('#paymentMethodStatus').textContent = ''; });
   await page.locator('.cart-checkout-link').click();
   await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('سفارش شمارهٔ 77 ثبت شد'));
+  assert.equal(await page.getByRole('link', {name: 'مشاهدهٔ سفارش‌های من'}).getAttribute('href'), 'Profile/Orders');
 });
