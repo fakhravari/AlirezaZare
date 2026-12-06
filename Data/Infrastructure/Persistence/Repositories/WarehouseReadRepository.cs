@@ -113,7 +113,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
                 (stockRow.inventoryItem.ProductVariant == null || stockRow.inventoryItem.ProductVariant.IsActive) &&
                 stockRow.plan.IsActive &&
                 dbContext.WarehouseStockOwners.Any(owner =>
-                    owner.IdWarehouse == stockRow.warehouse.Id && owner.IdStockOwner == stockRow.plan.Id));
+                    owner.IdWarehouse == stockRow.warehouse.Id && owner.IdSalesPlan == stockRow.plan.Id));
 
         if (warehouseId.HasValue) query = query.Where(x => x.warehouse.Id == warehouseId.Value);
         if (warehouseIds is not null) query = query.Where(x => warehouseIds.Contains(x.warehouse.Id));

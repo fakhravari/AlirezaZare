@@ -56,17 +56,17 @@ public sealed class StoreFeedbackApiController(IProductFeedbackRepository feedba
         if (from.HasValue && to.HasValue && from.Value > to.Value)
             return ValidationProblem(detail: "تاریخ شروع باید قبل از تاریخ پایان باشد.", statusCode: 400);
 
-        if (to == DateOnly.MaxValue)
-            return ValidationProblem(detail: "تاریخ پایان معتبر نیست.", statusCode: 400);
+        if (from == DateOnly.MinValue || to == DateOnly.MaxValue)
+            return ValidationProblem(detail: "تاریخ انتخاب‌شده معتبر نیست.", statusCode: 400);
 
         if (from.HasValue && to.HasValue && to.Value.DayNumber - from.Value.DayNumber > 365)
             return ValidationProblem(detail: "بازهٔ تاریخ نمی‌تواند بیشتر از ۳۶۶ روز باشد.", statusCode: 400);
 
         DateTime? fromUtc = from.HasValue
-            ? DateTime.SpecifyKind(from.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc)
+            ? AdminDateRange.StartOfDayUtc(from.Value)
             : null;
         DateTime? untilUtc = to.HasValue
-            ? DateTime.SpecifyKind(to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc)
+            ? AdminDateRange.StartOfDayUtc(to.Value.AddDays(1))
             : null;
         var (total, items) = await feedbackData.ReadAdminAsync(type, statusId, paging.Search, fromUtc, untilUtc,
             paging.Offset, paging.PageSize, cancellationToken);

@@ -8,7 +8,7 @@ public interface IStoreContactMessageAdminData
         string search, DateTime? fromUtc, DateTime? untilUtc, int offset, int pageSize, CancellationToken cancellationToken);
     Task<bool> SetStatusAsync(long id, string code, CancellationToken cancellationToken);
     Task<ContactMessageAdminData?> SaveReplyAsync(long id, string reply, CancellationToken cancellationToken);
-    Task MarkReplyEmailSentAsync(decimal id, CancellationToken cancellationToken);
+    Task MarkReplyEmailSentAsync(decimal id, DateTime repliedAtUtc, string reply, CancellationToken cancellationToken);
 }
 
 public sealed record ContactMessageStatusData(string Code, string NameFa, string NameEn);

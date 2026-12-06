@@ -22,6 +22,17 @@ test('new sales plans explicitly persist their unpublished state', async () => {
   assert.match(planMapping, /entity\.Property\(e => e\.IsActive\)[\s\S]*?\.HasDefaultValueSql\("\(\(1\)\)"\)\s*\.ValueGeneratedNever\(\)/);
 });
 
+test('sales plan deletion protects price history and all dependent records in a serializable transaction', async () => {
+  const data = await readFile('Data/Infrastructure/Store/StoreVariantPricesAdminData.cs', 'utf8');
+  const deletion = data.split('Task<AdminOperationResult> DeletePlan(')[1].split('private static string? ValidatePlan')[0];
+  assert.ok(deletion.indexOf('IsolationLevel.Serializable') < deletion.indexOf('SalesPlanReferences.SingleOrDefaultAsync'));
+  for (const name of ['AccountCartItems', 'AccountCartAccessories', 'StoreCustomerOrderItems', 'StoreOrderAccessories', 'StorePriceVersions', 'StoreProductSalesPlanOffers', 'StoreProductVariantSalesPlanOffers', 'StockBalances', 'Vouchers', 'VoucherLines', 'WarehouseStockMovements', 'WarehouseStockOwners']) {
+    assert.match(deletion, new RegExp(`db\\.${name}\\.AnyAsync\\(`), name);
+  }
+  assert.match(deletion, /x\.IsDefault \|\| !db\.Warehouses\.Any\(warehouse => warehouse\.Id == x\.IdWarehouse && warehouse\.IsSalesWarehouse\)/);
+  assert.ok(deletion.indexOf('if (referenced)') < deletion.indexOf('db.SalesPlanReferences.Remove(plan)'));
+});
+
 test('new accessories and offer overrides persist an explicit disabled state', async () => {
   const context = await readFile('Data/Infrastructure/Persistence/ShopDbContext.cs', 'utf8');
   const catalog = await readFile('Data/Infrastructure/Store/StoreCatalogAdminData.cs', 'utf8');

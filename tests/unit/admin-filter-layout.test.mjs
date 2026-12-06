@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
 const browserPath = [chromium.executablePath(), 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
@@ -56,4 +56,29 @@ test('product and draft switches stay synchronized across both filter groups', {
   assert.equal(await page.locator('#published-products-section').isVisible(), true);
   assert.equal(await page.locator('#product-drafts-section').isVisible(), false);
   assert.deepEqual(await page.locator('[data-product-section-switch="products"]').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-pressed'))), ['true', 'true']);
+});
+
+test('draft product headings match rendered cells', {skip: !browserPath}, async t => {
+  const browser = await chromium.launch({headless: true, executablePath: browserPath});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('https://example.test/', route => route.fulfill({contentType: 'text/html', body: ''}));
+  await page.goto('https://example.test/');
+  const view = readFileSync('Admin/Areas/Store/Views/Catalog/Index.cshtml', 'utf8');
+  const draftSection = view.split('id="product-drafts-section"')[1];
+  const header = draftSection.match(/<thead>[\s\S]*?<\/thead>/)[0];
+  await page.setContent(`<section data-admin-page="product-drafts" data-admin-section="products"><form data-admin-filter></form><div data-admin-status></div><table data-admin-datatable>${header}<tbody data-admin-results></tbody></table></section>`);
+  await page.evaluate(() => {
+    window.AdminUI = {formatNumber: String, destroyDataTable() {}, refreshDataTable() {}, withIcon() {}, notify() {}, getJson: async () => ({items: [{id: 1, code: 'SKU-1', name: 'کالای نمونه', brandName: 'برند', categoryName: 'دسته', priceAmount: 10, hasImage: true}], total: 1, page: 1, pageSize: 50})};
+  });
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-data.js'});
+  await page.evaluate(() => window.AdminPages.initialize());
+  await page.locator('[data-product-publish]').waitFor();
+  const headings = await page.locator('th').allTextContents();
+  const cells = await page.locator('tbody tr td').allTextContents();
+  assert.deepEqual(headings.map(value => value.trim()), ['ردیف', 'عملیات', 'کد', 'نام', 'برند', 'دسته', 'قیمت تومان', 'تصویر']);
+  assert.equal(cells[2], 'SKU-1');
+  assert.equal(cells[3], 'کالای نمونه');
+  assert.equal(cells[7], 'ثبت شده');
+  assert.equal(await page.locator('tbody tr td').nth(1).locator('[data-product-publish]').count(), 1);
 });

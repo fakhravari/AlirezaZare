@@ -58,24 +58,21 @@ public sealed class StoreContactMessageAdminData(ShopDbContext db) : IStoreConta
             cancellationToken);
         if (item is null) return null;
         item.AdminReply = Shop.Data.Application.Store.StoreHtmlSanitizer.Sanitize(reply);
-        item.RepliedAtUtc = DateTime.UtcNow;
+        var now = DateTime.UtcNow;
+        item.RepliedAtUtc = new DateTime(now.Ticks - now.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
+        item.ReplyEmailSentAtUtc = null;
         item.UpdatedAtUtc = DateTime.UtcNow;
-        item.IdStatus = await db.ContactMessageStatuses.Where(status => status.Code == "closed")
-            .Select(status => status.Id).SingleAsync(cancellationToken);
+        var status = await db.ContactMessageStatuses.AsNoTracking().Where(status => status.Code == "closed")
+            .Select(status => new { status.Id, status.Code, status.NameFa }).SingleAsync(cancellationToken);
+        item.IdStatus = status.Id;
         await db.SaveChangesAsync(cancellationToken);
-        return await db.StoreContactMessages.AsNoTracking().Where(message => message.Id == id)
-            .Select(message => new ContactMessageAdminData(message.Id, message.Name, message.Phone, message.Email,
-                message.SubjectKey, message.Message, message.StatusReference.Code, message.StatusReference.NameFa,
-                message.AdminReply, message.RepliedAtUtc, message.ReplyEmailSentAtUtc, message.CreatedAtUtc))
-            .SingleAsync(cancellationToken);
+        return new ContactMessageAdminData(item.Id, item.Name, item.Phone, item.Email, item.SubjectKey, item.Message,
+            status.Code, status.NameFa, item.AdminReply, item.RepliedAtUtc, item.ReplyEmailSentAtUtc, item.CreatedAtUtc);
     }
 
-    public async Task MarkReplyEmailSentAsync(decimal id, CancellationToken cancellationToken)
+    public async Task MarkReplyEmailSentAsync(decimal id, DateTime repliedAtUtc, string reply, CancellationToken cancellationToken)
     {
-        var item = await db.StoreContactMessages.SingleOrDefaultAsync(message => message.Id == id,
-            cancellationToken);
-        if (item is null) return;
-        item.ReplyEmailSentAtUtc = DateTime.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
+        await db.StoreContactMessages.Where(message => message.Id == id && message.RepliedAtUtc == repliedAtUtc && message.AdminReply == reply)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(message => message.ReplyEmailSentAtUtc, DateTime.UtcNow), cancellationToken);
     }
 }

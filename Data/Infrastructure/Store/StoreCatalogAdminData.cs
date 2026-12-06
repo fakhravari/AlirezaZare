@@ -36,7 +36,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
     }
 
     private IQueryable<Shop.Data.Domain.Warehouse.Entities.SalesPlanReference> PurchaseLimitSalesPlans()
-        => db.SalesPlanReferences.AsNoTracking().Where(plan => plan.IsActive && plan.IdStockOwnerType == 1 && db.WarehouseStockOwners.Any(link => link.IdStockOwner == plan.Id && db.StoreSiteIdentities.Any(identity => identity.Id == 1 && identity.IdWarehouse == link.IdWarehouse) && db.Warehouses.Any(warehouse => warehouse.Id == link.IdWarehouse && warehouse.IsActive && warehouse.IsSalesWarehouse)));
+        => db.SalesPlanReferences.AsNoTracking().Where(plan => plan.IsActive && plan.IdStockOwnerType == 1 && db.WarehouseStockOwners.Any(link => link.IdSalesPlan == plan.Id && db.StoreSiteIdentities.Any(identity => identity.Id == 1 && identity.IdWarehouse == link.IdWarehouse) && db.Warehouses.Any(warehouse => warehouse.Id == link.IdWarehouse && warehouse.IsActive && warehouse.IsSalesWarehouse)));
 
     public async Task<AdminOperationResult> PurchaseLimitPlans(CancellationToken cancellationToken)
     {

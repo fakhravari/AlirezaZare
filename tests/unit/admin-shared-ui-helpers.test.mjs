@@ -41,10 +41,12 @@ test('contact messages render and report loading errors through shared helpers',
   await page.setContent(`<section data-admin-contact-messages data-api="/messages">
     <form data-contact-filter><select name="status"><option value="">همهٔ وضعیت‌ها</option></select></form><div data-contact-status></div><span data-contact-count></span>
     <div data-contact-empty></div><table><tbody data-contact-rows></tbody></table><div data-contact-pagination></div>
-    <button data-contact-refresh></button></section>`);
+    <button data-contact-refresh></button></section>
+    <div id="contact-message-modal"><div data-contact-sender></div><div data-contact-body></div><textarea data-contact-reply></textarea><div data-contact-reply-status></div><button data-contact-send-reply>ثبت پاسخ</button></div>`);
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
-  await page.evaluate(() => { window.AdminUI = {...AdminUI, getJson: async url => {
+  await page.evaluate(() => { window.bootstrap = {Modal: {getOrCreateInstance: () => ({show: () => { window.modalOpened = true; }})}}; window.AdminUI = {...AdminUI, notify: () => {}, getJson: async (url, options) => {
     if (window.fail) throw Error('خطای آزمایشی');
+    if (options?.method === 'PUT') { window.savedReply = {url, body: JSON.parse(options.body)}; return {message: 'پاسخ ثبت شد', emailSent: false}; }
     if (String(url).endsWith('/statuses')) return [{code: 'new', nameFa: 'جدید', nameEn: 'New'}];
     return {items: [{id: 1, createdAtUtc: '2026-11-21', name: '<نام>', phone: '123', subjectKey: 'other', message: 'متن پیام', status: 'new', statusName: 'جدید'}], total: 1, pageSize: 50};
   }}; });
@@ -55,6 +57,13 @@ test('contact messages render and report loading errors through shared helpers',
   assert.equal(await page.locator('[data-contact-rows] td').nth(5).textContent(), 'جدید');
   assert.equal(await page.locator('[data-contact-filter] option[value="new"]').textContent(), 'جدید');
   assert.equal(await page.locator('[data-contact-rows] td').nth(1).locator('*').count(), 0);
+  await page.getByRole('button', {name: 'نمایش'}).click();
+  assert.equal(await page.evaluate(() => window.modalOpened), true);
+  assert.equal(await page.locator('[data-contact-body]').textContent(), 'متن پیام');
+  await page.locator('[data-contact-reply]').fill('پاسخ آزمایشی');
+  await page.locator('[data-contact-send-reply]').click();
+  assert.deepEqual(await page.evaluate(() => window.savedReply), {url: '/messages/1/reply', body: {reply: 'پاسخ آزمایشی'}});
+  assert.equal(await page.locator('[data-contact-reply-status]').textContent(), 'پاسخ ثبت شد');
   await page.evaluate(() => { window.fail = true; });
   await page.locator('[data-contact-refresh]').click();
   await page.getByText('خطای آزمایشی').waitFor();

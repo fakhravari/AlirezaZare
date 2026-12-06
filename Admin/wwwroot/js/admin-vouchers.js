@@ -177,7 +177,7 @@
 
     function updateVoucherOwners(form, selectedId = null) {
         const warehouseId = Number(form.elements.warehouseId.value);
-        const allowed = new Set(lookups.ownerLinks.filter(link => link.idWarehouse === warehouseId).map(link => link.idStockOwner));
+        const allowed = new Set(lookups.ownerLinks.filter(link => link.idWarehouse === warehouseId).map(link => link.idSalesPlan));
         const owners = lookups.plans.filter(plan => allowed.has(plan.id));
         const select = form.elements.salesPlanId;
         fillSelect(select, owners, "انتخاب مالک کالا", item => item.displayName, item => item.id);
@@ -245,7 +245,7 @@
         planSelect.dataset.voucherLinePlan = "";
         planSelect.setAttribute("aria-label", "طرح یا مالک قلم سند");
         const warehouseId = Number(form.elements.warehouseId.value);
-        const allowed = new Set(lookups.ownerLinks.filter(link => link.idWarehouse === warehouseId).map(link => link.idStockOwner));
+        const allowed = new Set(lookups.ownerLinks.filter(link => link.idWarehouse === warehouseId).map(link => link.idSalesPlan));
         fillSelect(planSelect, lookups.plans.filter(plan => allowed.has(plan.id)), "انتخاب مالک کالا", item => item.displayName, item => item.id);
         setSelect(planSelect, initial?.salesPlanId ?? form.elements.salesPlanId.value);
         planCell.append(planSelect);

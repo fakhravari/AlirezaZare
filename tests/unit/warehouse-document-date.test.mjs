@@ -21,7 +21,7 @@ test('warehouse document editor keeps the Persian and submitted dates in sync', 
     const item = {id: 12, voucherNumber: 101, voucherDate: detail.voucherDate, voucherType: 'رسید', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true};
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, renderNumberedPagination() {}, notify(message) { if (message.includes('ناموفق')) throw Error(message); }, formatDateTime(value) {return value;}, async getJson(url, options) {
       if (options.method === 'PUT') { window.saved.push(JSON.parse(options.body)); return {message: 'ok'}; }
-      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'رسید', code: 'R', direction: 'R'}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idStockOwner: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
+      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'رسید', code: 'R', direction: 'R'}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idSalesPlan: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
       if (url.endsWith('/12')) return detail;
       window.listRequests.push(url);
       return {items: [item], total: 1, pageSize: 50};
@@ -52,6 +52,8 @@ test('warehouse document editor keeps the Persian and submitted dates in sync', 
   await page.waitForFunction(() => document.querySelector('#date-from-persian').value);
   await page.getByRole('button', {name: 'ویرایش', exact: true}).click();
   await page.waitForFunction(() => document.querySelector('#voucher-date').value === '2026-11-04' && document.querySelector('#voucher-date-persian').value);
+  assert.equal(await page.locator('[data-voucher-plans]').inputValue(), '5');
+  assert.equal(await page.locator('[data-voucher-line-plan]').inputValue(), '5');
   assert.match(await page.locator('#voucher-date-persian').inputValue(), /۱۴۰۵\/۰۸\/۱۳/);
   await page.locator('[data-voucher-form] [type=submit]').click();
   await page.waitForFunction(() => window.saved.length === 1);

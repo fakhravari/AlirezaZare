@@ -155,7 +155,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             .ToListAsync(cancellationToken);
         db.WarehouseStockOwners.AddRange(salesWarehouseIds.Select(delegate (long warehouseId)
         {
-            return new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner { IdWarehouse = warehouseId, IdStockOwner = plan.Id };
+            return new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner { IdWarehouse = warehouseId, IdSalesPlan = plan.Id };
         }));
         await db.SaveChangesAsync(cancellationToken);
 
@@ -217,6 +217,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.IdStockOwnerType == 1,
             cancellationToken);
         if (plan is null) return Missing();
@@ -224,22 +225,25 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         if (plan.IsRegular) return Conflict(new { message = "طرح عادی حذف‌شدنی نیست." });
 
         bool referenced = await db.AccountCartItems.AnyAsync(x => x.IdSalesPlan == id, cancellationToken) ||
+                          await db.AccountCartAccessories.AnyAsync(x => x.IdSalesPlan == id, cancellationToken) ||
                           await db.StoreCustomerOrderItems.AnyAsync(x => x.IdSalesPlan == id, cancellationToken) ||
+                          await db.StoreOrderAccessories.AnyAsync(x => x.IdSalesPlan == id, cancellationToken) ||
+                          await db.StorePriceVersions.AnyAsync(x => x.IdSalesPlan == id, cancellationToken) ||
                           await db.StoreProductSalesPlanOffers.AnyAsync(x => x.IdSalesPlan == id, cancellationToken) ||
                           await db.StoreProductVariantSalesPlanOffers.AnyAsync(x => x.IdSalesPlan == id,
                               cancellationToken) ||
                           await db.StockBalances.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
                           await db.Vouchers.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
-                          await db.WarehouseStockOwners.AnyAsync(x => x.IdStockOwner == id && x.IsDefault,
-                              cancellationToken);
+                          await db.VoucherLines.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
+                          await db.WarehouseStockMovements.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
+                          await db.WarehouseStockOwners.AnyAsync(x => x.IdSalesPlan == id && (x.IsDefault || !db.Warehouses.Any(warehouse => warehouse.Id == x.IdWarehouse && warehouse.IsSalesWarehouse)), cancellationToken);
         if (referenced)
             return Conflict(new { message = "این طرح سابقه یا اتصال دارد؛ برای حفظ سابقه آن را غیرفعال کنید." });
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var warehouseIds = await db.Warehouses.Where(x => x.IsSalesWarehouse).Select(x => x.Id)
             .ToListAsync(cancellationToken);
         var links = await db.WarehouseStockOwners
-            .Where(x => x.IdStockOwner == id && warehouseIds.Contains(x.IdWarehouse)).ToListAsync(cancellationToken);
+            .Where(x => x.IdSalesPlan == id && warehouseIds.Contains(x.IdWarehouse)).ToListAsync(cancellationToken);
         db.WarehouseStockOwners.RemoveRange(links);
         db.SalesPlanReferences.Remove(plan);
         await db.SaveChangesAsync(cancellationToken);

@@ -732,7 +732,7 @@
             for (const link of [...data.links].sort((first, second) => first.idWarehouse - second.idWarehouse)) {
                 if (warehouseFilter.value && String(link.idWarehouse) !== warehouseFilter.value) continue;
                 const warehouseRow = data.warehouses.find(item => item.id === link.idWarehouse);
-                const planRow = data.plans.find(item => item.id === link.idStockOwner);
+                const planRow = data.plans.find(item => item.id === link.idSalesPlan);
                 if (!warehouseRow || !planRow) continue;
                 const companyRow = data.companies.find(item => item.id === warehouseRow.idCompany);
                 const row = element("tr"); row.dataset.adminGroupKey = String(link.idWarehouse);
@@ -742,11 +742,11 @@
                 remove.addEventListener("click", async () => {
                     if (remove.disabled) return;
                     remove.disabled = true;
-                    try { const result = await request(page, `${page.dataset.api}/sales-plan-mapping/${link.idWarehouse}/${link.idStockOwner}`, "DELETE", {}); ui.notify(result.message, "success"); await loadMapping(page); }
+                    try { const result = await request(page, `${page.dataset.api}/sales-plan-mapping/${link.idWarehouse}/${link.idSalesPlan}`, "DELETE", {}); ui.notify(result.message, "success"); await loadMapping(page); }
                     catch (error) { ui.notify(error.message, "danger"); }
                     finally { remove.disabled = false; }
                 });
-                if (!link.isDefault) { const makeDefault = actionButton("پیش‌فرض‌کردن", "fa-star", "btn btn-sm btn-outline-primary me-2"); makeDefault.addEventListener("click", async () => { try { const result = await request(page, `${page.dataset.api}/sales-plan-mapping/${link.idWarehouse}/${link.idStockOwner}/default`, "PUT", {}); ui.notify(result.message, "success"); await loadMapping(page); } catch (error) { ui.notify(error.message, "danger"); } }); actions.append(makeDefault); }
+                if (!link.isDefault) { const makeDefault = actionButton("پیش‌فرض‌کردن", "fa-star", "btn btn-sm btn-outline-primary me-2"); makeDefault.addEventListener("click", async () => { try { const result = await request(page, `${page.dataset.api}/sales-plan-mapping/${link.idWarehouse}/${link.idSalesPlan}/default`, "PUT", {}); ui.notify(result.message, "success"); await loadMapping(page); } catch (error) { ui.notify(error.message, "danger"); } }); actions.append(makeDefault); }
                 actions.append(remove); row.append(actions);
                 rows.append(row);
             }

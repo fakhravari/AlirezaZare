@@ -4644,7 +4644,7 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
                 .UseIdentityColumn();
-            entity.Property(e => e.IdStockOwner)
+            entity.Property(e => e.IdSalesPlan)
                 .HasColumnType("bigint");
             entity.Property(e => e.IdWarehouse)
                 .HasColumnType("bigint");
@@ -4653,10 +4653,10 @@ public partial class ShopDbContext : DbContext
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("((0))");
 
-            entity.HasIndex(e => e.IdStockOwner)
+            entity.HasIndex(e => e.IdSalesPlan)
                 .HasDatabaseName("IX_WarehouseStockOwner_IdStockOwner");
 
-            entity.HasIndex(e => new { e.IdWarehouse, e.IdStockOwner })
+            entity.HasIndex(e => new { e.IdWarehouse, e.IdSalesPlan })
                 .HasDatabaseName("UQ_WarehouseStockOwner_Warehouse_StockOwner")
                 .IsUnique();
 
@@ -4667,7 +4667,7 @@ public partial class ShopDbContext : DbContext
 
             entity.HasOne<SalesPlanReference>()
                 .WithMany()
-                .HasForeignKey(e => e.IdStockOwner)
+                .HasForeignKey(e => e.IdSalesPlan)
                 .OnDelete(DeleteBehavior.NoAction)
                 .HasConstraintName("FK_Warehouse_WarehouseStockOwner_Owner");
 

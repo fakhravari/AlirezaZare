@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقشهٔ روابط پایگاه داده</title>
+<style>
+:root { color-scheme: light; font-family: Tahoma, "Segoe UI", sans-serif; color: #202d3b; background: #eef2f6; }
+body { margin: 0; line-height: 2; }
+main { max-width: 1080px; margin: 2rem auto; padding: 2rem 3rem; background: white; border-radius: 12px; box-shadow: 0 3px 20px #20304018; }
+h1, h2 { color: #15385b; line-height: 1.7; }
+h1 { border-bottom: 2px solid #d9e5ee; padding-bottom: 1rem; }
+h2 { margin-top: 2.5rem; }
+p, li { text-align: right; }
+code { display: inline; unicode-bidi: isolate; color: #234a6b; background: #eef4f8; padding: 0.1em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+a { color: #125c92; }
+.diagram { overflow-x: auto; text-align: center; background: #f7fafd; border: 1px solid #d9e5ee; border-radius: 8px; padding: 1rem; }
+.mermaid { display: inline-block; margin: 0; text-align: left; }
+.mermaid svg { width: auto; max-width: none !important; height: 500px; }
+@media (max-width: 600px) { main { margin: 0; padding: 1rem; border-radius: 0; } }
+@media print { body { background: white; } main { margin: 0; padding: 0; box-shadow: none; } .diagram { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>نقشهٔ روابط پایگاه داده</h1>
+<p>این راهنما مدل دادهٔ فروشگاه و انبار را در هشت حوزه توضیح می‌دهد. هدف، پیدا کردن جدول‌های اصلی و دنبال کردن ارتباط آن‌هاست؛ این سند فهرست کامل ستون‌ها، همهٔ قیدها یا تصویری از داده‌های یک محیط زنده نیست. مرجع نگاشت برنامه <a href="../../Data/Infrastructure/Persistence/ShopDbContext.cs"><code dir="ltr">ShopDbContext</code></a> و مرجع تصمیم‌های schema و تاریخچهٔ migrationها <a href="database.md">مدل و زیرساخت پایگاه داده</a> است. وضعیت هر پایگاه و نسخهٔ مستقر باید مستقل بررسی شود.</p>
+<h2>راهنمای خواندن</h2>
+<p>در هر نمودار، پیکان از جدول دارای کلید خارجی به جدول مرجع می‌رود و نام روی پیکان نام ستون یا ستون‌های کلید خارجی است. یک جدول وابسته می‌تواند ردیف‌های متعدد داشته باشد که به یک ردیف مرجع اشاره می‌کنند؛ نمودار به‌تنهایی اجباری یا اختیاری بودن رابطه، یکتایی یا رفتار حذف را مشخص نمی‌کند. برای آن‌ها به property و نگاشت EF و schema واقعی مراجعه کنید. نام جدول‌ها به صورت <code dir="ltr">Schema.Table</code> نوشته شده است.</p>
+<h2>نمای کلی</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    A["حساب مشتری"] --- B["سبد و سفارش"]
+    B --- C["پرداخت و تخفیف"]
+    B --- D["کالا و کاتالوگ"]
+    B --- E["قیمت و طرح فروش"]
+    B --- F["انبار و موجودی"]
+    D --- E
+    D --- F
+    G["مدیریت و دسترسی"] --- F
+    H["محتوا و جغرافیا"] --- A
+    H --- D</pre></div>
+<p>خط‌های این نمای کلی، ارتباط مفهومی حوزه‌ها هستند؛ نمودارهای بعدی روابط جدول‌ها را نشان می‌دهند.</p>
+<h2>۱. حساب مشتری</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    Address["Account.Address"] --&gt;|IdProfile| Profile["Account.Profile"]
+    Address --&gt;|IdCity, IdProvince, IdCountry| City["Geo.City"]
+    Favorite["Account.Favorite"] --&gt;|IdProfile| Profile
+    Favorite --&gt;|IdProduct| Product["Warehouse.Product"]
+    Compare["Account.CompareItem"] --&gt;|IdProfile| Profile
+    Compare --&gt;|IdProduct| Product
+    Message["Account.Message"] --&gt;|IdProfile| Profile
+    Search["Account.RecentSearch"] --&gt;|IdProfile| Profile
+    Alert["Account.PriceAlert"] --&gt;|IdProfile| Profile
+    Alert --&gt;|IdProduct| Product</pre></div>
+<p><code dir="ltr">Profile</code> هویت داده‌ای مشتری در این حوزه است. علاقه‌مندی، مقایسه و هشدار قیمت، مشتری را به کالا مرتبط می‌کنند؛ نشانی علاوه بر پروفایل به مراجع جغرافیایی وابسته است. جزئیات رفتار حساب در <a href="../account/README.md">راهنمای حساب</a> است.</p>
+<h2>۲. سبد و سفارش</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    Cart["Account.Cart"] --&gt;|IdProfile| Profile["Account.Profile"]
+    CartItem["Account.CartItem"] --&gt;|IdCart| Cart
+    CartItem --&gt;|IdProduct| Product["Warehouse.Product"]
+    CartItem --&gt;|IdProduct, IdVariant| Variant["Warehouse.ProductVariant"]
+    CartItem --&gt;|IdSalesPlan| Plan["Warehouse.SalesPlanReference"]
+    Accessory["Account.CartAccessory"] --&gt;|IdCart| Cart
+    Accessory --&gt;|IdProductAccessory| ProductAccessory["Store.ProductAccessory"]
+    Order["Store.Order"] --&gt;|IdProfile| Profile
+    Order --&gt;|IdAddress| Address["Account.Address"]
+    OrderItem["Store.OrderItem"] --&gt;|IdOrder| Order
+    OrderItem --&gt;|IdProduct| Product
+    OrderItem --&gt;|IdProduct, IdVariant| Variant
+    OrderItem --&gt;|IdSalesPlan| Plan
+    OrderItem --&gt;|IdPriceVersion| Price["Store.PriceVersion"]</pre></div>
+<p>سبد و سفارش ساختارهای جداگانه‌اند. ردیف سبد کالا، تنوع و طرح فروش را مشخص می‌کند؛ ردیف سفارش علاوه بر آن‌ها به نسخهٔ قیمت ارجاع دارد. متعلقات سبد با کلید سبد، کالا، طرح و رابطهٔ متعلقه گروه‌بندی می‌شوند و رابطهٔ آن‌ها به شکل ردیف فرزند <code dir="ltr">CartItem</code> نمایش داده نشده است. جزئیات عملیاتی در <a href="../store/cart.md">سبد</a> و <a href="../store/payment.md">پرداخت</a> قرار دارد.</p>
+<h2>۳. پرداخت و تخفیف</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    Attempt["Store.PaymentAttempt"] --&gt;|IdOrder| Order["Store.Order"]
+    Attempt --&gt;|IdStatus| PayStatus["Store.PaymentAttemptStatus"]
+    Order --&gt;|IdStatus| OrderStatus["Store.OrderStatus"]
+    Order --&gt;|IdBank| Bank["Store.Bank"]
+    Order --&gt;|IdCoupon| Coupon["Store.Coupon"]
+    Usage["Store.CouponUsage"] --&gt;|IdCoupon| Coupon
+    Usage --&gt;|IdCustomerOrder| Order
+    Coupon --&gt;|IdProfile| Profile["Account.Profile"]</pre></div>
+<p>وضعیت سفارش و وضعیت تلاش پرداخت دو مرجع جدا هستند. <code dir="ltr">PaymentAttempt</code> به سفارش مربوط است و <code dir="ltr">CouponUsage</code> مصرف کد را به سفارش و کد مرتبط می‌کند. نمودار به معنی موفق بودن پرداخت یا وجود دادهٔ نمونه در محیط فعلی نیست؛ قرارداد رفتار در <a href="../store/payment.md">پرداخت</a> توضیح داده شده است.</p>
+<h2>۴. کالا و کاتالوگ</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    Product["Warehouse.Product"] --&gt;|IdCategory| Category["Store.Category"]
+    Product --&gt;|IdBrand| Brand["Store.Brand"]
+    Variant["Warehouse.ProductVariant"] --&gt;|IdProduct| Product
+    FeatureValue["Store.ProductCatalogFeatureValue"] --&gt;|IdProduct| Product
+    FeatureValue --&gt;|IdFeature, Kind| Feature["Store.CatalogFeature"]
+    FeatureValue --&gt;|IdFeatureValue| Feature
+    Asset["Store.ProductAsset"] --&gt;|IdProduct| Product
+    Asset --&gt;|IdMediaType| MediaType["Store.ProductMediaType"]
+    Feedback["Store.ProductFeedback"] --&gt;|IdProduct| Product</pre></div>
+<p>جدول پایهٔ کالا در schema انبار است و دسته، برند و داده‌های نمایشی آن در schema فروشگاه‌اند. <code dir="ltr">CatalogFeature</code> هم ویژگی و هم مقدار فرزند آن را نمایش می‌دهد؛ جدول تخصیص به هر دو ارجاع دارد. شرح قرارداد و ساختار درخت در <a href="database.md">پایگاه داده</a> و رفتار محصول در <a href="../store/product.md">محصول</a> است.</p>
+<h2>۵. قیمت و طرح فروش</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    Offer["Store.ProductSalesPlanOffer"] --&gt;|IdProduct| Product["Warehouse.Product"]
+    Offer --&gt;|IdSalesPlan| Plan["Warehouse.SalesPlanReference"]
+    VariantOffer["Store.ProductVariantSalesPlanOffer"] --&gt;|IdVariant| Variant["Warehouse.ProductVariant"]
+    VariantOffer --&gt;|IdSalesPlan| Plan
+    Price["Store.PriceVersion"] --&gt;|IdProduct| Product
+    Price --&gt;|IdVariant, IdProduct| Variant
+    Price --&gt;|IdSalesPlan| Plan
+    OrderItem["Store.OrderItem"] --&gt;|IdPriceVersion| Price</pre></div>
+<p>پیشنهاد فروش کالا و پیشنهاد تنوع هرکدام به طرح فروش مرتبط‌اند. <code dir="ltr">PriceVersion</code> ثبت قیمت را به کالا، تنوع و طرح متصل می‌کند و <code dir="ltr">OrderItem</code> به نسخهٔ قیمت ارجاع می‌دهد. قواعد و محدودیت‌های قیمت را در <a href="../store/sales-plans.md">طرح‌های فروش</a> و <a href="../store/product.md">محصول</a> دنبال کنید.</p>
+<h2>۶. انبار و موجودی</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    Variant["Warehouse.ProductVariant"] --&gt;|IdProduct| Product["Warehouse.Product"]
+    Item["Warehouse.InventoryItem"] --&gt;|IdProduct| Product
+    Item --&gt;|IdVariant, IdProduct| Variant
+    Balance["Warehouse.StockBalance"] --&gt;|IdInventoryItem| Item
+    Balance --&gt;|IdWarehouse| Warehouse["Warehouse.Warehouse"]
+    Balance --&gt;|IdSalesPlanReference| Plan["Warehouse.SalesPlanReference"]
+    Voucher["Warehouse.Voucher"] --&gt;|IdWarehouse| Warehouse
+    Line["Warehouse.VoucherLine"] --&gt;|IdVoucher| Voucher
+    Line --&gt;|IdInventoryItem| Item
+    Movement["Warehouse.StockMovement"] --&gt;|IdVoucherLine| Line
+    Movement --&gt;|IdInventoryItem| Item
+    Order["Store.Order"] --&gt;|IdVoucher| Voucher</pre></div>
+<p><code dir="ltr">InventoryItem</code> کالای قابل نگهداری را به محصول و تنوع مرتبط می‌کند. <code dir="ltr">StockBalance</code> مانده را در ارتباط با انبار و طرح فروش نگه می‌دارد؛ سند، ردیف سند و گردش، مسیر ثبت عملیات انبار را تشکیل می‌دهند. اتصال سفارش به سند به معنی وجود سند برای همهٔ سفارش‌ها نیست. برای مسیرهای اجرایی، <a href="../admin/README.md">راهنمای مدیریت</a> و کد <code dir="ltr">Data/Infrastructure/Warehouse/</code> را ببینید.</p>
+<h2>۷. مدیریت و دسترسی</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    UserRole["Admin.SystemUserRole"] --&gt;|IdUser| User["Admin.SystemUser"]
+    UserRole --&gt;|IdRole| Role["Admin.Role"]
+    RolePermission["Admin.RolePermission"] --&gt;|IdRole| Role
+    RolePermission --&gt;|IdPermission| Permission["Admin.Permission"]
+    UserWarehouse["Admin.SystemUserWarehouse"] --&gt;|IdUser| User
+    UserWarehouse --&gt;|IdWarehouse| Warehouse["Warehouse.Warehouse"]</pre></div>
+<p>دو جدول واسط، ارتباط کاربران با نقش‌ها و نقش‌ها با مجوزها را نگه می‌دارند. جدول سوم کاربران مدیریت را به انبارها مرتبط می‌کند. این مدل کاربران مدیریت را با پروفایل مشتری یکی فرض نمی‌کند.</p>
+<h2>۸. محتوا و جغرافیا</h2>
+<div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
+    Article["Mag.MagazineArticle"] --&gt;|IdCategory| Category["Mag.ArticleCategory"]
+    Section["Mag.MagazineArticleSection"] --&gt;|IdMagazineArticle| Article
+    Source["Mag.MagazineArticleSource"] --&gt;|IdMagazineArticle| Article
+    Interaction["Account.ArticleInteraction"] --&gt;|IdMagazineArticle| Article
+    Interaction --&gt;|IdProfile| Profile["Account.Profile"]
+    Province["Geo.Province"] --&gt;|IdCountry| Country["Geo.Country"]
+    City["Geo.City"] --&gt;|IdProvince| Province
+    City --&gt;|IdCountry| Country
+    Address["Account.Address"] --&gt;|IdCity, IdProvince, IdCountry| City</pre></div>
+<p>مقاله بخش‌ها و منابع خود را دارد و تعامل مقاله به مقاله و پروفایل مرتبط است. نشانی از رابطهٔ مرکب شهر، استان و کشور استفاده می‌کند؛ فقط نمایش نام شهر برای درک قید کامل کافی نیست. رفتار محتوا در <a href="../content/README.md">راهنمای محتوا</a> آمده است.</p>
+<h2>مسیر نمونه: از سبد تا انبار</h2>
+<ol>
+<li>مشتری در <code dir="ltr">Account.Profile</code> شناخته می‌شود و سبد او در <code dir="ltr">Account.Cart</code> قرار می‌گیرد.</li>
+<li><code dir="ltr">Account.CartItem</code> کالا، تنوع و طرح فروش انتخاب‌شده را به سبد وصل می‌کند.</li>
+<li>در مسیر ثبت سفارش، <code dir="ltr">Store.Order</code> و ردیف‌های <code dir="ltr">Store.OrderItem</code> استفاده می‌شوند؛ ردیف سفارش به <code dir="ltr">Store.PriceVersion</code> اشاره می‌کند.</li>
+<li>نتیجهٔ هر تلاش پرداخت در <code dir="ltr">Store.PaymentAttempt</code> و وضعیت‌های مرجع مربوط پیگیری می‌شود.</li>
+<li>در مسیر ارسال سفارش پرداخت‌شده، ارتباط سند انبار و عملیات موجودی از سرویس‌های انبار دنبال می‌شود؛ وجود یک رابطهٔ مدل به‌تنهایی وقوع موفق عملیات را اثبات نمی‌کند.</li>
+</ol>
+<p>نقاط شروع بررسی کد: <code dir="ltr">Data/Infrastructure/Account/AccountCheckoutData.cs</code>، <code dir="ltr">Data/Infrastructure/Payments/PaymentService.cs</code>، <code dir="ltr">Data/Infrastructure/Warehouse/StorePaidOrderDispatchData.cs</code> و <code dir="ltr">Data/Infrastructure/Warehouse/WarehouseStockLedger.cs</code>. برای بررسی فیزیکی، schema و migrationهای اعمال‌شده روی همان پایگاه را با مدل تطبیق دهید.</p>
+</main>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "default" });
+</script>
+</body>
+</html>

@@ -112,7 +112,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             {
                 x.Id, x.Code, x.Name, x.IdCompany, CompanyName = x.Company.Name, x.IsSalesWarehouse,
                 DefaultOwnerSalesPlanId = db.WarehouseStockOwners
-                    .Where(link => link.IdWarehouse == x.Id && link.IsDefault).Select(link => (long?)link.IdStockOwner)
+                    .Where(link => link.IdWarehouse == x.Id && link.IsDefault).Select(link => (long?)link.IdSalesPlan)
                     .FirstOrDefault()
             }).ToListAsync(cancellationToken);
         var types = await db.VoucherTypes.AsNoTracking().Where(x => x.IsActive && !x.IsSystemSalesDispatch && ((canReceive && x.Direction == "R") || (canIssue && x.Direction == "I")))
@@ -484,7 +484,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         }
 
         if (!await db.WarehouseStockOwners.AnyAsync(
-                x => x.IdWarehouse == input.WarehouseId && x.IdStockOwner == input.SalesPlanId, cancellationToken))
+                x => x.IdWarehouse == input.WarehouseId && x.IdSalesPlan == input.SalesPlanId, cancellationToken))
             return Validation("مالک انتخاب‌شده به این انبار اختصاص داده نشده است.");
 
         long? linkedWarehouseId = await db.WarehouseParties.AsNoTracking().Where(x => x.Id == input.PartyId)
@@ -516,7 +516,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             .AsNoTracking()
             .Join(
                 db.SalesPlanReferences.AsNoTracking(),
-                owner => owner.IdStockOwner,
+                owner => owner.IdSalesPlan,
                 plan => plan.Id,
                 (owner, plan) => new { owner, plan })
             .Where(ownerPlan => ownerPlan.owner.IdWarehouse == input.WarehouseId && ownerPlan.plan.IsActive &&

@@ -84,7 +84,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                 x.IsActive, ct);
             if (warehouse is null || type is null || party is null) return Fail("dispatch-config");
             long[] assigned = await db.WarehouseStockOwners.AsNoTracking().Where(x => x.IdWarehouse == warehouse.Id &&
-                planIds.Contains(x.IdStockOwner)).Select(x => x.IdStockOwner).ToArrayAsync(ct);
+                planIds.Contains(x.IdSalesPlan)).Select(x => x.IdSalesPlan).ToArrayAsync(ct);
             if (assigned.Length != planIds.Length) return Fail("warehouse-plan");
 
             decimal[] productIds = orderItems.Select(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderItem x) { return x.IdProduct; }).Distinct().ToArray();

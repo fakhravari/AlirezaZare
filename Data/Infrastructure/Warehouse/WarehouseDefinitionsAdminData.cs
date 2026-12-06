@@ -531,10 +531,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var links = await db.WarehouseStockOwners.Where(x => x.IdWarehouse == input.WarehouseId)
             .ToListAsync(cancellationToken);
-        var selected = links.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IdStockOwner == input.SalesPlanId; });
+        var selected = links.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IdSalesPlan == input.SalesPlanId; });
         if (selected is null)
         {
-            selected = new WarehouseStockOwner { IdWarehouse = input.WarehouseId, IdStockOwner = input.SalesPlanId };
+            selected = new WarehouseStockOwner { IdWarehouse = input.WarehouseId, IdSalesPlan = input.SalesPlanId };
             db.WarehouseStockOwners.Add(selected);
         }
 
@@ -556,7 +556,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var link = await db.WarehouseStockOwners.SingleOrDefaultAsync(
-            x => x.IdWarehouse == warehouseId && x.IdStockOwner == ownerId, cancellationToken);
+            x => x.IdWarehouse == warehouseId && x.IdSalesPlan == ownerId, cancellationToken);
         if (link is null) return Missing();
 
         if (await db.WarehouseStockOwners.CountAsync(x => x.IdWarehouse == warehouseId, cancellationToken) <= 1
@@ -592,7 +592,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         if (!User.IsInRole("system.full-access")) return Denied();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
-        var target = await db.WarehouseStockOwners.SingleOrDefaultAsync(x => x.IdWarehouse == warehouseId && x.IdStockOwner == ownerId, cancellationToken);
+        var target = await db.WarehouseStockOwners.SingleOrDefaultAsync(x => x.IdWarehouse == warehouseId && x.IdSalesPlan == ownerId, cancellationToken);
         if (target is null) return Missing();
         await db.WarehouseStockOwners.Where(x => x.IdWarehouse == warehouseId && x.IsDefault)
             .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner> update) { update.SetProperty(x => x.IsDefault, false); }, cancellationToken);
@@ -792,7 +792,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
                 if (id.HasValue && !input.IsActive && (entity.IsRegular ||
                                                        await db.WarehouseStockOwners.AnyAsync(
-                                                           x => x.IdStockOwner == id.Value, cancellationToken)))
+                                                           x => x.IdSalesPlan == id.Value, cancellationToken)))
                     return Conflict(new { detail = "طرح عادی یا مالک متصل به انبار قابل غیرفعال‌سازی نیست." });
 
                 if (!id.HasValue)
@@ -871,7 +871,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 bool ownerIsActive = input.OwnerSalesPlanId.HasValue && await db.SalesPlanReferences.AnyAsync(
                     x => x.Id == input.OwnerSalesPlanId && x.IsActive, cancellationToken);
                 bool isExistingInactiveDefaultOwner = id.HasValue && input.OwnerSalesPlanId.HasValue &&
-                    await db.WarehouseStockOwners.AnyAsync(x => x.IdWarehouse == id.Value && x.IdStockOwner == input.OwnerSalesPlanId && x.IsDefault, cancellationToken);
+                    await db.WarehouseStockOwners.AnyAsync(x => x.IdWarehouse == id.Value && x.IdSalesPlan == input.OwnerSalesPlanId && x.IsDefault, cancellationToken);
                 if (!ownerIsActive && !isExistingInactiveDefaultOwner)
                     return Validation("برای هر انبار، مالک فعال الزامی است.");
 
@@ -921,11 +921,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 var ownerLinks = await db.WarehouseStockOwners.Where(x => x.IdWarehouse == entity.Id)
                     .ToListAsync(cancellationToken);
                 foreach (var ownerLink in ownerLinks) ownerLink.IsDefault = false;
-                var selectedOwnerLink = ownerLinks.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IdStockOwner == input.OwnerSalesPlanId; });
+                var selectedOwnerLink = ownerLinks.SingleOrDefault(delegate (global::Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner x) { return x.IdSalesPlan == input.OwnerSalesPlanId; });
                 if (selectedOwnerLink is null)
                 {
                     selectedOwnerLink = new WarehouseStockOwner
-                        { IdWarehouse = entity.Id, IdStockOwner = input.OwnerSalesPlanId!.Value };
+                        { IdWarehouse = entity.Id, IdSalesPlan = input.OwnerSalesPlanId!.Value };
                     db.WarehouseStockOwners.Add(selectedOwnerLink);
                 }
 
@@ -1412,7 +1412,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 db.SalesPlanReferences.AsNoTracking(),
                 warehouseOwner => warehouseOwner.ownerLink == null
                     ? (long?)null
-                    : warehouseOwner.ownerLink.IdStockOwner,
+                    : warehouseOwner.ownerLink.IdSalesPlan,
                 plan => (long?)plan.Id,
                 (warehouseOwner, plans) => new { warehouseOwner, plans })
             .SelectMany(
@@ -1437,7 +1437,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     CompanyIsActive = warehouseDetails.company.IsActive,
                 OwnerSalesPlanId = warehouseDetails.ownerLink == null
                     ? (long?)null
-                    : warehouseDetails.ownerLink.IdStockOwner,
+                    : warehouseDetails.ownerLink.IdSalesPlan,
                 OwnerSalesPlan = warehouseDetails.plan == null ? null : warehouseDetails.plan.DisplayName,
                 warehouseDetails.warehouse.IsActive,
                     IsSiteWarehouse = warehouseDetails.warehouse.Id == siteWarehouseId,
@@ -1544,11 +1544,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             {
                 x.Id, x.IdCompany, x.Name, x.Code,
                 DefaultOwnerSalesPlanId = db.WarehouseStockOwners
-                    .Where(link => link.IdWarehouse == x.Id && link.IsDefault).Select(link => (long?)link.IdStockOwner)
+                    .Where(link => link.IdWarehouse == x.Id && link.IsDefault).Select(link => (long?)link.IdSalesPlan)
                     .FirstOrDefault()
             }).ToListAsync(cancellationToken);
         var plans = await db.SalesPlanReferences.AsNoTracking()
-            .Where(x => x.IsActive || db.WarehouseStockOwners.Any(link => link.IdStockOwner == x.Id))
+            .Where(x => x.IsActive || db.WarehouseStockOwners.Any(link => link.IdSalesPlan == x.Id))
             .OrderBy(x => x.DisplayName)
             .Select(x => new { x.Id, x.DisplayName, x.StoreSalesPlanKey, x.IsActive }).ToListAsync(cancellationToken);
         var links = await db.WarehouseStockOwners.AsNoTracking().ToListAsync(cancellationToken);
@@ -1559,7 +1559,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     private IQueryable<SalesPlanReference> GetUsedStockOwners()
     {
         return db.SalesPlanReferences.Where(owner =>
-            db.WarehouseStockOwners.Any(x => x.IdStockOwner == owner.Id) ||
+            db.WarehouseStockOwners.Any(x => x.IdSalesPlan == owner.Id) ||
             db.StockBalances.Any(x => x.IdSalesPlanReference == owner.Id) ||
             db.Vouchers.Any(x => x.IdSalesPlanReference == owner.Id) ||
             db.VoucherLines.Any(x => x.IdSalesPlanReference == owner.Id) ||
@@ -1582,12 +1582,12 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         var usedOwnerIds = (await GetUsedStockOwners().Where(x => x.IdStockOwnerType == 2).Select(x => x.Id).ToListAsync(cancellationToken)).ToHashSet();
         var warehouseLinks = await db.WarehouseStockOwners.AsNoTracking()
             .Join(db.Warehouses.AsNoTracking(), link => link.IdWarehouse, warehouse => warehouse.Id,
-                (link, warehouse) => new { link.IdStockOwner, warehouse.IdCompany, warehouse.Name })
+                (link, warehouse) => new { link.IdSalesPlan, warehouse.IdCompany, warehouse.Name })
             .Join(db.Companies.AsNoTracking(), link => link.IdCompany, company => company.Id,
-                (link, company) => new { link.IdStockOwner, link.Name, CompanyName = company.Name })
+                (link, company) => new { link.IdSalesPlan, link.Name, CompanyName = company.Name })
             .OrderBy(link => link.CompanyName).ThenBy(link => link.Name)
             .ToListAsync(cancellationToken);
-        var labelsByOwner = warehouseLinks.GroupBy(link => link.IdStockOwner)
+        var labelsByOwner = warehouseLinks.GroupBy(link => link.IdSalesPlan)
             .ToDictionary(group => group.Key,
                 group => string.Join("، ", group.Select(link => $"{link.CompanyName} / {link.Name}")));
 
@@ -1651,7 +1651,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 warehouseCompany.warehouse.IsSalesWarehouse,
                 DefaultOwnerSalesPlanId = db.WarehouseStockOwners
                     .Where(link => link.IdWarehouse == warehouseCompany.warehouse.Id && link.IsDefault)
-                    .Select(link => (long?)link.IdStockOwner)
+                    .Select(link => (long?)link.IdSalesPlan)
                     .FirstOrDefault(),
                 warehouseCompany.warehouse.IsActive
             });

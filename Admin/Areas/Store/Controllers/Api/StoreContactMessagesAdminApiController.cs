@@ -35,13 +35,13 @@ public sealed class StoreContactMessagesAdminApiController(
 
         if (from.HasValue && to.HasValue && from.Value > to.Value)
             return ValidationProblem(detail: "تاریخ شروع باید قبل از تاریخ پایان باشد.", statusCode: 400);
-        if (to == DateOnly.MaxValue)
-            return ValidationProblem(detail: "تاریخ پایان معتبر نیست.", statusCode: 400);
+        if (from == DateOnly.MinValue || to == DateOnly.MaxValue)
+            return ValidationProblem(detail: "تاریخ انتخاب‌شده معتبر نیست.", statusCode: 400);
         if (from.HasValue && to.HasValue && to.Value.DayNumber - from.Value.DayNumber > 365)
             return ValidationProblem(detail: "بازهٔ تاریخ نمی‌تواند بیشتر از ۳۶۶ روز باشد.", statusCode: 400);
 
-        DateTime? fromUtc = from.HasValue ? DateTime.SpecifyKind(from.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc) : null;
-        DateTime? untilUtc = to.HasValue ? DateTime.SpecifyKind(to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc) : null;
+        DateTime? fromUtc = from.HasValue ? AdminDateRange.StartOfDayUtc(from.Value) : null;
+        DateTime? untilUtc = to.HasValue ? AdminDateRange.StartOfDayUtc(to.Value.AddDays(1)) : null;
         var (total, items) = await data.ReadMessagesAsync(status, paging.Search, fromUtc, untilUtc, paging.Offset, paging.PageSize, cancellationToken);
 
         return Ok(AdminListQuery.CreateResult(items, total, paging));
@@ -83,14 +83,24 @@ public sealed class StoreContactMessagesAdminApiController(
             await emailSender.SendAsync(recipient.Address, subject,
                 $"سلام {item.Name}\n\n{System.Text.RegularExpressions.Regex.Replace(item.AdminReply ?? string.Empty, "<[^>]+>", " ")}\n\nبا احترام\nپشتیبانی فروشگاه",
                 ct);
-            await data.MarkReplyEmailSentAsync(item.Id, ct);
-            return Ok(new { saved = true, emailSent = true, message = "پاسخ ثبت و ایمیل ارسال شد." });
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Contact reply email failed for {ContactMessageId}", id);
             return Ok(new { saved = true, emailSent = false, message = "پاسخ ثبت شد اما ارسال ایمیل ناموفق بود." });
         }
+
+        try
+        {
+            await data.MarkReplyEmailSentAsync(item.Id, item.RepliedAtUtc!.Value, item.AdminReply!, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Contact reply email was sent but its status could not be recorded for {ContactMessageId}", id);
+            return Ok(new { saved = true, emailSent = true, message = "پاسخ ثبت و ایمیل ارسال شد، اما ثبت وضعیت ارسال ناموفق بود." });
+        }
+
+        return Ok(new { saved = true, emailSent = true, message = "پاسخ ثبت و ایمیل ارسال شد." });
     }
 }
 
