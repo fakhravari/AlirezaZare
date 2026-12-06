@@ -289,6 +289,8 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                 if (!ui.auth.isLoggedIn()) { ui.auth.requireLogin(() => link.click()); return; }
                 checkoutPending = true;
                 link.setAttribute("aria-disabled", "true");
+                let checkoutOutcomeUnknown = false;
+                let registeredOrderId = null;
                 try {
                     const confirmed = window.confirmFormSubmission
                         ? await window.confirmFormSubmission({
@@ -310,9 +312,16 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                         throw new Error(checkoutErrorText(error.code));
                     }
                     const couponCode = String(ui.storage.get("hn-coupon-code", ui.storage.get("hn-demo-coupon", ""))).trim().toUpperCase();
+                    checkoutOutcomeUnknown = true;
                     const response = await ui.api.request("account/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addressId: Number(selected), paymentMethod: selectedPaymentMethod, couponCode: couponCode || null }) });
                     const result = await response.json().catch(() => ({}));
-                    if (!response.ok || !result.id) throw new Error(checkoutErrorText(result.code));
+                    if (!response.ok) {
+                        if ([400, 401, 403, 404, 409, 422].includes(response.status)) checkoutOutcomeUnknown = false;
+                        throw new Error(checkoutErrorText(result.code));
+                    }
+                    if (!result.id) throw new Error("پاسخ ثبت سفارش نامعتبر است.");
+                    checkoutOutcomeUnknown = false;
+                    registeredOrderId = result.id;
                     ui.storage.remove("hn-coupon-code");
                     ui.storage.remove("hn-demo-coupon");
                     ui.cart.write([]);
@@ -321,7 +330,12 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                     checkoutPending = false;
                     clearActionLoading(link);
                     syncPayment();
-                    ui.setMessage(document.querySelector("#paymentMethodStatus"), `ثبت سفارش انجام نشد: ${error.message || "ارتباط با فروشگاه برقرار نشد."}`, "error");
+                    const message = registeredOrderId
+                        ? `سفارش شمارهٔ ${registeredOrderId} ثبت شد؛ برای ادامه به فهرست سفارش‌های حساب مراجعه کنید.`
+                        : checkoutOutcomeUnknown
+                            ? "نتیجهٔ ثبت سفارش مشخص نیست و ممکن است سفارش ثبت شده باشد. پیش از تلاش دوباره، فهرست سفارش‌های حساب خود را بررسی کنید."
+                            : `ثبت سفارش انجام نشد: ${error.message || "ارتباط با فروشگاه برقرار نشد."}`;
+                    ui.setMessage(document.querySelector("#paymentMethodStatus"), message, "error");
                 }
                 return;
             }

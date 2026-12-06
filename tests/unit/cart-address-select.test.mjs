@@ -53,13 +53,17 @@ test('selecting an address enables checkout and sends the selected address', {sk
     window.HNUI = {
       ready: callback => callback(), mount: (_name, _root, callback) => callback(),
       storage: {get: key => key === 'hn-delivery-addresses' ? JSON.stringify(addresses) : '', hydrate() {}, remove() {}},
-      cart: {read: () => [{id: '1', quantity: 1, price: 100}], syncAccount: async () => ({ok: true, json: async () => ({})}), write() {}},
+      cart: {read: () => [{id: '1', quantity: 1, price: 100}], syncAccount: async () => ({ok: true, json: async () => ({})}), write() { if (window.checkoutScenario === 'cleanup') throw new Error('storage unavailable'); }},
       auth: {isLoggedIn: () => true}, setMessage(node, message) { if (node) node.textContent = message; }, setMessageType() {},
       api: {request: async (url, options) => {
         if (url === 'account/state') return {ok: true, json: async () => ({addresses})};
         if (url === 'account/cart') return {ok: true, json: async () => ({})};
         window.checkoutSubmission = JSON.parse(options.body);
-        return {ok: false, json: async () => ({code: 'insufficient-stock'})};
+        if (window.checkoutScenario === 'network') throw new Error('connection lost');
+        if (window.checkoutScenario === 'server') return {ok: false, status: 500, json: async () => ({})};
+        if (window.checkoutScenario === 'invalid') return {ok: true, status: 200, json: async () => ({})};
+        if (window.checkoutScenario === 'cleanup') return {ok: true, status: 200, json: async () => ({id: 77})};
+        return {ok: false, status: 409, json: async () => ({code: 'insufficient-stock'})};
       }}
     };
   });
@@ -85,4 +89,14 @@ test('selecting an address enables checkout and sends the selected address', {sk
   assert.deepEqual(submission, {addressId: 42, paymentMethod: 'zarinpal', couponCode: null});
   await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('موجودی کافی'));
   assert.equal(await page.locator('.cart-checkout-link').getAttribute('aria-disabled'), 'false');
+  for (const scenario of ['network', 'server', 'invalid']) {
+    await page.evaluate(value => { window.checkoutScenario = value; document.querySelector('#paymentMethodStatus').textContent = ''; }, scenario);
+    await page.locator('.cart-checkout-link').click();
+    await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('نتیجهٔ ثبت سفارش مشخص نیست'));
+    assert.match(await page.locator('#paymentMethodStatus').innerText(), /پیش از تلاش دوباره.*سفارش/);
+    assert.equal(await page.locator('.cart-checkout-link').getAttribute('aria-disabled'), 'false');
+  }
+  await page.evaluate(() => { window.checkoutScenario = 'cleanup'; document.querySelector('#paymentMethodStatus').textContent = ''; });
+  await page.locator('.cart-checkout-link').click();
+  await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('سفارش شمارهٔ 77 ثبت شد'));
 });
