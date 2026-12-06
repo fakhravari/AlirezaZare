@@ -198,6 +198,8 @@ public sealed class AccountCheckoutData(
             paymentMethod != "zarinpal") return CheckoutResult.BadRequest(new { code = "invalid-checkout" });
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var cart = await db.AccountCarts.FromSqlInterpolated($"SELECT * FROM [Account].[Cart] WITH (UPDLOCK, HOLDLOCK) WHERE [IdProfile] = {profileId}").AsNoTracking().SingleOrDefaultAsync(ct);
+        if (cart is null) return CheckoutResult.Conflict(new { code = "account-cart-empty-or-invalid" });
         var storedCartRows = await db.AccountCarts
             .AsNoTracking()
             .Join(

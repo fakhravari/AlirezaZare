@@ -313,6 +313,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         string[] planKeys = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line) { return line.SalesPlanKey; }).Distinct(StringComparer.Ordinal).ToArray();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
+        var cart = await db.AccountCarts.FromSqlInterpolated($"SELECT * FROM [Account].[Cart] WITH (UPDLOCK, HOLDLOCK) WHERE [IdProfile] = {profileId}").SingleOrDefaultAsync(cancellationToken);
         var availableProducts = await db.Products.AsNoTracking()
             .Where(product => productIds.Contains(product.Id) && product.IsStoreEnabled).Select(product => product.Id)
             .ToHashSetAsync(cancellationToken);
@@ -329,8 +330,6 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
                 return false;
         }
 
-        var cart = await db.AccountCarts.SingleOrDefaultAsync(item => item.IdProfile == profileId,
-            cancellationToken);
         if (cart is null)
         {
             cart = new AccountCart { IdProfile = profileId, UpdatedAtUtc = DateTime.UtcNow };
