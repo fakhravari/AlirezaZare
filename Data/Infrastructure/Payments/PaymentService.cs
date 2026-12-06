@@ -19,8 +19,8 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
         StorePaymentAttempt paymentAttempt;
         await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
         {
-            var order = await db.StoreCustomerOrders.Include(x => x.Bank).Include(x => x.StatusReference)
-                .SingleOrDefaultAsync(x => x.Id == orderId && x.IdProfile == profileId, ct);
+            var order = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId} AND [IdProfile] = {profileId}")
+                .Include(x => x.Bank).Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
             if (order is null) return new("not-found");
 
             if (order.StatusReference.NameEn != StoreOrderStatusNames.PendingPayment || order.TotalAmount <= 0 ||
@@ -166,16 +166,16 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
             return "unverified";
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var locked = await db.StorePaymentAttempts.Include(x => x.StatusReference)
-            .SingleAsync(x => x.Id == attemptId, ct);
+        var order = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {attempt.IdOrder}")
+            .Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
+        var locked = await db.StorePaymentAttempts.FromSqlInterpolated($"SELECT * FROM [Store].[PaymentAttempt] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {attemptId}")
+            .Include(x => x.StatusReference).SingleAsync(ct);
         if (locked.StatusReference.Code == "verified") return "verified";
 
         if (locked.StatusReference.Code != "awaiting" ||
             !PaymentVerificationRules.Matches(locked.Amount, locked.GatewayReference, verification)) return "not-ready";
 
-        var order = await db.StoreCustomerOrders.Include(x => x.StatusReference)
-            .SingleOrDefaultAsync(x => x.Id == locked.IdOrder, ct);
-        if (order is null || order.StatusReference.NameEn != StoreOrderStatusNames.PendingPayment ||
+        if (order is null || order.Id != locked.IdOrder || order.StatusReference.NameEn != StoreOrderStatusNames.PendingPayment ||
             order.TotalAmount != locked.Amount)
             return "order-conflict";
 
