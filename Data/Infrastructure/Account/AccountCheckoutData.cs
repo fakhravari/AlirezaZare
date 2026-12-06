@@ -212,25 +212,20 @@ public sealed class AccountCheckoutData(
 
         var cart = await db.AccountCarts.FromSqlInterpolated($"SELECT * FROM [Account].[Cart] WITH (UPDLOCK, HOLDLOCK) WHERE [IdProfile] = {profileId}").AsNoTracking().SingleOrDefaultAsync(ct);
         if (cart is null) return CheckoutResult.Conflict(new { code = "account-cart-empty-or-invalid" });
-        var storedCartRows = await db.AccountCarts
+        await db.AccountCartAccessories.FromSqlInterpolated($"SELECT * FROM [Account].[CartAccessory] WITH (UPDLOCK, HOLDLOCK) WHERE [IdCart] = {cart.Id}").AsNoTracking().Select(item => item.Id).ToListAsync(ct);
+        var storedCartRows = await db.AccountCartItems
             .AsNoTracking()
-            .Join(
-                db.AccountCartItems
-                    .AsNoTracking(),
-                cart => cart.Id,
-                item => item.IdCart,
-                (cart, item) => new { cart, item })
             .Join(
                 db.SalesPlanReferences
                     .AsNoTracking(),
-                cartItem => cartItem.item.IdSalesPlan,
+                item => item.IdSalesPlan,
                 plan => plan.Id,
-                (cartItem, plan) => new { cartItem.cart, cartItem.item, plan })
-            .Where(cartItemPlan => cartItemPlan.cart.IdProfile == profileId)
+                (item, plan) => new { item, plan })
+            .Where(cartItemPlan => cartItemPlan.item.IdCart == cart.Id)
             .OrderBy(cartItemPlan => cartItemPlan.item.Id)
             .Select(cartItemPlan => new
             {
-                IdCart = cartItemPlan.cart.Id,
+                cartItemPlan.item.IdCart,
                 cartItemPlan.item.Id,
                 cartItemPlan.item.IdProduct,
                 cartItemPlan.item.IdSalesPlan,
@@ -516,12 +511,10 @@ public sealed class AccountCheckoutData(
         };
         db.StoreCustomerOrders.Add(order);
         await db.AccountCartAccessories
-            .Where(item => db.AccountCarts.AsNoTracking().Any(cart => cart.Id == item.IdCart && cart.IdProfile == profileId))
+            .Where(item => item.IdCart == cart.Id)
             .ExecuteDeleteAsync(ct);
         await db.AccountCartItems
-            .Where(item => db.AccountCarts
-                .AsNoTracking()
-                .Any(cart => cart.Id == item.IdCart && cart.IdProfile == profileId))
+            .Where(item => item.IdCart == cart.Id)
             .ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
 

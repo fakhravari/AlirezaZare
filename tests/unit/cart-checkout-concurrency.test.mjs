@@ -21,3 +21,13 @@ test('checkout locks the coupon before the cart and counts uses before recording
   const recordUsage = checkout.indexOf('db.StoreCouponUsages.Add(', start);
   assert.ok(couponLock > start && couponLock < cartLock && cartLock < countUses && countUses < recordUsage);
 });
+
+test('checkout locks accessory rows before reading cart items and deletes only the selected cart', () => {
+  const checkout = readFileSync('Data/Infrastructure/Account/AccountCheckoutData.cs', 'utf8');
+  const start = checkout.indexOf('Task<CheckoutResult> CheckoutAsync');
+  const accessoryLock = checkout.indexOf('FROM [Account].[CartAccessory] WITH (UPDLOCK, HOLDLOCK) WHERE [IdCart] = {cart.Id}', start);
+  const cartRows = checkout.indexOf('var storedCartRows', start);
+  assert.ok(accessoryLock > start && accessoryLock < cartRows);
+  assert.match(checkout, /db\.AccountCartAccessories\s*\.Where\(item => item\.IdCart == cart\.Id\)\s*\.ExecuteDeleteAsync/);
+  assert.match(checkout, /db\.AccountCartItems\s*\.Where\(item => item\.IdCart == cart\.Id\)\s*\.ExecuteDeleteAsync/);
+});
