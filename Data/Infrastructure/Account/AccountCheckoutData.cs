@@ -198,6 +198,18 @@ public sealed class AccountCheckoutData(
             paymentMethod != "zarinpal") return CheckoutResult.BadRequest(new { code = "invalid-checkout" });
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        Data.Domain.Account.Entities.AccountCoupon? appliedCoupon = null;
+        if (!string.IsNullOrWhiteSpace(requestedCouponCode))
+        {
+            string couponCode = NormalizeCouponCode(requestedCouponCode);
+            if (couponCode.Length is < 1 or > 32 || couponCode.Any(delegate (char character) { return !char.IsAsciiLetterOrDigit(character); }))
+                return CheckoutResult.BadRequest(new { code = "invalid-coupon" });
+
+            appliedCoupon = await db.AccountCoupons.FromSqlInterpolated($"SELECT * FROM [Store].[Coupon] WITH (UPDLOCK, HOLDLOCK) WHERE [Code] = {couponCode}").AsNoTracking().SingleOrDefaultAsync(ct);
+            if (appliedCoupon is null || !appliedCoupon.Enabled || (appliedCoupon.IdProfile.HasValue && appliedCoupon.IdProfile != profileId) || appliedCoupon.ExpiresOn < DateOnly.FromDateTime(DateTime.UtcNow))
+                return CheckoutResult.Conflict(new { code = "coupon-unavailable" });
+        }
+
         var cart = await db.AccountCarts.FromSqlInterpolated($"SELECT * FROM [Account].[Cart] WITH (UPDLOCK, HOLDLOCK) WHERE [IdProfile] = {profileId}").AsNoTracking().SingleOrDefaultAsync(ct);
         if (cart is null) return CheckoutResult.Conflict(new { code = "account-cart-empty-or-invalid" });
         var storedCartRows = await db.AccountCarts
@@ -439,22 +451,9 @@ public sealed class AccountCheckoutData(
         }
 
         decimal subtotal = priced.Sum(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) x) { return checked(x.UnitAmount * x.Line.Quantity); });
-        Data.Domain.Account.Entities.AccountCoupon? appliedCoupon = null;
         decimal couponDiscountAmount = 0;
-        if (!string.IsNullOrWhiteSpace(requestedCouponCode))
+        if (appliedCoupon is not null)
         {
-            string couponCode = NormalizeCouponCode(requestedCouponCode);
-            if (couponCode.Length is < 1 or > 32 || couponCode.Any(delegate (char character) { return !char.IsAsciiLetterOrDigit(character); }))
-                return CheckoutResult.BadRequest(new { code = "invalid-coupon" });
-
-            appliedCoupon = await db.AccountCoupons
-                .AsNoTracking()
-                .SingleOrDefaultAsync(item => item.Code == couponCode, ct);
-            if (appliedCoupon is null || !appliedCoupon.Enabled ||
-                (appliedCoupon.IdProfile.HasValue && appliedCoupon.IdProfile != profileId) ||
-                appliedCoupon.ExpiresOn < DateOnly.FromDateTime(DateTime.UtcNow))
-                return CheckoutResult.Conflict(new { code = "coupon-unavailable" });
-
             int couponUses = await db.StoreCouponUsages
                 .AsNoTracking()
                 .CountAsync(item => item.IdCoupon == appliedCoupon.Id, ct);
