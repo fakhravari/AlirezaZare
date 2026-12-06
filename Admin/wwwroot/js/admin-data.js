@@ -2569,7 +2569,7 @@
                 for (const [field, items] of [["brandId", data.brands], ["categoryId", data.categories], ["unitId", data.units]])
                     form.elements[field].replaceChildren(new Option("انتخاب کنید", ""), ...items.map(item => new Option(item.name, String(item.id))));
                 setProductUnitConversions(form, "create", data.units);
-                updateProductFinalPricePreview(form, product.finalPriceAmount);
+                updateProductFinalPricePreview(form);
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("product-create-modal")).show();
             }).catch(error => ui.notify(error.message || "دریافت اطلاعات ناموفق بود.", "danger"))
                 .finally(() => { productCreate.disabled = false; });
@@ -2693,7 +2693,7 @@
                         ? "پس از تغییر واحد پایه، واحدهای فرعی باید دوباره تنظیم شوند."
                         : "وضعیت اسناد مشخص نیست؛ تغییر واحد پایه ممکن نیست.";
                 ui.setPriceValue(form.elements.priceAmount, product.priceAmount ?? ""); form.elements.discountPercent.value = product.discountPercent ?? 0;
-                updateProductFinalPricePreview(form);
+                updateProductFinalPricePreview(form, product.finalPriceAmount);
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("product-editor-modal")).show();
             }).catch(error => ui.notify(error.message || "دریافت اطلاعات کالا ناموفق بود.", "danger"))
                 .finally(() => { productEdit.disabled = false; });
