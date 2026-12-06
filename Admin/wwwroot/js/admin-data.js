@@ -1106,7 +1106,7 @@
                 statusButton.textContent = item.isActive ? "خروج از انتشار" : "انتشار";
                 actions.append(statusButton);
             }
-            if (page.dataset.adminPage === "stock" && page.dataset.canMinimum === "true" && page.__adminRows[index]?.isRegularSalesPlan) {
+            if (page.dataset.adminPage === "stock" && page.dataset.canMinimum === "true") {
                 const minimum = document.createElement("button");
                 minimum.type = "button"; minimum.className = "btn btn-xs btn-default ms-1";
                 minimum.dataset.adminMinimum = String(index); minimum.textContent = "تنظیم حداقل";
@@ -3041,6 +3041,7 @@
             if (item && form) {
                 form.elements.warehouseId.value = item.idWarehouse;
                 form.elements.inventoryItemId.value = item.idInventoryItem;
+                form.elements.salesPlanId.value = item.idSalesPlanReference;
                 form.elements.minimumQuantity.value = item.minimumQuantity;
                 document.querySelector("[data-minimum-product]").textContent = `${item.productName}${item.variantName ? ` — ${item.variantName}` : ""} · ${item.companyName} / ${item.warehouseName} (${item.warehouseCode}) · ${item.salesPlanName}`;
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("admin-minimum-modal")).show();
@@ -3362,7 +3363,7 @@
         if (minimumForm) {
             event.preventDefault();
             if (minimumForm.dataset.saving === "true") return;
-            const body = { warehouseId: Number(minimumForm.elements.warehouseId.value), inventoryItemId: Number(minimumForm.elements.inventoryItemId.value), minimumQuantity: Number(minimumForm.elements.minimumQuantity.value) };
+            const body = { warehouseId: Number(minimumForm.elements.warehouseId.value), inventoryItemId: Number(minimumForm.elements.inventoryItemId.value), salesPlanId: Number(minimumForm.elements.salesPlanId.value), minimumQuantity: Number(minimumForm.elements.minimumQuantity.value) };
             const token = minimumForm.querySelector('[name="__RequestVerificationToken"]')?.value || "";
             const save = minimumForm.querySelector('[type="submit"]');
             minimumForm.dataset.saving = "true"; save.disabled = true;

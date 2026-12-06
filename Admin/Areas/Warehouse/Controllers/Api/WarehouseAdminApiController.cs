@@ -32,7 +32,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetMinimum([FromBody] MinimumStockInput input, CancellationToken cancellationToken)
     {
-        if (input.WarehouseId < 1 || input.InventoryItemId < 1 || input.MinimumQuantity < 0 ||
+        if (input.WarehouseId < 1 || input.InventoryItemId < 1 || input.SalesPlanId < 1 || input.MinimumQuantity < 0 ||
             input.MinimumQuantity > 999999999999999.999m)
             return ValidationProblem(detail: "انبار، کالا و حداقل موجودی نامعتبر است.", statusCode: 400);
 
@@ -40,12 +40,12 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
             return Forbid();
 
         decimal minimum = decimal.Truncate(input.MinimumQuantity * 1000m) / 1000m;
-        bool saved = await inventoryAdmin.SetMinimumStockAsync(input.WarehouseId, input.InventoryItemId, minimum,
+        bool saved = await inventoryAdmin.SetMinimumStockAsync(input.WarehouseId, input.InventoryItemId, input.SalesPlanId, minimum,
             cancellationToken);
         if (!saved)
-            return ValidationProblem(detail: "انبار یا قلم موجودی فعال نیست یا طرح عادی تعریف نشده است.", statusCode: 400);
+            return ValidationProblem(detail: "انبار، قلم موجودی یا طرح فعال نیست یا طرح به انبار متصل نیست.", statusCode: 400);
 
-        return Ok(new { minimumQuantity = minimum, message = "حداقل موجودی طرح عادی ذخیره شد." });
+        return Ok(new { minimumQuantity = minimum, message = "حداقل موجودی ذخیره شد." });
     }
 
     [HttpGet("stock")]
@@ -127,5 +127,5 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         .Select(delegate (global::System.Security.Claims.Claim claim) { return long.TryParse(claim.Value, out long id) ? id : 0; }).Where(delegate (long id) { return id > 0; }).ToHashSet();
     }
 
-    public sealed record MinimumStockInput(long WarehouseId, long InventoryItemId, decimal MinimumQuantity);
+    public sealed record MinimumStockInput(long WarehouseId, long InventoryItemId, long SalesPlanId, decimal MinimumQuantity);
 }

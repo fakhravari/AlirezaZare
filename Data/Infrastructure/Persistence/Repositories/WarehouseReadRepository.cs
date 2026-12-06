@@ -127,7 +127,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
                                          x.inventoryItem.ProductVariant.VariantName.Name.Contains(search)));
         if (lowStockOnly)
             query = query.Where(x =>
-                x.plan.IsRegular && x.balance != null && x.balance.MinimumQuantity > 0 &&
+                x.balance != null && x.balance.MinimumQuantity > 0 &&
                 x.balance.Quantity <= x.balance.MinimumQuantity);
 
         return await query.OrderBy(x => x.warehouse.Name).ThenBy(x => x.inventoryItem.Product.NameFa)
@@ -152,8 +152,8 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
                     x.unit.NameFa,
                     x.plan.IsRegular,
                     x.balance == null ? 0m : x.balance.Quantity,
-                    x.plan.IsRegular && x.balance != null ? x.balance.MinimumQuantity : 0m,
-                    x.plan.IsRegular && x.balance != null && x.balance.MinimumQuantity > 0 &&
+                    x.balance != null ? x.balance.MinimumQuantity : 0m,
+                    x.balance != null && x.balance.MinimumQuantity > 0 &&
                     x.balance.Quantity <= x.balance.MinimumQuantity,
                     x.inventoryItem.StorePurchaseLimit == null ? 0 : x.inventoryItem.StorePurchaseLimit.MaxCartQuantity)).ToListAsync(cancellationToken);
     }

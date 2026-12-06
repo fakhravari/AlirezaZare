@@ -8,7 +8,7 @@ namespace Shop.Data.Infrastructure.Warehouse;
 
 public sealed class WarehouseInventoryAdminService(ShopDbContext db) : IWarehouseInventoryAdminService
 {
-    public async Task<bool> SetMinimumStockAsync(long warehouseId, long inventoryItemId, decimal minimum,
+    public async Task<bool> SetMinimumStockAsync(long warehouseId, long inventoryItemId, long salesPlanId, decimal minimum,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
@@ -17,18 +17,16 @@ public sealed class WarehouseInventoryAdminService(ShopDbContext db) : IWarehous
                          cancellationToken) &&
                      await db.InventoryItems.AnyAsync(item => item.Id == inventoryItemId && item.IsActive &&
                          item.Product.IsWarehouseEnabled, cancellationToken);
-        long? regularPlanId = await db.SalesPlanReferences.AsNoTracking()
-            .Where(plan => plan.IsRegular && plan.IsActive).Select(plan => (long?)plan.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (!valid || !regularPlanId.HasValue) return false;
-        var balance = await db.StockBalances.FromSqlInterpolated($"SELECT * FROM [Warehouse].[StockBalance] WITH (UPDLOCK, HOLDLOCK) WHERE [IdWarehouse] = {warehouseId} AND [IdInventoryItem] = {inventoryItemId} AND [IdSalesPlanReference] = {regularPlanId.Value}")
+        bool linkedPlan = await db.WarehouseStockOwners.AnyAsync(link => link.IdWarehouse == warehouseId && link.IdSalesPlan == salesPlanId && db.SalesPlanReferences.Any(plan => plan.Id == salesPlanId && plan.IsActive), cancellationToken);
+        if (!valid || !linkedPlan) return false;
+        var balance = await db.StockBalances.FromSqlInterpolated($"SELECT * FROM [Warehouse].[StockBalance] WITH (UPDLOCK, HOLDLOCK) WHERE [IdWarehouse] = {warehouseId} AND [IdInventoryItem] = {inventoryItemId} AND [IdSalesPlanReference] = {salesPlanId}")
             .SingleOrDefaultAsync(cancellationToken);
         if (balance is null)
         {
             db.StockBalances.Add(new StockBalance
             {
                 IdWarehouse = warehouseId, IdInventoryItem = inventoryItemId,
-                IdSalesPlanReference = regularPlanId.Value, Quantity = 0, MinimumQuantity = minimum
+                IdSalesPlanReference = salesPlanId, Quantity = 0, MinimumQuantity = minimum
             });
         }
         else balance.MinimumQuantity = minimum;

@@ -44,7 +44,7 @@ test('contact messages render and report loading errors through shared helpers',
     <button data-contact-refresh></button></section>
     <div id="contact-message-modal"><div data-contact-sender></div><div data-contact-body></div><textarea data-contact-reply></textarea><div data-contact-reply-status></div><button data-contact-send-reply>ثبت پاسخ</button></div>`);
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
-  await page.evaluate(() => { window.bootstrap = {Modal: {getOrCreateInstance: () => ({show: () => { window.modalOpened = true; }})}}; window.AdminUI = {...AdminUI, notify: () => {}, getJson: async (url, options) => {
+  await page.evaluate(() => { window.swal = async () => true; window.bootstrap = {Modal: {getOrCreateInstance: () => ({show: () => { window.modalOpened = true; }})}}; window.AdminUI = {...AdminUI, notify: () => {}, getJson: async (url, options) => {
     if (window.fail) throw Error('خطای آزمایشی');
     if (options?.method === 'PUT') { window.savedReply = {url, body: JSON.parse(options.body)}; return {message: 'پاسخ ثبت شد', emailSent: false}; }
     if (String(url).endsWith('/statuses')) return [{code: 'new', nameFa: 'جدید', nameEn: 'New'}];
@@ -62,6 +62,7 @@ test('contact messages render and report loading errors through shared helpers',
   assert.equal(await page.locator('[data-contact-body]').textContent(), 'متن پیام');
   await page.locator('[data-contact-reply]').fill('پاسخ آزمایشی');
   await page.locator('[data-contact-send-reply]').click();
+  await page.getByText('پاسخ ثبت شد').waitFor();
   assert.deepEqual(await page.evaluate(() => window.savedReply), {url: '/messages/1/reply', body: {reply: 'پاسخ آزمایشی'}});
   assert.equal(await page.locator('[data-contact-reply-status]').textContent(), 'پاسخ ثبت شد');
   await page.evaluate(() => { window.fail = true; });
