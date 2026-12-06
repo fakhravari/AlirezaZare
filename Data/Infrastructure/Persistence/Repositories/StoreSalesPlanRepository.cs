@@ -11,10 +11,10 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
     public async Task<StoreSalesPlanSnapshot> ReadSalesPlanSnapshotAsync(CancellationToken cancellationToken)
     {
         var planEntities = await dbContext.SalesPlanReferences.AsNoTracking().Where(x => x.IdStockOwnerType == 1)
-            .OrderByDescending(x => x.IsRegular).ThenBy(x => x.Code).ToListAsync(cancellationToken);
+            .OrderByDescending(x => x.IsRegular).ThenBy(x => x.StoreSalesPlanKey).ToListAsync(cancellationToken);
         List<StoreSalesPlanRow> plans = planEntities.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference x)
         {
-            return new StoreSalesPlanRow(x.StoreSalesPlanKey, x.Code, x.DisplayName, x.PlanType, x.IsRegular, x.IsActive, x.StartsAtUtc, x.EndsAtUtc, x.Label, x.ShowCountdown);
+            return new StoreSalesPlanRow(x.StoreSalesPlanKey, x.StoreSalesPlanKey, x.DisplayName, x.StoreSalesPlanKey, x.IsRegular, x.IsActive, x.StartsAtUtc, x.EndsAtUtc, x.Label, x.ShowCountdown);
         })
             .ToList();
 

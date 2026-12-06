@@ -3867,9 +3867,6 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.Id)
                 .HasColumnType("bigint")
                 .UseIdentityColumn();
-            entity.Property(e => e.Code)
-                .HasColumnType("nvarchar(64)")
-                .HasMaxLength(64);
             entity.Property(e => e.CreatedAtUtc)
                 .HasColumnType("datetime2(3)")
                 .ValueGeneratedOnAdd()
@@ -3894,9 +3891,6 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.Label)
                 .HasColumnType("nvarchar(100)")
                 .HasMaxLength(100);
-            entity.Property(e => e.PlanType)
-                .HasColumnType("nvarchar(30)")
-                .HasMaxLength(30);
             entity.Property(e => e.ShowCountdown)
                 .HasColumnType("bit")
                 .ValueGeneratedOnAdd()
@@ -3906,9 +3900,6 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.StoreSalesPlanKey)
                 .HasColumnType("nvarchar(128)")
                 .HasMaxLength(128);
-            entity.Property(e => e.UpdatedAtUtc)
-                .HasColumnType("datetime2(3)");
-
             entity.HasIndex(e => e.IdStockOwnerType)
                 .HasDatabaseName("IX_SalesPlanReference_IdStockOwnerType");
 

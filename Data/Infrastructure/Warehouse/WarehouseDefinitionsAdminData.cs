@@ -770,22 +770,22 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (!User.IsInRole("system.full-access")) return Denied();
 
                 StockOwnerInput? input = Parse<StockOwnerInput>(payload);
-                if (input is null || !ValidCodeName(input.Code, input.DisplayName, 64, 200) ||
+                if (input is null || !ValidCodeName(input.StoreSalesPlanKey, input.DisplayName, 64, 200) ||
                     input.IdStockOwnerType is not (1 or 2))
                     return Validation("کد، نام و نوع مالک معتبر الزامی است.");
 
-                if (!System.Text.RegularExpressions.Regex.IsMatch(input.Code.Trim(), "^[a-z0-9]+(?:-[a-z0-9]+)*$"))
+                if (!System.Text.RegularExpressions.Regex.IsMatch(input.StoreSalesPlanKey.Trim(), "^[a-z0-9]+(?:-[a-z0-9]+)*$"))
                     return Validation("کد باید با حروف کوچک انگلیسی، عدد و خط تیره باشد.");
 
-                if (await db.SalesPlanReferences.AnyAsync(x => x.Id != id &&
-                                                               (x.StoreSalesPlanKey == input.Code.Trim() ||
-                                                                x.Code == input.Code.Trim()), cancellationToken))
+                if (await db.SalesPlanReferences.AnyAsync(x => x.Id != id && x.StoreSalesPlanKey == input.StoreSalesPlanKey.Trim(), cancellationToken))
                     return Conflict(new { detail = "این کد قبلاً ثبت شده است." });
 
                 SalesPlanReference? entity = id.HasValue
                     ? await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
                     : new();
                 if (entity is null) return Missing();
+
+                if (id.HasValue && entity.StoreSalesPlanKey != input.StoreSalesPlanKey.Trim()) return Validation("شناسهٔ انگلیسی مالک پس از ثبت قابل تغییر نیست.");
 
                 if (id.HasValue && entity.IdStockOwnerType != input.IdStockOwnerType)
                     return Conflict(new { detail = "نوع مالک موجود قابل تغییر نیست." });
@@ -797,12 +797,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
                 if (!id.HasValue)
                 {
-                    entity.StoreSalesPlanKey = input.Code.Trim();
+                    entity.StoreSalesPlanKey = input.StoreSalesPlanKey.Trim();
                     entity.IdStockOwnerType = input.IdStockOwnerType;
-                    entity.PlanType = input.IdStockOwnerType == 1 ? input.Code.Trim() : "owner";
                 }
 
-                entity.Code = input.Code.Trim();
                 entity.DisplayName = input.DisplayName.Trim();
                 entity.IsActive = input.IsActive;
 
@@ -1577,7 +1575,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         var owners = await db.SalesPlanReferences.AsNoTracking().OrderBy(x => x.DisplayName)
             .Select(x => new
-                { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IdStockOwnerType, x.Code, x.PlanType, x.IsActive, x.IsRegular })
+                { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IdStockOwnerType, x.IsActive, x.IsRegular })
             .ToListAsync(cancellationToken);
         var usedOwnerIds = (await GetUsedStockOwners().Where(x => x.IdStockOwnerType == 2).Select(x => x.Id).ToListAsync(cancellationToken)).ToHashSet();
         var warehouseLinks = await db.WarehouseStockOwners.AsNoTracking()
@@ -1598,8 +1596,6 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             owner.DisplayName,
             WarehouseLabel = labelsByOwner.GetValueOrDefault(owner.Id),
             owner.IdStockOwnerType,
-            owner.Code,
-            owner.PlanType,
             owner.IsActive,
             CanDelete = owner.IdStockOwnerType == 2 && !owner.IsRegular && !usedOwnerIds.Contains(owner.Id),
             DeleteBlockReason = owner.IdStockOwnerType != 2 || owner.IsRegular ? "فقط مالک کالا قابل حذف است و طرح فروش قابل حذف نیست." : usedOwnerIds.Contains(owner.Id) ? "این مالک در انبار یا فروشگاه استفاده شده و قابل حذف نیست." : null
@@ -1751,7 +1747,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
-    private sealed record StockOwnerInput(string Code, string DisplayName, byte IdStockOwnerType, bool IsActive);
+    private sealed record StockOwnerInput(string StoreSalesPlanKey, string DisplayName, byte IdStockOwnerType, bool IsActive);
 
     private sealed record CompanyInput(
         string Code,

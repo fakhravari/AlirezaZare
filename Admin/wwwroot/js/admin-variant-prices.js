@@ -135,7 +135,7 @@
             if (!page.isConnected) return;
             for (const plan of plans) {
                 const option = document.createElement("option");
-                option.value = String(plan.id); option.textContent = plan.displayName || plan.code;
+                option.value = String(plan.id); option.textContent = plan.displayName || plan.storeSalesPlanKey;
                 select.append(option);
             }
             select.disabled = false;
@@ -279,7 +279,7 @@
             const plans = await request(page, filterUrl(page, "/plans", "[data-plan-filter]"));
             if (!page.isConnected || serial !== page._planSerial) return;
             page._planSettings = plans;
-            form.elements.id.replaceChildren(new Option("انتخاب طرح", ""), ...plans.map(plan => new Option(`${plan.displayName} (${plan.code})`, String(plan.id))));
+            form.elements.id.replaceChildren(new Option("انتخاب طرح", ""), ...plans.map(plan => new Option(`${plan.displayName} (${plan.storeSalesPlanKey})`, String(plan.id))));
             if (selectedId && plans.some(plan => String(plan.id) === selectedId)) form.elements.id.value = selectedId;
             const selectedIndex = selectedId ? plans.findIndex(plan => String(plan.id) === selectedId) : -1;
             if (selectedIndex >= 0) page._planPage = Math.floor(selectedIndex / pageSize) + 1;
@@ -305,7 +305,7 @@
         list.replaceChildren(...plans.slice((page._planPage - 1) * pageSize, page._planPage * pageSize).map(plan => {
                 const row = document.createElement("tr");
                 const utcDate = value => value ? `${new Date(value).toISOString().slice(0, 16).replace("T", " ")}` : "بدون محدودیت";
-                row.append(cell(plan.displayName), cell(plan.code), cell(plan.planType || "—"), cell(utcDate(plan.startsAtUtc)), cell(utcDate(plan.endsAtUtc)));
+                row.append(cell(plan.displayName), cell(plan.storeSalesPlanKey), cell(utcDate(plan.startsAtUtc)), cell(utcDate(plan.endsAtUtc)));
                 const status = document.createElement("span"); status.className = "admin-sales-plans__badge";
                 status.dataset.active = String(plan.isActive);
                 status.textContent = plan.isRegular ? "فروش عادی" : plan.isActive ? "منتشرشده" : "غیرفعال / پیش‌نویس";
@@ -329,7 +329,7 @@
         const form = page.querySelector("[data-plan-settings]");
         const plan = page._planSettings?.find(item => String(item.id) === form.elements.id.value);
         form.querySelector("[data-plan-fields]").disabled = !plan;
-        form.querySelector("[data-plan-selection]").textContent = plan ? `طرح انتخاب‌شده: ${plan.displayName} (${plan.code})${plan.isRegular ? " — تنظیمات طرح عادی محدود است." : ""}` : "از فهرست بالا یک طرح انتخاب کنید.";
+        form.querySelector("[data-plan-selection]").textContent = plan ? `طرح انتخاب‌شده: ${plan.displayName} (${plan.storeSalesPlanKey})${plan.isRegular ? " — تنظیمات طرح عادی محدود است." : ""}` : "از فهرست بالا یک طرح انتخاب کنید.";
         const publication = form.querySelector("[data-plan-publication]");
         if (publication) {
             publication.hidden = !plan;
@@ -341,11 +341,9 @@
         window.AdminPersianDatePicker?.setValue(form.elements.endsAtUtc, utcValue(plan?.endsAtUtc));
         form.elements.label.value = plan?.label || "";
         form.elements.showCountdown.checked = !!plan?.showCountdown;
-        form.elements.code.value = plan?.code || "";
         form.elements.displayName.value = plan?.displayName || "";
-        form.elements.planType.value = plan?.planType || "";
         for (const name of ["startsAtUtc", "endsAtUtc", "showCountdown"]) form.elements[name].disabled = !plan || plan.isRegular;
-        for (const name of ["code", "displayName", "planType"]) form.elements[name].disabled = !plan || plan.isRegular;
+        form.elements.displayName.disabled = !plan || plan.isRegular;
         for (const selector of ["[data-plan-details-save]", "[data-plan-delete]"]) form.querySelector(selector).disabled = !plan || plan.isRegular;
         form.querySelector("[data-plan-publish]").disabled = !plan || plan.isRegular || plan.isActive;
         form.querySelector("[data-plan-unpublish]").disabled = !plan || plan.isRegular || !plan.isActive;
@@ -387,7 +385,7 @@
             planForm.elements.id.addEventListener("change", () => showPlanSettings(page));
             planForm.querySelector("[data-plan-details-save]").addEventListener("click", async event => {
                 const button = event.currentTarget, id = planForm.elements.id.value; button.disabled = true;
-                try { const result = await request(page, `${page.dataset.api}/plans/${encodeURIComponent(id)}/details`, "PUT", { code: planForm.elements.code.value, displayName: planForm.elements.displayName.value, planType: planForm.elements.planType.value }); ui.notify(result.message, "success"); await refreshPlans(id); }
+                try { const result = await request(page, `${page.dataset.api}/plans/${encodeURIComponent(id)}/details`, "PUT", { displayName: planForm.elements.displayName.value }); ui.notify(result.message, "success"); await refreshPlans(id); }
                 catch (error) { ui.notify(error.message || "ذخیرهٔ مشخصات ناموفق بود.", "danger"); button.disabled = false; }
             });
             for (const [selector, active] of [["[data-plan-publish]", true], ["[data-plan-unpublish]", false]]) planForm.querySelector(selector).addEventListener("click", async event => {

@@ -9,8 +9,8 @@ test('offer save buttons stay aligned when other actions are absent', {skip: !ex
   const page = await browser.newPage({viewport: {width: 1100, height: 700}});
   await page.route('https://example.test/**', route => route.request().url().includes('/product-offers')
     ? route.fulfill({json: {items: [
-      {productId: 1, productName: 'الف', productCode: '1', salesPlanId: 'sale', salesPlanName: 'طرح', priceAmount: 100},
-      {productId: 2, productName: 'ب', productCode: '2', salesPlanId: 'sale', salesPlanName: 'طرح', priceAmount: null}
+      {productId: 1, productName: 'الف', productCode: '1', salesPlanId: 7, salesPlanName: 'طرح', priceAmount: 100},
+      {productId: 2, productName: 'ب', productCode: '2', salesPlanId: 7, salesPlanName: 'طرح', priceAmount: null}
     ], total: 2, page: 1}})
     : route.request().url().includes('/price-plans') ? route.fulfill({json: []}) : route.fulfill({contentType: 'text/html', body: ''}));
   await page.goto('https://example.test/');
@@ -158,15 +158,15 @@ test('plan grid opens the selected plan in the editor modal', {skip: !existsSync
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.route('https://example.test/**', route => route.fulfill({json: [
-    {id: 1, displayName: 'طرح اول', code: 'one', planType: 'special', isActive: false},
-    {id: 2, displayName: 'طرح دوم', code: 'two', planType: 'special', isActive: true}
+    {id: 1, displayName: 'طرح اول', storeSalesPlanKey: 'one', isActive: false},
+    {id: 2, displayName: 'طرح دوم', storeSalesPlanKey: 'two', isActive: true}
   ]}));
   await page.goto('https://example.test/');
   await page.setContent(`<div data-store-variant-prices data-api="/api/prices" data-can-edit="true">
     <form data-plan-filter></form><form data-plan-create><button type="submit"></button></form>
     <span data-plan-count></span><table><tbody data-plan-list></tbody></table><span data-plan-status></span>
     <div id="plan-settings-modal"><form data-plan-settings><select name="id"></select><span data-plan-selection></span><span data-plan-publication></span><fieldset data-plan-fields>
-    <input name="code"><input name="displayName"><input name="planType"><input name="startsAtUtc"><input name="endsAtUtc"><input name="label"><input name="showCountdown" type="checkbox">
+    <input name="displayName"><input name="startsAtUtc"><input name="endsAtUtc"><input name="label"><input name="showCountdown" type="checkbox">
     <button type="button" data-plan-details-save></button><button type="button" data-plan-delete></button><button type="button" data-plan-publish></button><button type="button" data-plan-unpublish></button><button type="submit"></button></fieldset></form></div></div>`);
   await page.evaluate(() => { window.bootstrap = {Modal: {getOrCreateInstance: element => ({show: () => { element.dataset.open = 'true'; }})}}; });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
@@ -174,6 +174,6 @@ test('plan grid opens the selected plan in the editor modal', {skip: !existsSync
   await page.evaluate(() => window.AdminVariantPrices.initialize(document));
   await page.getByRole('button', {name: 'ویرایش طرح دوم'}).click();
   assert.equal(await page.locator('#plan-settings-modal').getAttribute('data-open'), 'true');
-  assert.equal(await page.locator('[data-plan-settings] [name=code]').inputValue(), 'two');
+  assert.equal(await page.locator('[data-plan-settings] [name=displayName]').inputValue(), 'طرح دوم');
   assert.match(await page.locator('[data-plan-publication]').textContent(), /منتشرشده/);
 });

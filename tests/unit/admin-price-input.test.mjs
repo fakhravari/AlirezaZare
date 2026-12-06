@@ -14,7 +14,7 @@ test('price inputs format digits, validate and send numeric variant prices', {sk
         await page.evaluate(body => window.savedPrices.push(JSON.parse(body)), request.postData());
         return route.fulfill({json: {message: 'ok'}});
       }
-      return route.fulfill({json: {items: [{variantId: 1, salesPlanId: 'regular', productName: 'کالا', variantName: 'آبی', salesPlanName: 'عادی', priceAmount: 1234567, discountPercent: 5, isEnabled: true}], total: 1, page: 1}});
+      return route.fulfill({json: {items: [{variantId: 1, salesPlanId: 7, productName: 'کالا', variantName: 'آبی', salesPlanName: 'عادی', priceAmount: 1234567, discountPercent: 5, isEnabled: true}], total: 1, page: 1}});
     }
     return route.fulfill({contentType: 'text/html', body: ''});
   });
@@ -63,7 +63,7 @@ test('bulk save validates drafts and retains failed rows for retry', {skip: !exi
         if (req.url().includes('/2/') && failSecond) return route.fulfill({status: 400, json: {detail: 'خطای آزمایشی'}});
         return route.fulfill({json: {saved: true}});
       }
-      return route.fulfill({json: {items: [1, 2].map(id => ({variantId: id, salesPlanId: 'regular', productName: `کالا ${id}`, variantName: 'آبی', salesPlanName: 'عادی', priceAmount: 1000, discountPercent: 0, isEnabled: true})), total: 2}});
+      return route.fulfill({json: {items: [1, 2].map(id => ({variantId: id, salesPlanId: 7, productName: `کالا ${id}`, variantName: 'آبی', salesPlanName: 'عادی', priceAmount: 1000, discountPercent: 0, isEnabled: true})), total: 2}});
     }
     return route.fulfill({contentType: 'text/html', body: ''});
   });
@@ -90,5 +90,5 @@ test('bulk save validates drafts and retains failed rows for retry', {skip: !exi
   await page.waitForFunction(() => document.querySelector('[data-price-save-all-status]').textContent === '۱ ردیف ذخیره شد.');
   assert.equal(await saveAll.isDisabled(), true);
   assert.equal(puts.length, 3);
-  assert.match(puts[2].url, /\/2\/regular$/);
+  assert.match(puts[2].url, /\/2\/7$/);
 });

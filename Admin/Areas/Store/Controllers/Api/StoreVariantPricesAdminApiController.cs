@@ -93,7 +93,7 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
 
     [HttpPut("{variantId:long}/{salesPlanId}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(long variantId, string salesPlanId, [FromBody] VariantPlanPriceInput input,
+    public async Task<IActionResult> Save(long variantId, long salesPlanId, [FromBody] VariantPlanPriceInput input,
         CancellationToken cancellationToken)
     {
         return Respond(await data.Save(variantId, salesPlanId, input, cancellationToken));
@@ -115,14 +115,14 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
 
     [HttpPut("product-offers/{productId:long}/{salesPlanId}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveProductOffer(long productId, string salesPlanId,
+    public async Task<IActionResult> SaveProductOffer(long productId, long salesPlanId,
         [FromBody] ProductOfferInput input, CancellationToken cancellationToken)
     {
         return Respond(await data.SaveProductOffer(productId, salesPlanId, input, cancellationToken));
     }
 
     [HttpGet("product-offers/{productId:long}/{salesPlanId}/accessories")]
-    public async Task<IActionResult> OfferAccessories(decimal productId, string salesPlanId,
+    public async Task<IActionResult> OfferAccessories(decimal productId, long salesPlanId,
         CancellationToken cancellationToken)
     {
         return Respond(await data.OfferAccessories(productId, salesPlanId, cancellationToken));
@@ -130,14 +130,14 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
 
     [HttpPut("product-offers/{productId:long}/{salesPlanId}/accessories/{accessoryId:long}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveOfferAccessory(decimal productId, string salesPlanId, decimal accessoryId,
+    public async Task<IActionResult> SaveOfferAccessory(decimal productId, long salesPlanId, decimal accessoryId,
         [FromBody] OfferAccessoryInput input, CancellationToken cancellationToken)
     {
         return Respond(await data.SaveOfferAccessory(productId, salesPlanId, accessoryId, input, cancellationToken));
     }
 
     [HttpGet("product-offers/{productId:long}/{salesPlanId}/specifications")]
-    public async Task<IActionResult> OfferSpecifications(decimal productId, string salesPlanId,
+    public async Task<IActionResult> OfferSpecifications(decimal productId, long salesPlanId,
         CancellationToken cancellationToken)
     {
         return Respond(await data.OfferSpecifications(productId, salesPlanId, cancellationToken));
@@ -145,7 +145,7 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
 
     [HttpPut("product-offers/{productId:long}/{salesPlanId}/specifications")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveOfferSpecifications(decimal productId, string salesPlanId,
+    public async Task<IActionResult> SaveOfferSpecifications(decimal productId, long salesPlanId,
         [FromBody] List<OfferSpecification> input, CancellationToken cancellationToken)
     {
         return Respond(await data.SaveOfferSpecifications(productId, salesPlanId, input, cancellationToken));

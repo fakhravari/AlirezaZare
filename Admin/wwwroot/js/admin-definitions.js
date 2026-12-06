@@ -9,7 +9,7 @@
     const fmt = new Intl.NumberFormat("fa-IR");
     const conversionFmt = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 9 });
     const configs = {
-        "stock-owners": { fields: [["code", "کد", "text", true], ["displayName", "نام فارسی", "text", true], ["idStockOwnerType", "نوع", "select", true, [["1", "طرح فروش"], ["2", "مالک"]]]], columns: [["code", "کد"], ["displayName", "نام فارسی"], ["warehouseLabel", "شرکت / انبار"], ["idStockOwnerType", "نوع", "ownerType"], ["isActive", "وضعیت", "active"]] },
+        "stock-owners": { fields: [["storeSalesPlanKey", "شناسهٔ انگلیسی", "text", true], ["displayName", "نام فارسی", "text", true], ["idStockOwnerType", "نوع", "select", true, [["1", "طرح فروش"], ["2", "مالک"]]]], columns: [["storeSalesPlanKey", "شناسهٔ انگلیسی"], ["displayName", "نام فارسی"], ["warehouseLabel", "شرکت / انبار"], ["idStockOwnerType", "نوع", "ownerType"], ["isActive", "وضعیت", "active"]] },
         companies: { fields: [["code", "کد شرکت", "text", true], ["name", "نام شرکت", "text", true], ["phone", "تلفن", "text"], ["address", "آدرس", "textarea"], ["description", "توضیحات", "textarea"]], columns: [["code", "کد"], ["name", "شرکت"], ["phone", "تلفن"], ["address", "آدرس"], ["description", "توضیحات"], ["isActive", "وضعیت", "active"]] },
         warehouses: { fields: [["companyId", "شرکت", "companies", true], ["code", "کد انبار", "text", true], ["name", "نام انبار", "text", true], ["isSalesWarehouse", "انبار فروش است", "checkbox"], ["ownerSalesPlanId", "مالک پیش‌فرض انبار", "plans"]], columns: [["warehouseLabel", "شرکت / انبار"], ["isSalesWarehouse", "انبار فروش", "affects"], ["ownerSalesPlan", "مالک پیش‌فرض"], ["isActive", "وضعیت", "active"]] },
         references: { fields: [["name", "نام مرجع", "text", true], ["partyType", "نوع مرجع", "select", true, [["Person", "شخص"], ["Organization", "سازمان"], ["Warehouse", "انبار"], ["Other", "سایر"]]], ["warehouseId", "انبار مرتبط", "warehouses"], ["externalPartyKey", "شناسهٔ بیرونی", "text"]], columns: [["name", "نام"], ["partyType", "نوع"], ["idWarehouse", "شناسهٔ انبار"], ["isActive", "وضعیت", "active"]] },
@@ -664,6 +664,7 @@
                 ? [originalField[0], originalField[1], "product-fixed", false] : originalField;
             addField(host, field, data || (page.dataset.definitionSection === "units" ? { isActive: true } : {}), lookups, variantTree, page);
         }
+        if (page.dataset.definitionSection === "stock-owners" && data?.id) form.elements.namedItem("storeSalesPlanKey").readOnly = true;
         if (page.dataset.definitionSection === "references") {
             const partyType = form.elements.namedItem("partyType");
             const warehouse = form.elements.namedItem("warehouseId");

@@ -31,7 +31,7 @@ public interface IStoreVariantPricesAdminData
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default);
-    Task<AdminOperationResult> Save(long variantId, string salesPlanId, VariantPlanPriceInput input,
+    Task<AdminOperationResult> Save(long variantId, long salesPlanId, VariantPlanPriceInput input,
         CancellationToken cancellationToken);
     Task<AdminOperationResult> ProductOffers(
         string? q,
@@ -42,15 +42,15 @@ public interface IStoreVariantPricesAdminData
         int page = 1,
         int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default);
-    Task<AdminOperationResult> SaveProductOffer(long productId, string salesPlanId,
+    Task<AdminOperationResult> SaveProductOffer(long productId, long salesPlanId,
         ProductOfferInput input, CancellationToken cancellationToken);
-    Task<AdminOperationResult> OfferAccessories(decimal productId, string salesPlanId,
+    Task<AdminOperationResult> OfferAccessories(decimal productId, long salesPlanId,
         CancellationToken cancellationToken);
-    Task<AdminOperationResult> SaveOfferAccessory(decimal productId, string salesPlanId, decimal accessoryId,
+    Task<AdminOperationResult> SaveOfferAccessory(decimal productId, long salesPlanId, decimal accessoryId,
         OfferAccessoryInput input, CancellationToken cancellationToken);
-    Task<AdminOperationResult> OfferSpecifications(decimal productId, string salesPlanId,
+    Task<AdminOperationResult> OfferSpecifications(decimal productId, long salesPlanId,
         CancellationToken cancellationToken);
-    Task<AdminOperationResult> SaveOfferSpecifications(decimal productId, string salesPlanId,
+    Task<AdminOperationResult> SaveOfferSpecifications(decimal productId, long salesPlanId,
         List<OfferSpecification> input, CancellationToken cancellationToken);
 }
 
@@ -64,9 +64,7 @@ public sealed record PlanSettingsInput(
 
 public sealed record PlanInput(
     string? Key,
-    string? Code,
     string? DisplayName,
-    string? PlanType,
     DateTimeOffset? StartsAtUtc,
     DateTimeOffset? EndsAtUtc,
     string? Label,

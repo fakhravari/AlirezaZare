@@ -86,7 +86,7 @@ Migration `075-sample-accessory-price-version.sql` اطمینان می‌دهد 
 
 مرجع جریان خرید: [سبد](cart.md)، مرجع schema: [پایگاه داده](../architecture/database.md)، مرجع داده‌های runtime: [منابع داده](../architecture/data-sources.md).
 
-در `Warehouse.SalesPlanReference`، کلید بیرونی طرح `StoreSalesPlanKey`، نام نمایشی `DisplayName`، وضعیت طرح `IsActive` و پرچم طرح عادی `IsRegular` منبع معتبرند. ستون‌های قدیمی تکراری `SalesPlanKey`، `Name`، `IsDefault` و `IsEnabled` حذف شده‌اند؛ جزئیات انتقال و کنترل داده در [راهنمای پایگاه داده](../architecture/database.md) و migration ۱۳۵ است.
+در `Warehouse.SalesPlanReference`، شناسهٔ عددی `Id` کلید عملیات مدیریت و `StoreSalesPlanKey` شناسهٔ انگلیسی پایدار و یکتای فروشگاه است. این شناسه حداکثر ۶۴ نویسه و شامل حروف کوچک انگلیسی و عدد با جداکنندهٔ خط تیره است و پس از ثبت تغییر نمی‌کند. نام فارسی در `DisplayName`، وضعیت در `IsActive` و پرچم طرح عادی در `IsRegular` نگهداری می‌شود. پاسخ‌های قدیمی فروشگاه همچنان `code` و `type` دارند و هر دو از همان شناسهٔ انگلیسی ساخته می‌شوند؛ دسته‌بندی ویژهٔ `digi-time` بر پایهٔ همین شناسه است. مهاجرت ۲۰۲ مقدارهای قبلی `Code`، `PlanType` و `UpdatedAtUtc` را بایگانی و ستون‌ها را حذف می‌کند. وضعیت اجرا و سازگاری در [راهنمای پایگاه داده](../architecture/database.md) آمده است.
 
 بررسی: plan نامعتبر/منقضی، چند offer برای یک کالا، قیمت variant انبار، تغییر قیمت بین مشاهده و checkout، و نگهداری ID قیمت در order item.
 

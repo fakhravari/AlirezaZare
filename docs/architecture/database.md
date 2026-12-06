@@ -1,5 +1,7 @@
 # مدل و زیرساخت پایگاه داده
 
+Migration `202-consolidate-sales-plan-identifiers.sql` شناسه‌های انگلیسی موجود را بررسی می‌کند، مقادیر پیشین `Code`، `PlanType` و `UpdatedAtUtc` را در `Store.LegacySalesPlanFields` بایگانی و این سه ستون را از `Warehouse.SalesPlanReference` حذف می‌کند. شناسهٔ عددی و `StoreSalesPlanKey` حفظ می‌شوند. این migration در این تغییر آماده شده و اجرای آن روی پایگاه تأیید نشده است؛ نسخهٔ قدیمی برنامه با schema جدید سازگار نیست و استقرار کد و migration باید هماهنگ باشد. قرارداد مصرف در [راهنمای طرح‌های فروش](../store/sales-plans.md) است.
+
 Migration `196-payment-institution-logo-required.sql` پس از migration ۱۹۵ برای لوگوهای خالی مؤسسه‌های پرداخت، مسیر نشان موجود زرین‌پال و اسنپ‌پی را مطابق شناسه یا در سایر موارد `content/payments/payment-placeholder.svg` ثبت می‌کند و ستون `Store.Bank.LogoPath` را با محدودیت مقدار غیرخالی اجباری می‌سازد. در ۵ دسامبر ۲۰۲۶ روی `bsshopir_fakhravari` اجرا و نبود مسیر خالی تأیید شد؛ ۴۴ مؤسسه نشان پیش‌فرض دارند. فایل‌های نشان پیش از اجرا روی FTP بارگذاری یا تطبیق داده شدند. وضعیت سایر پایگاه‌ها مستقل است.
 
 Migration `195-brand-logo-and-sort-order.sql` پس از migration ۱۹۴ مسیر نشان خالی برندها را به `content/brands/brand-placeholder.svg` تغییر می‌دهد، `LogoPath` را غیرتهی می‌کند و ستون `SortOrder` با مقدار پیش‌فرض صفر و محدودیت نامنفی اضافه می‌کند. در ۵ دسامبر ۲۰۲۶ روی `bsshopir_fakhravari` اجرا و نبود مسیر خالی و وجود ستون ترتیب تأیید شد؛ پنج برند نشان پیش‌فرض دارند. نشان پیش‌فرض پیش از اجرا روی FTP بارگذاری شد.
