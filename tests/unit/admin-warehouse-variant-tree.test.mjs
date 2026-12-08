@@ -77,6 +77,8 @@ test('shared variant name tree creates children and edits existing nodes', {skip
   assert.equal(await form.locator('[name=idParent] option[value="2"]').count(), 0);
   assert.equal(await form.locator('[name=idParent] option[value="1"]').textContent(), 'رنگ');
   assert.equal(await page.locator('[data-variant-name-tree] button[title="گروه دارای فرزند است."]').isEnabled(), false);
+  assert.equal(await page.getByRole('button', {name: 'بازکردن رنگ'}).getAttribute('aria-expanded'), 'false');
+  await page.getByRole('button', {name: 'بازکردن رنگ'}).click();
   await page.getByRole('button', {name: 'فعال‌سازی', exact: true}).click();
   await page.waitForFunction(() => window.requests.some(r => r.url === '/api/variant-names/3/activate'));
   await form.locator('[name=idParent]').selectOption('1');
@@ -84,6 +86,7 @@ test('shared variant name tree creates children and edits existing nodes', {skip
   await form.locator('[type=submit]').click();
   await page.waitForFunction(() => window.requests.some(r => r.body?.name === 'سبز'));
   assert.deepEqual((await page.evaluate(() => window.requests.find(r => r.body?.name === 'سبز'))).body, {name: 'سبز', idParent: 1});
+  await page.getByRole('button', {name: 'بازکردن رنگ'}).click();
   await page.getByRole('button', {name: 'ویرایش'}).last().click();
   assert.equal(await form.locator('[name=name]').inputValue(), 'آبی');
   await form.locator('[name=name]').fill('لاجوردی');

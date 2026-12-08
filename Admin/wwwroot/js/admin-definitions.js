@@ -799,7 +799,7 @@
                 const li = element("li", null, "admin-permission-node");
                 li.setAttribute("role", "treeitem");
                 const row = element("div", null, "admin-permission-row");
-                const expanded = parentId == null && childNodes.length > 0;
+                const expanded = false;
                 if (childNodes.length) {
                     li.setAttribute("aria-expanded", String(expanded));
                     const toggle = element("button", null, "admin-permission-toggle");

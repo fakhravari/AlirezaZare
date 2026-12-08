@@ -2223,7 +2223,7 @@ public partial class ShopDbContext : DbContext
 
             entity.HasIndex(e => new { e.Kind, e.Name })
                 .HasDatabaseName("UQ_Store_CatalogFeature_Kind_Name")
-                .IsUnique().HasFilter("[IdParent] IS NULL");
+                .IsUnique();
             entity.HasIndex(e => new { e.IdParent, e.Name })
                 .HasDatabaseName("UQ_Store_CatalogFeature_Parent_Name")
                 .IsUnique().HasFilter("[IdParent] IS NOT NULL");

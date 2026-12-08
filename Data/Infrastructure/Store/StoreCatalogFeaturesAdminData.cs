@@ -20,7 +20,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             return CatalogFeatureRenameStatus.InvalidName;
         if (IsColorFeature(feature) && !IsColorFeatureName(name))
             return CatalogFeatureRenameStatus.InvalidMetadata;
-        if (await db.StoreCatalogFeatures.AnyAsync(x => x.Id != featureId && x.IdParent == null && x.Kind == feature.Kind && x.Name == name,
+        if (await db.StoreCatalogFeatures.AnyAsync(x => x.Id != featureId && x.Kind == feature.Kind && x.Name == name,
                 cancellationToken)) return CatalogFeatureRenameStatus.Duplicate;
         if (feature.Kind == StoreCatalogFeatureKinds.PriceVariant)
         {
@@ -57,7 +57,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         if (feature is null || value is null) return CatalogFeatureRenameStatus.NotFound;
         if (name.Length < 1 || name.Length > (feature.Kind == StoreCatalogFeatureKinds.PriceVariant ? 100 : 300))
             return CatalogFeatureRenameStatus.InvalidName;
-        if (await db.StoreCatalogFeatures.AnyAsync(x => x.Id != valueId && x.IdParent == featureId && x.Name == name,
+        if (await db.StoreCatalogFeatures.AnyAsync(x => x.Id != valueId && x.Kind == feature.Kind && x.Name == name,
                 cancellationToken)) return CatalogFeatureRenameStatus.Duplicate;
         if (IsColorFeature(feature) && (valueKey is not null || nameEn is not null || hexCode is not null))
         {
@@ -186,7 +186,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
     public async Task<CatalogFeatureMutationResult> CreateFeatureAsync(string name, byte kind, string? iconClass,
         CancellationToken cancellationToken)
     {
-        if (await db.StoreCatalogFeatures.AnyAsync(x => x.IdParent == null && x.Kind == kind && x.Name == name, cancellationToken))
+        if (await db.StoreCatalogFeatures.AnyAsync(x => x.Kind == kind && x.Name == name, cancellationToken))
             return new CatalogFeatureMutationResult(CatalogFeatureMutationStatus.Duplicate, 0, name, kind);
         var feature = new StoreCatalogFeature { Name = name, Kind = kind, IconClass = iconClass };
         db.StoreCatalogFeatures.Add(feature);
@@ -214,7 +214,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         bool isColor = IsColorFeature(feature);
         if (isColor && !IsValidColorMetadata(valueKey, nameEn, hexCode))
             return new CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus.InvalidMetadata, 0, name);
-        if (await db.StoreCatalogFeatures.AnyAsync(x => x.IdParent == featureId && x.Name == name,
+        if (await db.StoreCatalogFeatures.AnyAsync(x => x.Kind == feature.Kind && x.Name == name,
                 cancellationToken))
             return new CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus.Duplicate, 0, name);
         if (isColor && await db.StoreCatalogFeatures.AnyAsync(x => x.IdParent == featureId &&
