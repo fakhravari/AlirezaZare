@@ -546,6 +546,9 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     background-color: #fff;
 }
 
+.dt-container .dt-search input { width: 16rem; max-width: 100%; }
+.dt-container .dt-length select { min-width: 5rem; padding-left: 2rem; }
+
 .admin-header-profile {
     gap: .55rem;
     border: 0;

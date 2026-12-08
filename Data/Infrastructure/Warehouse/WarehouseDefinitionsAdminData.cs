@@ -1690,7 +1690,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 })
             .ToListAsync(cancellationToken);
 
-        return Success(new { companies, warehouses, plans, units, products });
+        var variantProducts = await db.Products.AsNoTracking().OrderBy(product => product.NameFa)
+            .Select(product => new { product.Id, Name = product.NameFa }).ToListAsync(cancellationToken);
+
+        return Success(new { companies, warehouses, plans, units, products, variantProducts });
     }
 
     private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)

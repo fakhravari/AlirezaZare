@@ -16,7 +16,7 @@ test('variant editor fixes the product and saves attributes selected from its tr
         window.requests.push({url, method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null});
         if (url.endsWith('/variant-names')) return [{id:1,idParent:null,name:'رنگ',isActive:true},{id:11,idParent:1,name:'آبی',isActive:true}];
         if (url.endsWith('/variants')) return [{id: 21, idProduct: 10, productName: 'کالای نمونه', productCode: 'az-123', name: 'آبی', idVariantName: 11, isDefault: true, isActive: true, attributes: [{attributeId: 5, valueId: 8, key: 'color', label: 'رنگ', value: 'black', display: 'مشکی'}]}];
-        if (url.endsWith('/lookups')) return {warehouses: [], products: [{id: 10, name: 'کالای نمونه'}]};
+        if (url.endsWith('/lookups')) return {warehouses: [], products: [{id: 10, name: 'کالای نمونه'}], variantProducts: [{id: 10, name: 'کالای نمونه'}, {id: 20, name: 'کالای بدون واحد اصلی'}]};
         if (url.includes('/variant-options/10')) return [{id: 5, key: 'color', label: 'رنگ', values: [{id: 8, key: 'black', label: 'مشکی'}, {id: 9, key: 'white', label: 'سفید'}]}];
         return {id: 21, message: 'ذخیره شد'};
       }
@@ -27,6 +27,8 @@ test('variant editor fixes the product and saves attributes selected from its tr
   const productCell = page.locator('[data-definition-rows] tr').first().locator('td').first();
   assert.equal(await productCell.locator('span').textContent(), 'کالای نمونه');
   assert.equal(await productCell.locator('small').textContent(), 'کد: az-123');
+  await page.locator('[data-definition-create]').click();
+  assert.equal(await page.locator('select[name="productId"] option[value="20"]').textContent(), 'کالای بدون واحد اصلی');
   await page.getByRole('button', {name: 'ویرایش'}).click();
 
   const product = page.locator('[data-definition-fields] input[readonly]');

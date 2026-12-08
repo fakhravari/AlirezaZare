@@ -334,7 +334,7 @@
                 .then(([features, productData]) => {
                     if (form.elements.productId.value !== id) return;
                     const allowed = new Set(productData.featureIds.map(String));
-                    const selected = new Set(productData.selections.map(item => `${item.idFeature}:${item.idFeatureValue}`));
+                    const selected = new Set(productData.selections.map(item => `${item.featureId}:${item.valueId}`));
                     for (const feature of features.filter(item => item.kind === 2 && item.isActive && allowed.has(String(item.id)))) {
                         const tree = document.createElement("ul"); tree.className = "admin-permission-list";
                         const featureNode = document.createElement("li"); featureNode.className = "admin-permission-node";

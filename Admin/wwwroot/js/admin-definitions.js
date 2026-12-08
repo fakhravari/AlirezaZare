@@ -651,7 +651,7 @@
                 .map(item => String(item.idWarehouse)));
             lookups.warehouses = (lookups.warehouses || []).filter(item => !linkedWarehouseIds.has(String(item.id)));
         }
-        if (page.dataset.definitionSection === "variants") lookups.variantNames = variantNames.get(page) || [];
+        if (page.dataset.definitionSection === "variants") { lookups.products = lookups.variantProducts || []; lookups.variantNames = variantNames.get(page) || []; }
         let variantTree = [];
         if (page.dataset.definitionSection === "variants" && data?.productId)
             variantTree = await request(page, `${page.dataset.api}/variant-options/${encodeURIComponent(data.productId)}${data.id ? `?variantId=${encodeURIComponent(data.id)}` : ""}`);
