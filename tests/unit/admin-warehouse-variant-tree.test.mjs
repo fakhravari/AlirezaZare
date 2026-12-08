@@ -22,8 +22,15 @@ test('variant creation sends checked tree names in one request', {skip: !existsS
   await page.evaluate(() => window.AdminDefinitions.initialize(document));
   await page.locator('[data-definition-create]').click();
   await page.locator('select[name="productId"]').selectOption('33');
+  assert.equal(await page.getByRole('button', {name: 'بازکردن رنگ'}).getAttribute('aria-expanded'), 'false');
+  await page.getByLabel('رنگ', {exact: true}).check();
+  assert.equal(await page.locator('#variant-name-choice-2').isChecked(), true);
+  assert.equal(await page.locator('#variant-name-choice-3').isChecked(), true);
+  await page.getByLabel('رنگ', {exact: true}).uncheck();
+  await page.getByRole('button', {name: 'بازکردن رنگ'}).click();
   await page.getByLabel('آبی', {exact: true}).check();
   await page.getByLabel('قرمز', {exact: true}).check();
+  assert.equal(await page.getByLabel('رنگ', {exact: true}).evaluate(input => input.indeterminate), true);
   assert.equal(await page.getByLabel('قدیمی', {exact: true}).count(), 0);
   await page.locator('[data-definition-form] button[type="submit"]').click();
   await page.waitForFunction(() => window.requests.some(request => request.method === 'POST'));

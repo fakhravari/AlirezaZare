@@ -270,7 +270,7 @@
         }
         const table = page.querySelector("[data-admin-datatable]");
         if (page.dataset.definitionSection === "voucher-types") { table.dataset.adminGroupColumn = "1"; table.dataset.adminOrderColumn = "2"; }
-        if (page.dataset.definitionSection === "variants") table.dataset.adminGroupColumn = "0";
+        if (page.dataset.definitionSection === "variants") { table.dataset.adminGroupColumn = "0"; table.dataset.adminGroupsCollapsed = "true"; }
         ui.refreshDataTable(table);
         setStatus(page, visibleRows.length ? "" : (referenceType ? "مرجعی با این نوع پیدا نشد." : (productFilter.size || statusFilter) ? "تنوعی با این فیلترها پیدا نشد." : "موردی ثبت نشده است."));
     }
@@ -515,24 +515,53 @@
         const wrap = element("div", null, "mb-3");
         if (type === "variant-name-tree") {
             const caption = element("div", "نام‌های تنوع", "form-label");
-            const hint = element("div", "نام‌های موردنظر را انتخاب کنید؛ ویژگی‌های انتخاب‌شده برای همهٔ آن‌ها یکسان ثبت می‌شود.", "form-text mb-2");
-            const tree = element("div", null, "border rounded p-2 overflow-auto");
+            const hint = element("div", "با انتخاب هر گروه، خود گروه و همهٔ زیرمجموعه‌های آن انتخاب می‌شوند؛ ویژگی‌ها برای همه یکسان ثبت می‌شوند.", "form-text mb-2");
+            const tree = element("div", null, "admin-permission-tree border rounded p-2 overflow-auto");
             tree.style.maxHeight = "240px";
+            tree.setAttribute("role", "tree"); tree.setAttribute("aria-label", "نام‌های تنوع");
             const nodes = (lookups.variantNames || []).filter(node => node.isActive);
-            const appendNodes = (parentId, container) => {
+            const appendNodes = parentId => {
+                const list = element("ul", null, "admin-permission-list"); list.setAttribute("role", "group");
                 for (const node of nodes.filter(item => String(item.idParent ?? "") === String(parentId ?? ""))) {
-                    const row = element("div", null, "form-check mb-1");
-                    const checkbox = element("input", null, "form-check-input");
+                    const item = element("li", null, "admin-permission-node"); item.setAttribute("role", "treeitem");
+                    const row = element("div", null, "admin-permission-row");
+                    const children = appendNodes(node.id);
+                    if (children.childElementCount) {
+                        const toggle = element("button", null, "admin-permission-toggle"); toggle.type = "button";
+                        toggle.setAttribute("aria-expanded", "false"); toggle.setAttribute("aria-label", `بازکردن ${node.name}`);
+                        item.setAttribute("aria-expanded", "false"); children.hidden = true;
+                        toggle.append(element("span", "›", "admin-permission-chevron"));
+                        toggle.addEventListener("click", () => {
+                            const open = toggle.getAttribute("aria-expanded") !== "true";
+                            toggle.setAttribute("aria-expanded", String(open)); toggle.setAttribute("aria-label", `${open ? "بستن" : "بازکردن"} ${node.name}`);
+                            item.setAttribute("aria-expanded", String(open)); children.hidden = !open;
+                        });
+                        row.append(toggle);
+                    } else row.append(element("span", null, "admin-permission-toggle-spacer"));
+                    const choice = element("label", null, "admin-permission-choice");
+                    const checkbox = element("input", null, "admin-permission-checkbox");
                     checkbox.type = "checkbox"; checkbox.value = String(node.id); checkbox.id = `variant-name-choice-${node.id}`; checkbox.dataset.variantNameChoice = "";
-                    const text = element("label", node.name, "form-check-label"); text.htmlFor = checkbox.id;
-                    row.append(checkbox, text); container.append(row);
-                    const children = element("div", null, "me-4");
-                    appendNodes(node.id, children);
-                    if (children.childElementCount) container.append(children);
+                    checkbox.addEventListener("change", () => {
+                        checkbox.indeterminate = false;
+                        for (const descendant of children.querySelectorAll("[data-variant-name-choice]")) { descendant.checked = checkbox.checked; descendant.indeterminate = false; }
+                        let parent = item.parentElement?.closest(".admin-permission-node");
+                        while (parent) {
+                            const parentCheckbox = parent.querySelector(":scope > .admin-permission-row [data-variant-name-choice]");
+                            const childCheckboxes = [...parent.querySelectorAll(":scope > .admin-permission-list > .admin-permission-node > .admin-permission-row [data-variant-name-choice]")];
+                            if (!checkbox.checked) parentCheckbox.checked = false;
+                            parentCheckbox.indeterminate = !parentCheckbox.checked && childCheckboxes.some(child => child.checked || child.indeterminate);
+                            parent = parent.parentElement?.closest(".admin-permission-node");
+                        }
+                    });
+                    choice.append(checkbox, element("span", node.name, "admin-permission-name")); row.append(choice); item.append(row);
+                    if (children.childElementCount) item.append(children);
+                    list.append(item);
                 }
+                return list;
             };
-            appendNodes(null, tree);
-            if (!tree.childElementCount) tree.append(element("div", "نام تنوع فعالی تعریف نشده است.", "text-muted"));
+            const roots = appendNodes(null);
+            if (roots.childElementCount) tree.append(roots);
+            else tree.append(element("div", "نام تنوع فعالی تعریف نشده است.", "text-muted"));
             wrap.append(caption, hint, tree); host.append(wrap); return;
         }
         if (type === "attributes") {

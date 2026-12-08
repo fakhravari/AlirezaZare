@@ -775,6 +775,7 @@
 
     const dataTableInstances = new WeakMap();
     const collapsedTableGroups = new WeakMap();
+    const seenTableGroups = new WeakMap();
 
     function destroyDataTable(table) {
         if (!table) return;
@@ -858,6 +859,8 @@
         const orderColumn = table.dataset.adminOrderColumn == null ? null : Number(table.dataset.adminOrderColumn);
         const collapsedGroups = collapsedTableGroups.get(table) || new Set();
         collapsedTableGroups.set(table, collapsedGroups);
+        const seenGroups = seenTableGroups.get(table) || new Set();
+        seenTableGroups.set(table, seenGroups);
         const pageLength = Number(table.dataset.adminPageLength) || 25;
         const pageLengths = [...new Set([10, pageLength, 25, 50, 100])].sort((a, b) => a - b);
         const supportsButtons = window.DataTable.ext?.feature?.some(feature => feature.cFeature === "B") === true;
@@ -903,6 +906,7 @@
                     let previousGroup = null;
                     api.rows({ page: "current" }).every(function () {
                         const row = this.node(), group = row.cells[groupColumn]?.textContent.trim() || "—", groupKey = row.dataset.adminGroupKey || group;
+                        if (!seenGroups.has(groupKey)) { seenGroups.add(groupKey); if (table.dataset.adminGroupsCollapsed === "true") collapsedGroups.add(groupKey); }
                         row.hidden = collapsedGroups.has(groupKey);
                         if (groupKey === previousGroup) return;
                         previousGroup = groupKey;
