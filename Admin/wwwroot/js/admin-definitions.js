@@ -513,6 +513,28 @@
     function addField(host, field, data, lookups, variantTree = [], page = null) {
         const [key, label, type = "text", required = false, choices = []] = field;
         const wrap = element("div", null, "mb-3");
+        if (type === "variant-name-tree") {
+            const caption = element("div", "نام‌های تنوع", "form-label");
+            const hint = element("div", "نام‌های موردنظر را انتخاب کنید؛ ویژگی‌های انتخاب‌شده برای همهٔ آن‌ها یکسان ثبت می‌شود.", "form-text mb-2");
+            const tree = element("div", null, "border rounded p-2 overflow-auto");
+            tree.style.maxHeight = "240px";
+            const nodes = (lookups.variantNames || []).filter(node => node.isActive);
+            const appendNodes = (parentId, container) => {
+                for (const node of nodes.filter(item => String(item.idParent ?? "") === String(parentId ?? ""))) {
+                    const row = element("div", null, "form-check mb-1");
+                    const checkbox = element("input", null, "form-check-input");
+                    checkbox.type = "checkbox"; checkbox.value = String(node.id); checkbox.id = `variant-name-choice-${node.id}`; checkbox.dataset.variantNameChoice = "";
+                    const text = element("label", node.name, "form-check-label"); text.htmlFor = checkbox.id;
+                    row.append(checkbox, text); container.append(row);
+                    const children = element("div", null, "me-4");
+                    appendNodes(node.id, children);
+                    if (children.childElementCount) container.append(children);
+                }
+            };
+            appendNodes(null, tree);
+            if (!tree.childElementCount) tree.append(element("div", "نام تنوع فعالی تعریف نشده است.", "text-muted"));
+            wrap.append(caption, hint, tree); host.append(wrap); return;
+        }
         if (type === "attributes") {
             const caption = element("label", label, "form-label");
             caption.id = "definition-attributes-label";
@@ -660,10 +682,13 @@
         host.replaceChildren(); form.reset(); form.elements.id.value = data?.id || "";
         if (page.dataset.definitionSection === "voucher-types") form.dataset.voucherTypeActive = data?.isActive === false ? "false" : "true";
         for (const originalField of config.fields) {
-            const field = page.dataset.definitionSection === "variants" && data?.id && originalField[0] === "productId"
-                ? [originalField[0], originalField[1], "product-fixed", false] : originalField;
+            let field = originalField;
+            if (page.dataset.definitionSection === "variants" && data?.id && originalField[0] === "productId") field = [originalField[0], originalField[1], "product-fixed", false];
+            if (page.dataset.definitionSection === "variants" && !data?.id && originalField[0] === "variantNameId") field = [originalField[0], originalField[1], "variant-name-tree", true];
             addField(host, field, data || (page.dataset.definitionSection === "units" ? { isActive: true } : {}), lookups, variantTree, page);
         }
+        if (page.dataset.definitionSection === "variants" && !data?.id)
+            host.append(element("div", "در صورت انتخاب پیش‌فرض، نخستین نام انتخاب‌شده در ترتیب درخت پیش‌فرض می‌شود.", "form-text mb-3"));
         if (page.dataset.definitionSection === "stock-owners" && data?.id) form.elements.namedItem("storeSalesPlanKey").readOnly = true;
         if (page.dataset.definitionSection === "references") {
             const partyType = form.elements.namedItem("partyType");
@@ -1011,6 +1036,12 @@
                         body[key] = type === "checkbox" ? Boolean(form.elements.namedItem(key)?.checked) : (key === "idStockOwnerType" || ["number", "products", "product-fixed", "units", "companies", "plans", "unit-groups", "variant-names"].includes(type) ? Number(values.get(key)) || null : values.get(key));
                     }
                     if (section === "variants") {
+                        if (!id) {
+                            body.variantNameIds = [...form.querySelectorAll("[data-variant-name-choice]:checked")].map(input => Number(input.value));
+                            if (!body.variantNameIds.length) { ui.notify("دست‌کم یک نام تنوع انتخاب کنید.", "danger"); return; }
+                            if (body.variantNameIds.length > 100) { ui.notify("حداکثر ۱۰۰ نام تنوع انتخاب کنید.", "danger"); return; }
+                            delete body.variantNameId;
+                        }
                         const rows = [...form.querySelectorAll("[data-variant-attribute]")];
                         const incomplete = rows.find(row => !row.querySelector('[data-attribute-field="attributeId"]')?.value || !row.querySelector('[data-attribute-field="valueId"]')?.value);
                         if (incomplete) { ui.notify("برای هر ردیف، ویژگی و مقدار آن را از درخت تنوع انتخاب کنید.", "danger"); incomplete.querySelector("select")?.focus(); return; }

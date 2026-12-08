@@ -363,7 +363,27 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     public async Task<AdminOperationResult> Create(string section, JsonElement payload,
         CancellationToken cancellationToken)
     {
-        return !CanAccessSection(section) ? Denied() : await SaveCoreAsync(section, null, payload, cancellationToken);
+        if (!CanAccessSection(section)) return Denied();
+        if (section == "variants" && payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("variantNameIds", out _))
+            return await CreateVariantsAsync(payload, cancellationToken);
+        return await SaveCoreAsync(section, null, payload, cancellationToken);
+    }
+
+    private async Task<AdminOperationResult> CreateVariantsAsync(JsonElement payload, CancellationToken cancellationToken)
+    {
+        VariantBatchInput? input = Parse<VariantBatchInput>(payload);
+        if (input?.VariantNameIds is not { Length: > 0 and <= 100 } || input.VariantNameIds.Any(nameId => nameId < 1) || input.VariantNameIds.Distinct().Count() != input.VariantNameIds.Length)
+            return Validation("بین ۱ تا ۱۰۰ نام تنوع معتبر و غیرتکراری انتخاب کنید.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        for (int index = 0; index < input.VariantNameIds.Length; index++)
+        {
+            var variant = new VariantInput(input.ProductId, input.VariantNameIds[index], input.Attributes, input.IsDefault && index == 0, input.IsActive);
+            AdminOperationResult result = await SaveCoreAsync("variants", null, JsonSerializer.SerializeToElement(variant, JsonOptions), cancellationToken);
+            if (result.Status != AdminOperationStatus.Success) return result;
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return Success(new { message = $"{input.VariantNameIds.Length} تنوع و قلم موجودی آن‌ها ذخیره شد." });
     }
 
     public async Task<AdminOperationResult> Save(string section, long id, JsonElement payload,
@@ -1151,7 +1171,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 if (input is null || (!id.HasValue && input.ProductId < 1) || input.VariantNameId < 1)
                     return Validation("نام تنوع را از مرجع انتخاب کنید و برای تنوع جدید، کالا را تعیین کنید.");
 
-                await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+                await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken) : null;
                 ProductVariant entity = id.HasValue
                     ? await db.ProductVariants.SingleOrDefaultAsync(x => x.Id == id, cancellationToken) ?? null!
                     : new ProductVariant();
@@ -1238,7 +1258,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     await db.SaveChangesAsync(cancellationToken);
                 }
 
-                await transaction.CommitAsync(cancellationToken);
+                if (transaction is not null) await transaction.CommitAsync(cancellationToken);
 
                 return Success(new { entity.Id, message = "تنوع و قلم موجودی آن ذخیره شد." });
             }
@@ -1798,6 +1818,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         VariantAttributeInput[]? Attributes,
         bool IsDefault,
         bool IsActive);
+
+    private sealed record VariantBatchInput(long ProductId, long[] VariantNameIds, VariantAttributeInput[]? Attributes, bool IsDefault, bool IsActive);
 
     private sealed record VariantAttributeInput(long AttributeId, long ValueId);
 

@@ -3,6 +3,38 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
+test('variant creation sends checked tree names in one request', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(`<div data-admin-definitions data-api="/api" data-definition-section="variants" data-can-create="true" data-can-edit="true"><div data-definition-status></div><button data-definition-create></button><table data-admin-datatable><thead data-definition-head></thead><tbody data-definition-rows></tbody></table></div><div id="variant-name-modal"></div><div id="admin-definition-modal"><h2 id="admin-definition-title"></h2><form data-definition-form><input name="id"><div data-definition-fields></div><button type="submit">ذخیره</button></form></div>`);
+  await page.evaluate(() => {
+    window.requests = [];
+    window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, notify() {}, initStatusSwitch() {}, getJson: async (url, options = {}) => {
+      const method = options.method || 'GET'; window.requests.push({url, method, body: options.body ? JSON.parse(options.body) : null});
+      if (method !== 'GET') return {message: 'ذخیره شد'};
+      if (url.endsWith('/variant-names')) return [{id: 1, idParent: null, name: 'رنگ', isActive: true}, {id: 2, idParent: 1, name: 'آبی', isActive: true}, {id: 3, idParent: 1, name: 'قرمز', isActive: true}, {id: 4, idParent: 1, name: 'قدیمی', isActive: false}];
+      if (url.endsWith('/lookups')) return {variantProducts: [{id: 33, name: 'تست'}]};
+      return [];
+    }};
+  });
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-definitions.js'});
+  await page.evaluate(() => window.AdminDefinitions.initialize(document));
+  await page.locator('[data-definition-create]').click();
+  await page.locator('select[name="productId"]').selectOption('33');
+  await page.getByLabel('آبی', {exact: true}).check();
+  await page.getByLabel('قرمز', {exact: true}).check();
+  assert.equal(await page.getByLabel('قدیمی', {exact: true}).count(), 0);
+  await page.locator('[data-definition-form] button[type="submit"]').click();
+  await page.waitForFunction(() => window.requests.some(request => request.method === 'POST'));
+  const saved = await page.evaluate(() => window.requests.find(request => request.method === 'POST'));
+  assert.equal(saved.url, '/api/variants');
+  assert.equal(saved.body.productId, 33);
+  assert.deepEqual(saved.body.variantNameIds, [2, 3]);
+  assert.equal('variantNameId' in saved.body, false);
+  assert.deepEqual(saved.body.attributes, []);
+});
+
 test('variant editor fixes the product and saves attributes selected from its tree', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
