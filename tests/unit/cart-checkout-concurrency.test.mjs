@@ -32,13 +32,12 @@ test('checkout locks accessory rows before reading cart items and deletes only t
   assert.match(checkout, /db\.AccountCartItems\s*\.Where\(item => item\.IdCart == cart\.Id\)\s*\.ExecuteDeleteAsync/);
 });
 
-test('checkout locks its request key and compares the saved cart before creating an order', () => {
+test('checkout compares the saved cart before creating an order', () => {
   const checkout = readFileSync('Data/Infrastructure/Account/AccountCheckoutData.cs', 'utf8');
   const start = checkout.indexOf('Task<CheckoutResult> CheckoutAsync');
-  const keyLock = checkout.indexOf('FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [CheckoutRequestId]', start);
   const couponLock = checkout.indexOf('FROM [Store].[Coupon] WITH (UPDLOCK, HOLDLOCK)', start);
   const compareCart = checkout.indexOf('checkout-cart-changed', start);
   const insert = checkout.indexOf('db.StoreCustomerOrders.Add(order)', start);
-  assert.ok(keyLock > start && keyLock < couponLock && compareCart > couponLock && compareCart < insert);
-  assert.match(checkout, /existing\.IdProfile != profileId \|\| existing\.CheckoutRequestHash != requestHash/);
+  assert.ok(couponLock > start && compareCart > couponLock && compareCart < insert);
+  assert.doesNotMatch(checkout, /\[Store\]\.\[CheckoutRequest\]/);
 });

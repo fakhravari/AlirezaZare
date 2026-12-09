@@ -3,6 +3,7 @@ namespace Shop.Data.Application.Store.Contracts;
 public interface IStoreOrdersAdminData
 {
     Task<IReadOnlyList<OrderStatusData>> ReadStatusesAsync(CancellationToken cancellationToken);
+    Task<ManualPaymentResult> ConfirmManualPaymentAsync(decimal orderId, ManualPaymentInput input, string actorId, CancellationToken cancellationToken);
     Task<ShippingStatusUpdateStatus> UpdateShippingStatusAsync(decimal orderId, string expectedStatus, string status,
         CancellationToken cancellationToken);
     Task<OrderListData> ReadOrdersAsync(string search, string status, DateTime? fromUtc, DateTime? untilUtc,
@@ -16,8 +17,11 @@ public sealed record OrderListRowData(decimal Id, int IdStatus, string OrderNumb
     string PaymentMethod, long IdBank, string? BankName, int ItemCount, decimal TotalAmount,
     DateTime CreatedAtUtc, string CustomerName);
 public enum ShippingStatusUpdateStatus { Updated, Conflict, MissingStatus }
+public sealed record ManualPaymentInput(string? BankName, string? IdRef, string? IdTransaction, decimal Amount, DateTimeOffset PaidAt);
+public enum ManualPaymentResult { Updated, Conflict, Invalid, DuplicateReference }
 public sealed class OrderDetailsData : OrderListRowDataBase
 {
+    public ManualPaymentDetails? ManualPayment { get; set; }
     public decimal IdAddress { get; set; }
     public decimal SubtotalAmount { get; set; }
     public decimal CouponDiscountAmount { get; set; }
@@ -27,6 +31,15 @@ public sealed class OrderDetailsData : OrderListRowDataBase
     public string AddressJson { get; set; } = "{}";
     public string ItemsJson { get; set; } = "[]";
     public string ComponentsJson { get; set; } = "[]";
+}
+public sealed class ManualPaymentDetails
+{
+    public string BankName { get; set; } = "";
+    public string IdRef { get; set; } = "";
+    public string IdTransaction { get; set; } = "";
+    public string RecordedBy { get; set; } = "";
+    public DateTime RecordedAtUtc { get; set; }
+    public DateTime? PaidAtUtc { get; set; }
 }
 public abstract class OrderListRowDataBase
 {

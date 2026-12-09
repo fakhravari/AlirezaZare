@@ -113,12 +113,11 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                                                                              line.IdInventoryItem == item.Id) ||
                                                                          db.WarehouseStockMovements.Any(movement =>
                                                                              movement.IdInventoryItem == item.Id))),
-                    HasStoreHistory = db.StorePriceVersions.Any(price => price.IdVariant == variantProduct.variant.Id) ||
-                                      db.StoreProductVariantSalesPlanOffers.Any(offer =>
-                                          offer.IdVariant == variantProduct.variant.Id) ||
-                                      db.AccountCartItems.Any(cart =>
-                                          cart.IdVariant == variantProduct.variant.Id) ||
-                                      db.StoreCustomerOrderItems.Any(order => order.IdVariant == variantProduct.variant.Id),
+                    HasOrderHistory = db.StoreCustomerOrderItems.Any(order => order.IdVariant == variantProduct.variant.Id ||
+                        db.StorePriceVersions.Any(price => price.IdVariant == variantProduct.variant.Id && price.Id == order.IdPriceVersion)) ||
+                        db.StoreOrderAccessories.Any(accessory => db.StorePriceVersions.Any(price => price.IdVariant == variantProduct.variant.Id && price.Id == accessory.IdPriceVersion)),
+                    HasExternalPriceChain = db.StorePriceVersions.Any(other => other.IdVariant != variantProduct.variant.Id && other.IdPreviousVersion.HasValue &&
+                        db.StorePriceVersions.Any(price => price.IdVariant == variantProduct.variant.Id && price.Id == other.IdPreviousVersion.Value)),
                     HasOtherActiveVariant = db.ProductVariants.Any(other =>
                         other.IdProduct == variantProduct.variant.IdProduct && other.Id != variantProduct.variant.Id && other.IsActive)
                 })
@@ -155,19 +154,18 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         {
             x.Id, x.IdProduct, x.ProductName, x.ProductCode, x.IdVariantName, x.Name, x.IsDefault, x.IsActive,
             x.CreatedAtUtc,
-            CanDelete = !x.HasNonZeroStock && !x.HasWarehouseHistory && !x.HasStoreHistory && !x.IsDefault &&
-                        (!x.IsActive || x.HasOtherActiveVariant),
+            CanDelete = !x.IsDefault && !x.HasNonZeroStock && !x.HasWarehouseHistory && !x.HasOrderHistory && !x.HasExternalPriceChain,
             CanDeactivate = x.IsActive && !x.IsDefault && x.HasOtherActiveVariant && !x.HasNonZeroStock,
             DeactivateBlockReason = !x.IsActive ? null
                 : x.IsDefault ? "تنوع پیش‌فرض است؛ ابتدا یک تنوع فعال دیگر را پیش‌فرض کنید."
                 : !x.HasOtherActiveVariant ? "آخرین تنوع فعال این کالا است؛ دست‌کم یک تنوع باید فعال بماند."
                 : x.HasNonZeroStock ? "این تنوع موجودی غیرصفر دارد؛ ابتدا موجودی آن را از گردش انبار صفر کنید."
                 : null,
-            DeleteBlockReason = x.IsDefault ? "تنوع پیش‌فرض را حذف نکنید؛ ابتدا تنوع دیگری را پیش‌فرض کنید."
-                : x.IsActive && !x.HasOtherActiveVariant ? "آخرین تنوع فعال کالا قابل حذف نیست."
+            DeleteBlockReason = x.IsDefault ? "تنوع پیش‌فرض قابل حذف نیست؛ ابتدا تنوع دیگری را پیش‌فرض کنید."
                 : x.HasNonZeroStock ? "تنوع موجودی غیرصفر دارد؛ ابتدا موجودی را از گردش انبار صفر کنید."
                 : x.HasWarehouseHistory ? "تنوع سابقهٔ سند یا گردش انبار دارد و قابل حذف نیست."
-                : x.HasStoreHistory ? "تنوع در قیمت، پیشنهاد فروش، سبد یا سفارش استفاده شده و قابل حذف نیست."
+                : x.HasOrderHistory ? "تنوع در سفارش مشتری استفاده شده و قابل حذف نیست."
+                : x.HasExternalPriceChain ? "سابقهٔ قیمت این تنوع به قیمت دیگری متصل است و قابل حذف نیست."
                 : null,
             Attributes = byVariant.GetValueOrDefault(x.Id) ?? []
         }));
@@ -482,7 +480,6 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         var variant = await db.ProductVariants.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (variant is null) return Missing();
 
-        bool hasOtherActiveVariant = await db.ProductVariants.AnyAsync(x => x.IdProduct == variant.IdProduct && x.Id != id && x.IsActive, cancellationToken);
         bool hasNonZeroStock = await db.InventoryItems
             .Where(item => item.IdVariant == id)
             .AnyAsync(item => db.StockBalances.Any(balance =>
@@ -492,23 +489,29 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             .AnyAsync(item =>
                 db.VoucherLines.Any(line => line.IdInventoryItem == item.Id) ||
                 db.WarehouseStockMovements.Any(movement => movement.IdInventoryItem == item.Id), cancellationToken);
-        bool hasStoreHistory = await db.StorePriceVersions.AnyAsync(x => x.IdVariant == id, cancellationToken) ||
-                               await db.StoreProductVariantSalesPlanOffers.AnyAsync(x => x.IdVariant == id,
-                                   cancellationToken) ||
-                               await db.AccountCartItems.AnyAsync(x => x.IdVariant == id, cancellationToken) ||
-                               await db.StoreCustomerOrderItems.AnyAsync(x => x.IdVariant == id,
-                                   cancellationToken);
+        var priceIds = db.StorePriceVersions.Where(x => x.IdVariant == id).Select(x => x.Id);
+        bool hasOrderHistory = await db.StoreCustomerOrderItems.AnyAsync(x => x.IdVariant == id || priceIds.Contains(x.IdPriceVersion), cancellationToken) ||
+                               await db.StoreOrderAccessories.AnyAsync(x => priceIds.Contains(x.IdPriceVersion), cancellationToken);
+        bool hasExternalPriceChain = await db.StorePriceVersions.AnyAsync(x => x.IdVariant != id && x.IdPreviousVersion.HasValue && priceIds.Contains(x.IdPreviousVersion.Value), cancellationToken);
 
-        if (variant.IsDefault || (variant.IsActive && !hasOtherActiveVariant) || hasNonZeroStock ||
-            hasWarehouseHistory || hasStoreHistory)
+        if (variant.IsDefault || hasNonZeroStock || hasWarehouseHistory || hasOrderHistory || hasExternalPriceChain)
             return Conflict(new
             {
-                detail = variant.IsDefault ? "تنوع پیش‌فرض را حذف نکنید؛ ابتدا تنوع دیگری را پیش‌فرض کنید."
-                    : variant.IsActive && !hasOtherActiveVariant ? "آخرین تنوع فعال کالا قابل حذف نیست."
+                detail = variant.IsDefault ? "تنوع پیش‌فرض قابل حذف نیست؛ ابتدا تنوع دیگری را پیش‌فرض کنید."
                     : hasNonZeroStock ? "تنوع موجودی غیرصفر دارد؛ ابتدا موجودی را از گردش انبار صفر کنید."
                     : hasWarehouseHistory ? "تنوع سابقهٔ سند یا گردش انبار دارد و قابل حذف نیست."
-                    : "تنوع در قیمت، پیشنهاد فروش، سبد یا سفارش استفاده شده و قابل حذف نیست."
+                    : hasOrderHistory ? "تنوع در سفارش مشتری استفاده شده و قابل حذف نیست."
+                    : "سابقهٔ قیمت این تنوع به قیمت دیگری متصل است و قابل حذف نیست."
             });
+
+        var cartGroups = await db.AccountCartItems.Where(x => x.IdVariant == id).Select(x => new { x.IdCart, x.IdProduct, x.IdSalesPlan }).Distinct().ToListAsync(cancellationToken);
+        await db.AccountCartItems.Where(x => x.IdVariant == id).ExecuteDeleteAsync(cancellationToken);
+        foreach (var group in cartGroups)
+            if (!await db.AccountCartItems.AnyAsync(x => x.IdCart == group.IdCart && x.IdProduct == group.IdProduct && x.IdSalesPlan == group.IdSalesPlan, cancellationToken))
+                await db.AccountCartAccessories.Where(x => x.IdCart == group.IdCart && x.IdProduct == group.IdProduct && x.IdSalesPlan == group.IdSalesPlan).ExecuteDeleteAsync(cancellationToken);
+        await db.StoreProductVariantSalesPlanOffers.Where(x => x.IdVariant == id).ExecuteDeleteAsync(cancellationToken);
+        await db.StorePriceVersions.Where(x => x.IdVariant == id).ExecuteDeleteAsync(cancellationToken);
+        await db.ProductVariantAttributeValues.Where(x => x.IdProductVariant == id).ExecuteDeleteAsync(cancellationToken);
 
         var inventoryItems = await db.InventoryItems.Where(x => x.IdVariant == id).ToListAsync(cancellationToken);
         if (inventoryItems.Count > 0)
@@ -525,6 +528,15 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             .ToListAsync(cancellationToken);
         db.StoreVariantCatalogFeatureValues.RemoveRange(catalogValues);
         db.ProductVariants.Remove(variant);
+        await db.SaveChangesAsync(cancellationToken);
+        var remainingDefault = await db.ProductVariants.Where(x => x.IdProduct == variant.IdProduct && x.IsActive).OrderByDescending(x => x.IsDefault).ThenBy(x => x.Id).FirstOrDefaultAsync(cancellationToken);
+        if (remainingDefault is not null && !remainingDefault.IsDefault) remainingDefault.IsDefault = true;
+        if (remainingDefault is null)
+        {
+            var unvariedItem = await db.InventoryItems.SingleOrDefaultAsync(x => x.IdProduct == variant.IdProduct && x.IdVariant == null, cancellationToken);
+            if (unvariedItem is null) db.InventoryItems.Add(new InventoryItem { IdProduct = variant.IdProduct, IsActive = true });
+            else unvariedItem.IsActive = true;
+        }
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Success(new { message = "تنوع استفاده‌نشده حذف شد." });

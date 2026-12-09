@@ -1014,13 +1014,11 @@ public partial class ShopDbContext : DbContext
             {
                 table.HasCheckConstraint("CK_Store_Order_CouponAmounts", "([SubtotalAmount]>=[CouponDiscountAmount])");
                 table.HasCheckConstraint("CK_Store_Order_CouponDiscountAmount", "([CouponDiscountAmount]>=(0))");
-                table.HasCheckConstraint("CK_Order_CheckoutRequest", "(([CheckoutRequestId] IS NULL AND [CheckoutRequestHash] IS NULL) OR ([CheckoutRequestId] IS NOT NULL AND [CheckoutRequestHash] IS NOT NULL))");
             });
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
                 .UseIdentityColumn();
-            entity.Property(e => e.CheckoutRequestHash).HasMaxLength(64).IsUnicode(false);
-            entity.HasIndex(e => e.CheckoutRequestId).HasDatabaseName("UX_Order_CheckoutRequestId").IsUnique().HasFilter("[CheckoutRequestId] IS NOT NULL");
+            entity.HasIndex(e => e.RequestId).HasDatabaseName("UX_Order_RequestId").IsUnique().HasFilter("[RequestId] IS NOT NULL");
             entity.Property(e => e.CouponDiscountAmount)
                 .HasColumnType("decimal(19,0)")
                 .ValueGeneratedOnAdd()
@@ -1110,7 +1108,7 @@ public partial class ShopDbContext : DbContext
             entity.ToTable("PaymentAttempt", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> table)
             {
                 table.HasCheckConstraint("CK_Store_PaymentAttempt_Amount", "([Amount]>(0))");
-                table.HasCheckConstraint("CK_Store_PaymentAttempt_Verification", "([IdStatus]<>(5) OR [GatewayReference] IS NOT NULL AND [ReceiptReference] IS NOT NULL AND [PaidAtUtc] IS NOT NULL)");
+                table.HasCheckConstraint("CK_Store_PaymentAttempt_Verification", "([IdStatus]<>(5) OR [IdTransaction] IS NOT NULL AND [IdRef] IS NOT NULL AND [PaidAtUtc] IS NOT NULL)");
             });
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
@@ -1121,7 +1119,7 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("datetime2(3)")
                 .ValueGeneratedOnAdd()
                 .HasDefaultValueSql("(sysutcdatetime())");
-            entity.Property(e => e.GatewayReference)
+            entity.Property(e => e.IdTransaction)
                 .HasColumnType("nvarchar(200)")
                 .HasMaxLength(200);
             entity.Property(e => e.IdOrder)
@@ -1130,9 +1128,11 @@ public partial class ShopDbContext : DbContext
                 .HasColumnType("int");
             entity.Property(e => e.PaidAtUtc)
                 .HasColumnType("datetime2(3)");
-            entity.Property(e => e.ReceiptReference)
+            entity.Property(e => e.IdRef)
                 .HasColumnType("nvarchar(200)")
                 .HasMaxLength(200);
+            entity.Property(e => e.BankName).HasMaxLength(150);
+            entity.Property(e => e.RecordedBy).HasMaxLength(128);
             entity.Property(e => e.UpdatedAtUtc)
                 .HasColumnType("datetime2(3)")
                 .ValueGeneratedOnAdd()
@@ -1141,15 +1141,15 @@ public partial class ShopDbContext : DbContext
             entity.HasIndex(e => e.IdStatus)
                 .HasDatabaseName("IX_PaymentAttempt_IdStatus");
 
-            entity.HasIndex(e => e.GatewayReference)
-                .HasDatabaseName("UX_Store_PaymentAttempt_GatewayReference")
+            entity.HasIndex(e => e.IdTransaction)
+                .HasDatabaseName("UX_Store_PaymentAttempt_IdTransaction")
                 .IsUnique()
-                .HasFilter("([GatewayReference] IS NOT NULL)");
+                .HasFilter("([IdTransaction] IS NOT NULL)");
 
-            entity.HasIndex(e => e.ReceiptReference)
-                .HasDatabaseName("UX_Store_PaymentAttempt_ReceiptReference")
+            entity.HasIndex(e => e.IdRef)
+                .HasDatabaseName("UX_Store_PaymentAttempt_IdRef")
                 .IsUnique()
-                .HasFilter("([ReceiptReference] IS NOT NULL)");
+                .HasFilter("([IdRef] IS NOT NULL)");
 
             entity.HasIndex(e => e.IdOrder)
                 .HasDatabaseName("UX_Store_PaymentAttempt_VerifiedOrder")

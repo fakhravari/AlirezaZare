@@ -109,7 +109,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
                 delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> update)
                 {
                     update.SetProperty(x => x.IdStatus, awaitingId)
-                    .SetProperty(x => x.GatewayReference, requested.GatewayReference)
+                    .SetProperty(x => x.IdTransaction, requested.GatewayReference)
                     .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
                 }, ct);
 
@@ -123,7 +123,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
             new PaymentAttemptRow
             {
                 Id = x.Id, IdOrder = x.IdOrder, Amount = x.Amount, Status = x.StatusReference.Code,
-                GatewayReference = x.GatewayReference
+                GatewayReference = x.IdTransaction
             }).SingleOrDefaultAsync(ct);
         if (attempt is null) return "not-found";
 
@@ -173,7 +173,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
         if (locked.StatusReference.Code == "verified") return "verified";
 
         if (locked.StatusReference.Code != "awaiting" ||
-            !PaymentVerificationRules.Matches(locked.Amount, locked.GatewayReference, verification)) return "not-ready";
+            !PaymentVerificationRules.Matches(locked.Amount, locked.IdTransaction, verification)) return "not-ready";
 
         if (order is null || order.Id != locked.IdOrder || order.StatusReference.NameEn != StoreOrderStatusNames.PendingPayment ||
             order.TotalAmount != locked.Amount)
@@ -189,7 +189,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
             .SingleAsync(ct);
         locked.IdStatus = await db.PaymentAttemptStatuses.Where(x => x.Code == "verified").Select(x => x.Id)
             .SingleAsync(ct);
-        locked.ReceiptReference = verification.ReceiptReference;
+        locked.IdRef = verification.ReceiptReference;
         locked.PaidAtUtc = paidAtUtc;
         locked.UpdatedAtUtc = now;
         await db.SaveChangesAsync(ct);

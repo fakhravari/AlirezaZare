@@ -217,10 +217,10 @@ public sealed class AccountCheckoutData(
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         if (requestId.HasValue)
         {
-            var existing = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [CheckoutRequestId] = {requestId}").AsNoTracking().SingleOrDefaultAsync(ct);
+            var existing = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [RequestId] = {requestId}").AsNoTracking().SingleOrDefaultAsync(ct);
             if (existing is not null)
             {
-                if (existing.IdProfile != profileId || existing.CheckoutRequestHash != requestHash) return CheckoutResult.Conflict(new { code = "checkout-request-conflict" });
+                if (existing.IdProfile != profileId) return CheckoutResult.Conflict(new { code = "checkout-request-conflict" });
                 return CheckoutResult.Ok(new { id = existing.Id, number = existing.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), recovered = true });
             }
         }
@@ -522,8 +522,7 @@ public sealed class AccountCheckoutData(
         var order = new StoreCustomerOrderReference
         {
             IdProfile = profileId,
-            CheckoutRequestId = requestId,
-            CheckoutRequestHash = requestHash,
+            RequestId = requestId,
             IdAddress = addressId,
             IdStatus = pendingPaymentStatusId,
             IdBank = paymentBank.Id,

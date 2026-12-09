@@ -1020,6 +1020,7 @@
 
 .detail-price-dialog-head > .site-modal-close {
   flex: 0 0 40px;
+  align-self: flex-start;
 }
 
 .detail-price-dialog-body {

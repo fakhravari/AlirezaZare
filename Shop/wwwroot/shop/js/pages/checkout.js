@@ -76,10 +76,10 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
         "payment-method-unavailable": "روش پرداخت در حال حاضر در دسترس نیست؛ بعداً دوباره تلاش کنید.",
         "invalid-checkout": "نشانی یا روش پرداخت معتبر نیست؛ اطلاعات تسویه‌حساب را بازبینی کنید.",
         "invalid-checkout-request": "اطلاعات درخواست معتبر نیست؛ صفحه را تازه کنید.",
-        "checkout-request-conflict": "اطلاعات درخواست قبلی با این حساب یا سفارش مطابقت ندارد؛ فهرست سفارش‌ها را بررسی کنید.",
+        "checkout-request-conflict": "این درخواست به حساب دیگری تعلق دارد؛ فهرست سفارش‌ها را بررسی کنید.",
         "checkout-cart-changed": "سبد پس از درخواست قبلی تغییر کرده است؛ فهرست سفارش‌ها را بررسی و دوباره اقدام کنید.",
     })[code] || "ثبت فاکتور انجام نشد؛ اطلاعات سبد، نشانی و شرایط خرید را بررسی کنید.";
-    const definitiveCheckoutErrors = new Set(["insufficient-stock", "inventory-variant-required", "inventory-variant-or-stock-changed", "product-variant-unavailable", "purchase-limit", "offer-disabled", "inactive-plan", "product-not-in-plan", "unknown-plan", "invalid-product-options", "price-or-stock-changed", "invalid-cart", "product-or-plan-unavailable", "account-cart-empty-or-invalid", "invalid-account-cart", "invalid-account-cart-options", "product-unavailable", "product-options-unavailable", "invalid-coupon", "coupon-unavailable", "coupon-limit-reached", "coupon-no-eligible-items", "order-amount-out-of-range", "address-not-owned", "payment-method-unavailable", "invalid-checkout", "invalid-checkout-request", "checkout-request-conflict", "checkout-cart-changed"]);
+    const definitiveCheckoutErrors = new Set(["insufficient-stock", "inventory-variant-required", "inventory-variant-or-stock-changed", "product-variant-unavailable", "purchase-limit", "offer-disabled", "inactive-plan", "product-not-in-plan", "unknown-plan", "invalid-product-options", "price-or-stock-changed", "invalid-cart", "product-or-plan-unavailable", "account-cart-empty-or-invalid", "invalid-account-cart", "invalid-account-cart-options", "product-unavailable", "product-options-unavailable", "invalid-coupon", "coupon-unavailable", "coupon-limit-reached", "coupon-no-eligible-items", "order-amount-out-of-range", "address-not-owned", "payment-method-unavailable", "invalid-checkout", "invalid-checkout-request", "checkout-cart-changed"]);
     const readAddresses = () => {
         try {
             const value = JSON.parse(ui.storage.get(addressKey, "[]"));
@@ -323,6 +323,10 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                     try { pending = JSON.parse(window.sessionStorage.getItem(pendingCheckoutKey) || "null"); }
                     catch { throw new Error("بازیابی درخواست قبلی امکان‌پذیر نیست؛ فهرست سفارش‌ها را بررسی کنید."); }
                     if (pending && String(pending.profileId) !== String(account.id)) throw new Error("درخواست ناتمام به حساب دیگری تعلق دارد؛ با همان حساب وارد شوید و سفارش‌های آن را بررسی کنید.");
+                    if (pending && !pending.request?.requestId) {
+                        if (!window.confirm("نتیجهٔ درخواست قدیمی مشخص نیست. آیا فهرست سفارش‌ها را بررسی کرده‌اید و می‌خواهید سفارش جدیدی ثبت کنید؟")) { checkoutOutcomeUnknown = true; throw new Error("نتیجه سفارش قبلی نامشخص است."); }
+                        pending = null;
+                    }
                     if (!pending) {
                         const items = checkoutItems();
                         const saveResponse = await ui.cart.syncAccount();
@@ -334,7 +338,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                         const couponCode = String(ui.storage.get("hn-coupon-code", ui.storage.get("hn-demo-coupon", ""))).trim().toUpperCase();
                         pending = { profileId: String(account.id), request: { addressId: Number(selected), paymentMethod: selectedPaymentMethod, couponCode: couponCode || null, requestId: window.crypto.randomUUID(), items } };
                         try { window.sessionStorage.setItem(pendingCheckoutKey, JSON.stringify(pending)); }
-                        catch { throw new Error("ذخیرهٔ موقت درخواست ممکن نیست؛ تنظیمات ذخیره‌سازی مرورگر را بررسی کنید."); }
+                        catch { throw new Error("ذخیرهٔ موقت وضعیت درخواست ممکن نیست؛ تنظیمات ذخیره‌سازی مرورگر را بررسی کنید."); }
                     }
                     checkoutOutcomeUnknown = true;
                     const response = await ui.api.request("account/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pending.request) });

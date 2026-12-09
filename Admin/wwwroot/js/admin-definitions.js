@@ -252,7 +252,7 @@
                     remove.setAttribute("aria-label", remove.title);
                 } else {
                     remove.title = `حذف دائمی تنوع «${item.name}» از کالای «${item.productName}».`;
-                    remove.dataset.adminConfirm = `تنوع «${item.name}» از کالای «${item.productName}» برای همیشه حذف شود؟`;
+                    remove.dataset.adminConfirm = `تنوع «${item.name}» از کالای «${item.productName}» همراه قیمت‌ها، طرح‌ها و اقلام سبد مرتبط برای همیشه حذف شود؟`;
                     remove.addEventListener("click", async () => {
                         if (remove.disabled) return;
                         remove.disabled = true;

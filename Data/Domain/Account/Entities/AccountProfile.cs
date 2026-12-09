@@ -116,8 +116,7 @@ public sealed class AccountArticleFeedback
 public sealed class StoreCustomerOrderReference
 {
     public decimal Id { get; set; }
-    public Guid? CheckoutRequestId { get; set; }
-    public string? CheckoutRequestHash { get; set; }
+    public Guid? RequestId { get; set; }
     public decimal IdProfile { get; set; }
     public int IdStatus { get; set; }
     public OrderStatusReference StatusReference { get; set; } = null!;
@@ -154,8 +153,11 @@ public sealed class StorePaymentAttempt
     public decimal Amount { get; set; }
     public int IdStatus { get; set; }
     public PaymentAttemptStatusReference StatusReference { get; set; } = null!;
-    public string? GatewayReference { get; set; }
-    public string? ReceiptReference { get; set; }
+    public string? IdTransaction { get; set; }
+    public string? IdRef { get; set; }
+    public string? BankName { get; set; }
+    public string? RecordedBy { get; set; }
+    public DateTime? RecordedAtUtc { get; set; }
     public DateTime? PaidAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
