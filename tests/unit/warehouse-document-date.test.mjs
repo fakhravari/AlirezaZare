@@ -52,7 +52,6 @@ test('warehouse document editor keeps the Persian and submitted dates in sync', 
   await page.waitForFunction(() => document.querySelector('#date-from-persian').value);
   await page.getByRole('button', {name: 'ویرایش', exact: true}).click();
   await page.waitForFunction(() => document.querySelector('#voucher-date').value === '2026-11-04' && document.querySelector('#voucher-date-persian').value);
-  assert.equal(await page.locator('[data-voucher-plans]').inputValue(), '5');
   assert.equal(await page.locator('[data-voucher-line-plan]').inputValue(), '5');
   assert.match(await page.locator('#voucher-date-persian').inputValue(), /۱۴۰۵\/۰۸\/۱۳/);
   await page.locator('[data-voucher-form] [type=submit]').click();

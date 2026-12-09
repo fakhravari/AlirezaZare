@@ -75,7 +75,6 @@
         fillSelect(document.querySelector("[data-voucher-types]"), types,
             types.length ? "انتخاب نوع سند" : "نوع سند مناسب تعریف نشده است", item => item.name, item => item.id);
         document.querySelector("[data-voucher-types-help]").hidden = types.length > 0;
-        fillSelect(document.querySelector("[data-voucher-plans]"), [], "ابتدا انبار را انتخاب کنید", item => item.displayName, item => item.id);
         formWarehouse.onchange = () => updateVoucherOwners(formWarehouse.form);
         fillSelect(document.querySelector("[data-voucher-parties]"), lookups.parties, "انتخاب مرجع", item => `${item.name} (${partyLabel(item.partyType)})`, item => item.id);
         return true;
@@ -175,16 +174,18 @@
         if (!picker?.setValue(input, value)) input.value = value || "";
     }
 
-    function updateVoucherOwners(form, selectedId = null) {
+    function voucherOwners(form) {
         const warehouseId = Number(form.elements.warehouseId.value);
         const allowed = new Set(lookups.ownerLinks.filter(link => link.idWarehouse === warehouseId).map(link => link.idSalesPlan));
         const owners = lookups.plans.filter(plan => allowed.has(plan.id));
-        const select = form.elements.salesPlanId;
-        fillSelect(select, owners, "انتخاب مالک کالا", item => item.displayName, item => item.id);
         const warehouse = lookups.warehouses.find(item => item.id === warehouseId);
         const preferred = warehouse?.isSalesWarehouse ? owners.find(plan => plan.isRegular)?.id : warehouse?.defaultOwnerSalesPlanId;
-        const selected = selectedId ?? preferred ?? (owners.length === 1 ? owners[0].id : null);
-        setSelect(select, selected);
+        const selected = owners.some(owner => owner.id === preferred) ? preferred : (owners.length === 1 ? owners[0].id : null);
+        return { owners, selected };
+    }
+
+    function updateVoucherOwners(form) {
+        const { owners, selected } = voucherOwners(form);
         form.querySelectorAll("[data-voucher-line-plan]").forEach(lineSelect => {
             const previous = lineSelect.value;
             fillSelect(lineSelect, owners, "انتخاب مالک کالا", item => item.displayName, item => item.id);
@@ -211,7 +212,7 @@
                 setSelect(form.elements.warehouseId, detail.warehouseId);
                 setSelect(form.elements.voucherTypeId, detail.voucherTypeId);
                 setSelect(form.elements.partyId, detail.partyId);
-                updateVoucherOwners(form, detail.salesPlanId);
+                updateVoucherOwners(form);
                 setVoucherDate(form.elements.voucherDate, detail.voucherDate);
                 form.elements.status.value = detail.status;
                 form.elements.reason.value = detail.reason || "";
@@ -244,10 +245,9 @@
         planSelect.required = true;
         planSelect.dataset.voucherLinePlan = "";
         planSelect.setAttribute("aria-label", "طرح یا مالک قلم سند");
-        const warehouseId = Number(form.elements.warehouseId.value);
-        const allowed = new Set(lookups.ownerLinks.filter(link => link.idWarehouse === warehouseId).map(link => link.idSalesPlan));
-        fillSelect(planSelect, lookups.plans.filter(plan => allowed.has(plan.id)), "انتخاب مالک کالا", item => item.displayName, item => item.id);
-        setSelect(planSelect, initial?.salesPlanId ?? form.elements.salesPlanId.value);
+        const { owners, selected } = voucherOwners(form);
+        fillSelect(planSelect, owners, "انتخاب مالک کالا", item => item.displayName, item => item.id);
+        setSelect(planSelect, initial?.salesPlanId ?? selected);
         planCell.append(planSelect);
         const unitCell = node("td");
         const unitSelect = node("select", null, "form-select");
@@ -334,19 +334,14 @@
                         quantity: Number(row.querySelector("[data-voucher-quantity]").value)
                     }));
                     if (!lines.length || lines.some(line => !line.inventoryItemId || !line.unitId || !line.salesPlanId || !line.quantity)) {
-                        ui.notify("برای هر قلم، کالا، واحد و مقدار را انتخاب کنید.", "danger");
-                        return;
-                    }
-                    if (!form.elements.reason.value.trim()) {
-                        ui.notify("دلیل سند را وارد کنید.", "danger");
-                        form.elements.reason.focus();
+                        ui.notify("برای هر قلم، کالا، طرح یا مالک، واحد و مقدار را انتخاب کنید.", "danger");
                         return;
                     }
                     const body = {
                         warehouseId: Number(form.elements.warehouseId.value),
                         voucherTypeId: Number(form.elements.voucherTypeId.value),
                         partyId: Number(form.elements.partyId.value),
-                        salesPlanId: Number(form.elements.salesPlanId.value),
+                        salesPlanId: lines[0].salesPlanId,
                         voucherDate: form.elements.voucherDate.value,
                         status: form.elements.status.value,
                         reason: form.elements.reason.value,

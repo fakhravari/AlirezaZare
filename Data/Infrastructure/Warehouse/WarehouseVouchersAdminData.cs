@@ -154,8 +154,9 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
                 (inventoryItem, baseUnit) => new { inventoryItem, baseUnit })
             .Where(inventoryItem => inventoryItem.inventoryItem.IsActive &&
                                     inventoryItem.inventoryItem.Product.IsWarehouseEnabled &&
-                                    (inventoryItem.inventoryItem.ProductVariant == null ||
-                                     inventoryItem.inventoryItem.ProductVariant.IsActive))
+                                    (inventoryItem.inventoryItem.IdVariant == null
+                                        ? !db.ProductVariants.Any(variant => variant.IdProduct == inventoryItem.inventoryItem.IdProduct && variant.IsActive)
+                                        : inventoryItem.inventoryItem.ProductVariant != null && inventoryItem.inventoryItem.ProductVariant.IsActive))
             .Select(inventoryItem => new
             {
                 inventoryItem.inventoryItem.Id,
@@ -277,7 +278,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             IdVoucherStatus = await db.VoucherStatuses.Where(x => x.Code == input.Status).Select(x => x.Id)
                 .SingleAsync(cancellationToken),
             ExternalReference = input.ExternalReference?.Trim(),
-            Reason = input.Reason.Trim(),
+            Reason = string.IsNullOrWhiteSpace(input.Reason) ? null : input.Reason.Trim(),
             CreatedByUserKey = CurrentUserKey(),
             CreatedAtUtc = DateTime.UtcNow
         };
@@ -360,7 +361,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             document.IdVoucherStatus = await db.VoucherStatuses.Where(x => x.Code == input.Status).Select(x => x.Id)
                 .SingleAsync(cancellationToken);
             document.ExternalReference = input.ExternalReference?.Trim();
-            document.Reason = input.Reason.Trim();
+            document.Reason = string.IsNullOrWhiteSpace(input.Reason) ? null : input.Reason.Trim();
             document.UpdatedByUserKey = CurrentUserKey();
             document.UpdatedAtUtc = DateTime.UtcNow;
             AddLines(id, lines);
@@ -465,11 +466,10 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     {
         if (input.WarehouseId < 1 || input.VoucherTypeId < 1 || input.PartyId < 1 || input.SalesPlanId < 1
             || input.VoucherDate == default || input.VoucherDate > DateOnly.FromDateTime(DateTime.Today)
-            || input.Status is not ("D" or "F") || string.IsNullOrWhiteSpace(input.Reason) ||
-            input.Reason.Trim().Length > 1000
+            || input.Status is not ("D" or "F") || (input.Reason?.Trim().Length ?? 0) > 1000
             || (input.ExternalReference?.Trim().Length ?? 0) > 128)
         {
-            return Validation("انبار، نوع سند، مرجع، طرح، تاریخ، وضعیت و دلیل را درست تکمیل کنید.");
+            return Validation("انبار، نوع سند، مرجع، طرح، تاریخ و وضعیت را درست تکمیل کنید؛ توضیحات نمی‌تواند بیش از ۱۰۰۰ نویسه باشد.");
         }
 
         bool valid = await db.Warehouses.AnyAsync(x => x.Id == input.WarehouseId && x.IsActive, cancellationToken)
@@ -534,7 +534,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         var inventoryItems = await db.InventoryItems.AsNoTracking().Include(x => x.Product)
             .Include(x => x.ProductVariant).ThenInclude(x => x!.VariantName).Where(x => itemIds.Contains(x.Id) &&
                 x.IsActive && x.Product.IsWarehouseEnabled &&
-                (x.ProductVariant == null || x.ProductVariant.IsActive))
+                (x.IdVariant == null ? !db.ProductVariants.Any(variant => variant.IdProduct == x.IdProduct && variant.IsActive)
+                    : x.ProductVariant != null && x.ProductVariant.IsActive))
             .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.Id; }, cancellationToken);
         var productIds = inventoryItems.Values.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.IdProduct; }).Distinct().ToArray();
         var selectedUnits = await db.WarehouseProductUnits

@@ -142,6 +142,8 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
                 ProductId = variantProduct.variant.IdProduct,
                 VariantId = variantProduct.variant.Id,
                 Name = variantProduct.variant.VariantName.Name,
+                GroupId = variantProduct.variant.VariantName.IdParent,
+                GroupName = variantProduct.variant.VariantName.Parent == null ? null : variantProduct.variant.VariantName.Parent.Name,
                 variantProduct.variant.IsDefault
             })
             .ToListAsync(cancellationToken);
@@ -181,7 +183,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             }).ToArray()));
         foreach (var row in eligibleVariants)
             inventoryVariants[(checked((int)row.ProductId), row.VariantId)] = new(checked((int)row.ProductId),
-                row.VariantId, row.Name, null, attributesByVariant.GetValueOrDefault(row.VariantId), row.IsDefault);
+                row.VariantId, row.Name, null, attributesByVariant.GetValueOrDefault(row.VariantId), row.IsDefault, row.GroupId, row.GroupName);
         var inventoryStock = await dbContext.InventoryItems
             .AsNoTracking()
             .Join(
@@ -409,7 +411,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
     private sealed class InventoryVariantBuilder
     {
         public InventoryVariantBuilder(int productId, long variantId, string name, string? code,
-            JsonElement? attributes, bool isDefault)
+            JsonElement? attributes, bool isDefault, long? groupId, string? groupName)
         {
             ProductId = productId;
             VariantId = variantId;
@@ -417,6 +419,8 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             Code = code;
             Attributes = attributes;
             IsDefault = isDefault;
+            GroupId = groupId;
+            GroupName = groupName;
         }
 
         private int ProductId { get; }
@@ -425,6 +429,8 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
         private string? Code { get; }
         private JsonElement? Attributes { get; }
         private bool IsDefault { get; }
+        private long? GroupId { get; }
+        private string? GroupName { get; }
         public Dictionary<string, decimal> StockBySalesPlan { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, decimal> PriceBySalesPlan { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, decimal> DiscountBySalesPlan { get; } = new(StringComparer.Ordinal);
@@ -437,7 +443,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             return new(ProductId, VariantId, Name, Code, Attributes, IsDefault,
             StockBySalesPlan, PriceBySalesPlan, DiscountBySalesPlan)
         {
-            PriceVersionIdsBySalesPlan = PriceVersionIdsBySalesPlan, FinalPriceBySalesPlan = FinalPriceBySalesPlan,
+            GroupId = GroupId, GroupName = GroupName, PriceVersionIdsBySalesPlan = PriceVersionIdsBySalesPlan, FinalPriceBySalesPlan = FinalPriceBySalesPlan,
             DisabledSalesPlanIds = DisabledSalesPlanIds
         };
         }

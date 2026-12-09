@@ -769,12 +769,15 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     item.IdVariant == null) && balance.Quantity != 0, cancellationToken);
             if (hasUnvariedVouchers || hasUnvariedMovements || hasUnvariedBalance)
                 return Conflict(new { detail = "برای این کالا سند انبار یا موجودی بدون تنوع ثبت شده است؛ ابتدا اتصال موجودی را بررسی کنید." });
+            var unvariedItem = await db.InventoryItems.SingleOrDefaultAsync(x => x.IdProduct == variant.IdProduct && x.IdVariant == null, cancellationToken);
+            if (unvariedItem is not null) unvariedItem.IsActive = false;
         }
 
         variant.IsActive = true;
         variant.UpdatedAtUtc = DateTime.UtcNow;
         var inventoryItem = await db.InventoryItems.SingleOrDefaultAsync(x => x.IdVariant == id, cancellationToken);
-        if (inventoryItem is not null) inventoryItem.IsActive = true;
+        if (inventoryItem is null) db.InventoryItems.Add(new InventoryItem { IdProduct = variant.IdProduct, IdVariant = id, IsActive = true });
+        else inventoryItem.IsActive = true;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Success(new { message = "تنوع فعال شد." });
@@ -1201,6 +1204,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                             item.IdVariant == null) && balance.Quantity != 0, cancellationToken);
                     if (hasUnvariedVouchers || hasUnvariedMovements || hasUnvariedBalance)
                         return Conflict(new { detail = "برای این کالا سند انبار یا موجودی بدون تنوع ثبت شده است؛ امکان فعال‌سازی نخستین تنوع وجود ندارد." });
+                    var unvariedItem = await db.InventoryItems.SingleOrDefaultAsync(x => x.IdProduct == productId && x.IdVariant == null, cancellationToken);
+                    if (unvariedItem is not null) unvariedItem.IsActive = false;
                 }
 
                 if (!await db.VariantNames.AnyAsync(x => x.Id == input.VariantNameId && x.IsActive, cancellationToken))
@@ -1249,14 +1254,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     await db.SaveChangesAsync(cancellationToken);
                 }
 
-                if (!id.HasValue &&
-                    !await db.InventoryItems.AnyAsync(x => x.IdProduct == productId && x.IdVariant == entity.Id,
-                        cancellationToken))
-                {
-                    db.InventoryItems.Add(new InventoryItem
-                        { IdProduct = productId, IdVariant = entity.Id, IsActive = true });
-                    await db.SaveChangesAsync(cancellationToken);
-                }
+                var variantInventoryItem = await db.InventoryItems.SingleOrDefaultAsync(x => x.IdProduct == productId && x.IdVariant == entity.Id, cancellationToken);
+                if (variantInventoryItem is null) db.InventoryItems.Add(new InventoryItem { IdProduct = productId, IdVariant = entity.Id, IsActive = entity.IsActive });
+                else variantInventoryItem.IsActive = entity.IsActive;
+                await db.SaveChangesAsync(cancellationToken);
 
                 if (transaction is not null) await transaction.CommitAsync(cancellationToken);
 

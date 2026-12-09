@@ -154,18 +154,26 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
             const inventoryVariantMarkup = inventoryVariants.length
                 ? `<div class="product-configuration-group product-inventory-variant-options"><h3 class="product-configuration-group-title">تنوع قابل انتخاب</h3>${inventoryAttributeGroups.map((group) => {
                     const options = group.key === "__warehouseVariant"
-                        ? inventoryVariants.map((variant) => ({ value: String(variant.variantId), label: variant.name }))
+                        ? inventoryVariants.map((variant) => ({ value: String(variant.variantId), label: variant.name, groupId: variant.groupId, groupName: variant.groupName }))
                         : [...new Map([
                             ...inventoryVariants.flatMap((variant) => inventoryVariantAttributes(variant).filter((attribute) => attribute.key === group.key).map((attribute) => [String(attribute.value), { value: String(attribute.value), label: attribute.display || attribute.label || attribute.value, swatch: attribute.swatch }])),
                             ...(inventoryVariants.some((variant) => !inventoryVariantAttributes(variant).some((attribute) => attribute.key === group.key)) ? [["__none", { value: "__none", label: `بدون ${group.label}` }]] : []),
                         ]).values()];
-                    return `<fieldset class="product-variant-field" data-inventory-key="${esc(group.key)}"><legend>${esc(group.label)}</legend><div class="product-variant-choices">${options.map((option) => {
+                    const optionGroups = group.key === "__warehouseVariant"
+                        ? [...options.reduce((groups, option) => {
+                            const key = option.groupId == null ? "__ungrouped" : String(option.groupId);
+                            if (!groups.has(key)) groups.set(key, { label: option.groupName || "سایر تنوع‌ها", options: [] });
+                            groups.get(key).options.push(option);
+                            return groups;
+                        }, new Map()).values()]
+                        : [{ label: null, options }];
+                    return `<fieldset class="product-variant-field" data-inventory-key="${esc(group.key)}"><legend>${esc(group.label)}</legend>${optionGroups.map((optionGroup) => `<div class="product-variant-option-group">${optionGroup.label ? `<div class="product-variant-option-group-title">${esc(optionGroup.label)}</div>` : ""}<div class="product-variant-choices">${optionGroup.options.map((option) => {
                         const selected = inventorySelections[group.key] === option.value;
                         const button = `<button type="button" class="product-variant-choice${option.swatch ? " product-variant-choice--swatch" : ""}${selected ? " is-selected" : ""}" data-inventory-value="${esc(option.value)}" data-option-label="${esc(option.label)}" aria-label="${esc(option.label)}" aria-pressed="${selected}">${option.swatch ? `<span class="product-variant-swatch" style="--variant-swatch:${esc(option.swatch)}"></span>` : ""}<span class="product-variant-choice-label">${esc(option.label)}</span></button>`;
                         return group.key === inventoryPriceGroupKey
                             ? `<span class="product-variant-choice-wrap">${button}<small class="product-variant-choice-price" data-variant-option-price></small></span>`
                             : button;
-                    }).join("")}</div></fieldset>`;
+                    }).join("")}</div></div>`).join("")}</fieldset>`;
                 }).join("")}</div>`
                 : "";
             const focusedPlan = requestedPlan && planIsSelectable(requestedPlan) && requestedPlan.id !== "regular"

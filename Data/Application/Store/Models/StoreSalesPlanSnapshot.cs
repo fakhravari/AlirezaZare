@@ -18,6 +18,8 @@ public sealed record StoreInventoryVariantRow(
     IReadOnlyDictionary<string, decimal> PriceBySalesPlan,
     IReadOnlyDictionary<string, decimal> DiscountBySalesPlan)
 {
+    public long? GroupId { get; init; }
+    public string? GroupName { get; init; }
     public IReadOnlyDictionary<string, decimal> FinalPriceBySalesPlan { get; init; } =
         new Dictionary<string, decimal>();
 

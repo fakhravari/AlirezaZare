@@ -1158,6 +1158,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             IsBaseUnit = true,
             IsActive = true
         });
+        db.InventoryItems.Add(new Shop.Data.Domain.Warehouse.Entities.InventoryItem { IdProduct = id, IdVariant = null, IsActive = true });
         foreach (ProductUnitConversionInput conversion in input.UnitConversions ?? [])
             db.WarehouseProductUnits.Add(new Shop.Data.Domain.Warehouse.Entities.WarehouseProductUnit
             {

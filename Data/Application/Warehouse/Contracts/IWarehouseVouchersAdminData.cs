@@ -25,7 +25,7 @@ public sealed record SaveVoucherInput(
     long SalesPlanId,
     DateOnly VoucherDate,
     string Status,
-    string Reason,
+    string? Reason,
     string? ExternalReference,
     IReadOnlyList<VoucherLineInput>? Lines);
 

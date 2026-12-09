@@ -42,6 +42,8 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
                 variant.Attributes, variant.IsDefault, variant.StockBySalesPlan,
                 variant.PriceBySalesPlan, variant.DiscountBySalesPlan)
                 {
+                    GroupId = variant.GroupId,
+                    GroupName = variant.GroupName,
                     PriceVersionIdsBySalesPlan = variant.PriceVersionIdsBySalesPlan,
                     FinalPriceBySalesPlan = variant.FinalPriceBySalesPlan,
                     DisabledSalesPlanIds = variant.DisabledSalesPlanIds
