@@ -22,7 +22,7 @@ namespace Shop.Controllers.Account;
         long? VariantId = null,
         IReadOnlyList<decimal>? AccessoryIds = null);
 
-    public sealed record CheckoutRequest(long AddressId, string PaymentMethod, string? CouponCode = null, Guid? RequestId = null, IReadOnlyList<CartLineRequest>? Items = null);
+    public sealed record CheckoutRequest(long AddressId, string PaymentMethod, string? CouponCode = null, Guid? IdRequest = null, IReadOnlyList<CartLineRequest>? Items = null);
 
     public sealed record CouponRequest(string? Code);
 

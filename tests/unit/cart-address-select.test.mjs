@@ -64,7 +64,7 @@ test('a pending checkout can be recovered after reload with an empty cart', {ski
   await page.addScriptTag({path: 'Shop/wwwroot/shop/js/pages/checkout.js'});
   await page.getByRole('link', {name: 'پیگیری ثبت سفارش قبلی'}).click();
   await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('سفارش شمارهٔ 77 ثبت شد'));
-  assert.equal(await page.evaluate(() => window.recoveredRequest.requestId), '4c1e0101-b605-45d3-b936-4692c25bed58');
+  assert.equal(await page.evaluate(() => window.recoveredRequest.idRequest), '4c1e0101-b605-45d3-b936-4692c25bed58');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('checkout-pending-v1')), null);
 });
 
@@ -118,8 +118,8 @@ test('selecting an address enables checkout and sends the selected address', {sk
   await page.locator('.cart-checkout-link').click();
   await page.waitForFunction(() => window.checkoutSubmission);
   const submission = await page.evaluate(() => window.checkoutSubmission);
-  assert.deepEqual({...submission, requestId: 'uuid'}, {addressId: 42, paymentMethod: 'zarinpal', couponCode: null, requestId: 'uuid', items: [{productId: 1, variantId: null, quantity: 1, salesPlanId: 'regular', accessoryIds: []}]});
-  assert.match(submission.requestId, /^[0-9a-f-]{36}$/);
+  assert.deepEqual({...submission, idRequest: 'uuid'}, {addressId: 42, paymentMethod: 'zarinpal', couponCode: null, idRequest: 'uuid', items: [{productId: 1, variantId: null, quantity: 1, salesPlanId: 'regular', accessoryIds: []}]});
+  assert.match(submission.idRequest, /^[0-9a-f-]{36}$/);
   await page.waitForFunction(() => document.querySelector('#paymentMethodStatus').textContent.includes('موجودی کافی'));
   assert.equal(await page.locator('.cart-checkout-link').getAttribute('aria-disabled'), 'false');
   let retryId;
@@ -131,7 +131,7 @@ test('selecting an address enables checkout and sends the selected address', {sk
     assert.match(await page.locator('#paymentMethodStatus').innerText(), /پیش از تلاش دوباره.*سفارش/);
     assert.equal(await page.getByRole('link', {name: 'مشاهدهٔ سفارش‌های من'}).getAttribute('href'), 'Profile/Orders');
     assert.equal(await page.locator('.cart-checkout-link').getAttribute('aria-disabled'), 'false');
-    const state = await page.evaluate(() => ({id: window.checkoutSubmission.requestId, saves: window.cartSaves}));
+    const state = await page.evaluate(() => ({id: window.checkoutSubmission.idRequest, saves: window.cartSaves}));
     retryId ??= state.id;
     savesAfterNetwork ??= state.saves;
     assert.equal(state.id, retryId);

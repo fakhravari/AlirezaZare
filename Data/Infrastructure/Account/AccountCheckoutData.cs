@@ -204,20 +204,20 @@ public sealed class AccountCheckoutData(
         });
     }
 
-    public async Task<CheckoutResult> CheckoutAsync(long profileId, long addressId, string paymentMethod, string? requestedCouponCode, CancellationToken ct, Guid? requestId = null, IReadOnlyList<AccountCartLineData>? expectedCart = null)
+    public async Task<CheckoutResult> CheckoutAsync(long profileId, long addressId, string paymentMethod, string? requestedCouponCode, CancellationToken ct, Guid? idRequest = null, IReadOnlyList<AccountCartLineData>? expectedCart = null)
     {
         if (addressId < 1 ||
             paymentMethod != "zarinpal") return CheckoutResult.BadRequest(new { code = "invalid-checkout" });
 
-        if (requestId == Guid.Empty || (requestId.HasValue != (expectedCart is not null))) return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
+        if (idRequest == Guid.Empty || (idRequest.HasValue != (expectedCart is not null))) return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
         if (expectedCart is not null && (expectedCart.Count is < 1 or > 99 || expectedCart.Any(item => item is null || item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity < 1 || string.IsNullOrWhiteSpace(item.SalesPlanKey) || item.SalesPlanKey.Length > 64 || item.AccessoryIds is null || item.AccessoryIds.Any(id => id < 1) || item.AccessoryIds.Distinct().Count() != item.AccessoryIds.Count) || expectedCart.GroupBy(item => (item.ProductId, item.SalesPlanKey)).Any(group => group.Count() > 1)))
             return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
         string? requestHash = expectedCart is null ? null : CheckoutHash(addressId, paymentMethod, requestedCouponCode, expectedCart);
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        if (requestId.HasValue)
+        if (idRequest.HasValue)
         {
-            var existing = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [RequestId] = {requestId}").AsNoTracking().SingleOrDefaultAsync(ct);
+            var existing = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [IdRequest] = {idRequest}").AsNoTracking().SingleOrDefaultAsync(ct);
             if (existing is not null)
             {
                 if (existing.IdProfile != profileId) return CheckoutResult.Conflict(new { code = "checkout-request-conflict" });
@@ -522,7 +522,7 @@ public sealed class AccountCheckoutData(
         var order = new StoreCustomerOrderReference
         {
             IdProfile = profileId,
-            RequestId = requestId,
+            IdRequest = idRequest,
             IdAddress = addressId,
             IdStatus = pendingPaymentStatusId,
             IdBank = paymentBank.Id,

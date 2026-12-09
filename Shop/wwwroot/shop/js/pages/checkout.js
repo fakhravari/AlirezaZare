@@ -323,7 +323,11 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                     try { pending = JSON.parse(window.sessionStorage.getItem(pendingCheckoutKey) || "null"); }
                     catch { throw new Error("بازیابی درخواست قبلی امکان‌پذیر نیست؛ فهرست سفارش‌ها را بررسی کنید."); }
                     if (pending && String(pending.profileId) !== String(account.id)) throw new Error("درخواست ناتمام به حساب دیگری تعلق دارد؛ با همان حساب وارد شوید و سفارش‌های آن را بررسی کنید.");
-                    if (pending && !pending.request?.requestId) {
+                    if (pending?.request?.requestId && !pending.request.idRequest) {
+                        pending.request.idRequest = pending.request.requestId;
+                        delete pending.request.requestId;
+                    }
+                    if (pending && !pending.request?.idRequest) {
                         if (!window.confirm("نتیجهٔ درخواست قدیمی مشخص نیست. آیا فهرست سفارش‌ها را بررسی کرده‌اید و می‌خواهید سفارش جدیدی ثبت کنید؟")) { checkoutOutcomeUnknown = true; throw new Error("نتیجه سفارش قبلی نامشخص است."); }
                         pending = null;
                     }
@@ -336,7 +340,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                             throw new Error(checkoutErrorText(error.code));
                         }
                         const couponCode = String(ui.storage.get("hn-coupon-code", ui.storage.get("hn-demo-coupon", ""))).trim().toUpperCase();
-                        pending = { profileId: String(account.id), request: { addressId: Number(selected), paymentMethod: selectedPaymentMethod, couponCode: couponCode || null, requestId: window.crypto.randomUUID(), items } };
+                        pending = { profileId: String(account.id), request: { addressId: Number(selected), paymentMethod: selectedPaymentMethod, couponCode: couponCode || null, idRequest: window.crypto.randomUUID(), items } };
                         try { window.sessionStorage.setItem(pendingCheckoutKey, JSON.stringify(pending)); }
                         catch { throw new Error("ذخیرهٔ موقت وضعیت درخواست ممکن نیست؛ تنظیمات ذخیره‌سازی مرورگر را بررسی کنید."); }
                     }

@@ -1018,7 +1018,7 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
                 .UseIdentityColumn();
-            entity.HasIndex(e => e.RequestId).HasDatabaseName("UX_Order_RequestId").IsUnique().HasFilter("[RequestId] IS NOT NULL");
+            entity.HasIndex(e => e.IdRequest).HasDatabaseName("UX_Order_IdRequest").IsUnique().HasFilter("[IdRequest] IS NOT NULL");
             entity.Property(e => e.CouponDiscountAmount)
                 .HasColumnType("decimal(19,0)")
                 .ValueGeneratedOnAdd()
