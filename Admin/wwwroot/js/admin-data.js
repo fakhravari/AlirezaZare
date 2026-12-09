@@ -1820,7 +1820,7 @@
             const statusFilter = filter?.elements.namedItem("status");
             if (statusFilter) {
                 const selected = statusFilter.value;
-                statusFilter.replaceChildren(new Option("همهٔ وضعیت‌ها", ""), ...statuses.map(item => new Option(item.nameFa, item.code)));
+                statusFilter.replaceChildren(new Option("همهٔ وضعیت‌ها", ""), ...statuses.map(item => new Option(item.nameFa, item.code, item.code === "payment-confirmed")));
                 statusFilter.value = selected;
             }
 
@@ -2836,7 +2836,20 @@
             form.reset(); form.dataset.orderId = String(item.id); form.dataset.amount = String(item.totalAmount);
             form.querySelector("[data-manual-payment-order]").textContent = `سفارش ${item.orderNumber}، مبلغ قابل پرداخت ${ui.formatNumber(item.totalAmount)} تومان`;
             form.querySelector("[data-manual-payment-error]").textContent = "";
+            const bankSelect = form.elements.idBank;
+            const save = form.querySelector('[type="submit"]');
+            bankSelect.replaceChildren(new Option("در حال دریافت بانک‌ها…", ""));
+            save.disabled = true;
             window.bootstrap?.Modal?.getOrCreateInstance(modal).show();
+            const orderId = String(item.id);
+            void ui.getJson(`${page.dataset.adminApi}/payment-banks`).then(banks => {
+                if (form.dataset.orderId !== orderId) return;
+                bankSelect.replaceChildren(new Option("انتخاب کنید", ""), ...banks.map(bank => new Option(bank.nameFa, bank.id)));
+                if (!banks.length) form.querySelector("[data-manual-payment-error]").textContent = "بانک یا مؤسسه پرداخت فعالی وجود ندارد.";
+                save.disabled = !banks.length;
+            }).catch(() => {
+                if (form.dataset.orderId === orderId) form.querySelector("[data-manual-payment-error]").textContent = "دریافت فهرست بانک‌ها ناموفق بود؛ پنجره را دوباره باز کنید.";
+            });
             return;
         }
         const shippingButton = event.target.closest("[data-order-status]");
@@ -2989,7 +3002,7 @@
                     ui.showRecord("جزئیات سفارش", {
                         "شماره سفارش": order.orderNumber, "مشتری": order.customerName,
                         "وضعیت": order.statusName || order.status,
-                        ...(order.manualPayment ? { "پرداخت دستی": { "بانک": order.manualPayment.bankName, "شماره پیگیری": order.manualPayment.idRef, "شناسه تراکنش": order.manualPayment.idTransaction, "زمان واریز": ui.formatDateTime(order.manualPayment.paidAtUtc), "ثبت‌کننده": order.manualPayment.recordedBy, "زمان ثبت": ui.formatDateTime(order.manualPayment.recordedAtUtc) } } : {}),
+                        ...(order.payment ? { "پرداخت تأییدشده": { "بانک": order.payment.bankName, "شماره پیگیری": order.payment.idRef, "شناسه تراکنش": order.payment.idTransaction, "زمان واریز": ui.formatDateTime(order.payment.paidAtUtc), "زمان ثبت": ui.formatDateTime(order.payment.createdAtUtc) } } : {}),
                         "مبلغ تومان": order.totalAmount,
                         "جمع ثبت‌شده پیش از تخفیف": order.subtotalAmount,
                         "جمع اجزا": componentsTotal,
@@ -3082,7 +3095,7 @@
             if (!Number.isFinite(paidAt.getTime()) || Number(manualPaymentForm.elements.amount.value) !== Number(manualPaymentForm.dataset.amount)) { error.textContent = "مبلغ واریزی باید برابر مبلغ سفارش باشد و تاریخ واریز معتبر باشد."; return; }
             error.textContent = ""; save.disabled = true;
             const token = page.querySelector('[name="__RequestVerificationToken"]')?.value || "";
-            const body = { bankName: manualPaymentForm.elements.bankName.value.trim(), idRef: manualPaymentForm.elements.idRef.value.trim(), idTransaction: manualPaymentForm.elements.idTransaction.value.trim(), amount: Number(manualPaymentForm.elements.amount.value), paidAt: paidAt.toISOString() };
+            const body = { idBank: Number(manualPaymentForm.elements.idBank.value), idRef: manualPaymentForm.elements.idRef.value.trim(), idTransaction: manualPaymentForm.elements.idTransaction.value.trim(), amount: Number(manualPaymentForm.elements.amount.value), paidAt: paidAt.toISOString() };
             void ui.getJson(`${page.dataset.adminApi}/${encodeURIComponent(manualPaymentForm.dataset.orderId)}/manual-payment`, { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
                 .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("manual-payment-modal"))?.hide(); return loadOrders(page, Number(page.dataset.adminPageNumber || 1)); })
                 .catch(failure => { error.textContent = failure.message || "ثبت پرداخت ناموفق بود."; })
@@ -3417,6 +3430,7 @@
         const page = form.closest("[data-admin-page]");
         if (page?.dataset.adminPage === "catalog") void loadCatalog(page, 1);
         else if (page?.dataset.adminPage === "product-drafts") void loadProductDrafts(page, 1);
+        else if (page?.dataset.adminPage === "orders") void loadOrders(page, 1);
         else if (page?.dataset.adminPage === "warehouses") void loadWarehouses(page);
         else if (page?.dataset.adminPage === "stock") void loadStock(page, 1);
         else if (page?.dataset.adminPage === "purchase-limits") void loadPurchaseLimits(page);

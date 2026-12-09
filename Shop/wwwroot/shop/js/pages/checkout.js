@@ -155,7 +155,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
         payment.disabled = checkoutPending || !savedOrder || savedOrder.status !== "pending-payment";
     }
 
-    function renderPaymentMethod() {
+    function renderPaymentMethod(bankName = "") {
         document.querySelectorAll('[name="paymentMethod"]').forEach((radio) => {
             radio.checked = radio.value === selectedPaymentMethod;
         });
@@ -163,6 +163,10 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
         if (checkoutMethod) {
             checkoutMethod.replaceChildren();
             if (selectedPaymentMethod) {
+                if (!Object.hasOwn(paymentMethods, selectedPaymentMethod)) {
+                    checkoutMethod.textContent = bankName ? `پرداخت از طریق ${bankName}` : "اطلاعات روش پرداخت در دسترس نیست.";
+                    return;
+                }
                 const logo = document.createElement("img");
                 logo.className = "checkout-payment-logo";
                 logo.src = `${mediaCdnBaseUrl}content/payments/zarinpal.svg`;
@@ -542,7 +546,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                 if (address) checkoutPreview.append(addressMarkup(address));
                 else checkoutPreview.textContent = "نشانی ثبت‌شده در دسترس نیست.";
                 selectedPaymentMethod = savedOrder.paymentMethod;
-                renderPaymentMethod();
+                renderPaymentMethod(savedOrder.paymentBankName);
                 if (savedOrder.status !== "pending-payment") ui.setMessage(document.querySelector("#paymentStatus"), "این سفارش در وضعیت انتظار پرداخت نیست.", "warning");
                 syncPayment();
             } catch (error) {

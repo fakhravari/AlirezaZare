@@ -24,7 +24,7 @@ public sealed class StoreOrdersAdminApiController(IStoreOrdersAdminData orderDat
     {
         string? actorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (id <= 0 || string.IsNullOrWhiteSpace(actorId) || actorId.Length > 128) return BadRequest(new { title = "اطلاعات کاربر یا سفارش معتبر نیست." });
-        var result = await orderData.ConfirmManualPaymentAsync(id, input, actorId, cancellationToken);
+        var result = await orderData.ConfirmManualPaymentAsync(id, input, cancellationToken);
         return result switch
         {
             ManualPaymentResult.Updated => Ok(new { message = "پرداخت دستی ثبت شد و سفارش در انتظار صدور حواله است." }),
@@ -33,6 +33,10 @@ public sealed class StoreOrdersAdminApiController(IStoreOrdersAdminData orderDat
             _ => BadRequest(new { title = "اطلاعات بانک، شماره پیگیری، مبلغ یا زمان پرداخت معتبر نیست." })
         };
     }
+
+    [HttpGet("payment-banks")]
+    public async Task<IActionResult> PaymentBanks(CancellationToken cancellationToken)
+        => Ok(await orderData.ReadPaymentBanksAsync(cancellationToken));
 
     [HttpPut("{id:long}/shipping-status")]
     [ValidateAntiForgeryToken]

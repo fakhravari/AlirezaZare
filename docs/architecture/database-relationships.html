@@ -75,7 +75,7 @@ a { color: #125c92; }
     Attempt["Store.PaymentAttempt"] --&gt;|IdOrder| Order["Store.Order"]
     Attempt --&gt;|IdStatus| PayStatus["Store.PaymentAttemptStatus"]
     Order --&gt;|IdStatus| OrderStatus["Store.OrderStatus"]
-    Order --&gt;|IdBank| Bank["Store.Bank"]
+    Attempt --&gt;|IdBank| Bank["Store.Bank"]
     Order --&gt;|IdCoupon| Coupon["Store.Coupon"]
     Usage["Store.CouponUsage"] --&gt;|IdCoupon| Coupon
     Usage --&gt;|IdCustomerOrder| Order

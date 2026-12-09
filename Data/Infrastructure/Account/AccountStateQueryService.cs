@@ -268,7 +268,7 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             .Select(x => new
             {
                 selectedAddressId = x.IdAddress,
-                paymentMethod = x.Bank.Code
+                paymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal"
             })
             .FirstOrDefaultAsync(ct);
 
@@ -281,7 +281,8 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 x.Id,
                 StatusNameEn = x.StatusReference.NameEn,
                 StatusName = x.StatusReference.NameFa,
-                PaymentMethod = x.Bank.Code,
+                PaymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal",
+                PaymentBankName = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
                 Address = new
                 {
                     recipient = x.Address.Recipient,
@@ -461,6 +462,7 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 Status = StoreOrderStatusNames.CodeFromNameEn(order.StatusNameEn),
                 order.StatusName,
                 order.PaymentMethod,
+                order.PaymentBankName,
                 order.Address,
                 createdAtUtc = AsUtc(order.CreatedAtUtc),
                 order.ItemCount,

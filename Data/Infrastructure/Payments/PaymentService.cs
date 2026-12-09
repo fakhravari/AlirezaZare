@@ -20,11 +20,12 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
         await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
         {
             var order = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId} AND [IdProfile] = {profileId}")
-                .Include(x => x.Bank).Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
+                .Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
             if (order is null) return new("not-found");
 
-            if (order.StatusReference.NameEn != StoreOrderStatusNames.PendingPayment || order.TotalAmount <= 0 ||
-                order.Bank is not { Code: "zarinpal", IsActive: true }) return new("invalid-order");
+            if (order.StatusReference.NameEn != StoreOrderStatusNames.PendingPayment || order.TotalAmount <= 0) return new("invalid-order");
+            var paymentBank = await db.StoreBanks.AsNoTracking().SingleOrDefaultAsync(x => x.Code == "zarinpal" && x.IsActive, ct);
+            if (paymentBank is null) return new("invalid-order");
 
             bool hasItems = await db.StoreCustomerOrderItems.AnyAsync(x => x.IdOrder == orderId, ct);
             if (!hasItems) return new("invalid-order");
@@ -53,6 +54,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
             paymentAttempt = new StorePaymentAttempt
             {
                 IdOrder = orderId,
+                IdBank = paymentBank.Id,
                 Amount = amount,
                 IdStatus = await db.PaymentAttemptStatuses.Where(x => x.Code == "initiated").Select(x => x.Id)
                     .SingleAsync(ct),

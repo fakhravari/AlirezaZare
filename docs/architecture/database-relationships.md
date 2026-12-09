@@ -71,7 +71,7 @@ flowchart LR
     Attempt["Store.PaymentAttempt"] -->|IdOrder| Order["Store.Order"]
     Attempt -->|IdStatus| PayStatus["Store.PaymentAttemptStatus"]
     Order -->|IdStatus| OrderStatus["Store.OrderStatus"]
-    Order -->|IdBank| Bank["Store.Bank"]
+    Attempt -->|IdBank| Bank["Store.Bank"]
     Order -->|IdCoupon| Coupon["Store.Coupon"]
     Usage["Store.CouponUsage"] -->|IdCoupon| Coupon
     Usage -->|IdCustomerOrder| Order

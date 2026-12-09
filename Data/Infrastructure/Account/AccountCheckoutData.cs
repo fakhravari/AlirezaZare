@@ -525,7 +525,6 @@ public sealed class AccountCheckoutData(
             IdRequest = idRequest,
             IdAddress = addressId,
             IdStatus = pendingPaymentStatusId,
-            IdBank = paymentBank.Id,
             TotalAmount = total,
             SubtotalAmount = subtotal,
             IdCoupon = appliedCoupon?.Id,

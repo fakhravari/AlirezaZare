@@ -1029,8 +1029,6 @@ public partial class ShopDbContext : DbContext
                 .HasDefaultValueSql("(sysutcdatetime())");
             entity.Property(e => e.IdAddress)
                 .HasColumnType("numeric(30,0)");
-            entity.Property(e => e.IdBank)
-                .HasColumnType("bigint");
             entity.Property(e => e.IdCoupon)
                 .HasColumnType("numeric(30,0)");
             entity.Property(e => e.IdProfile)
@@ -1049,8 +1047,6 @@ public partial class ShopDbContext : DbContext
             entity.HasIndex(e => e.IdAddress)
                 .HasDatabaseName("IX_Order_IdAddress");
 
-            entity.HasIndex(e => e.IdBank)
-                .HasDatabaseName("IX_Order_IdBank");
 
             entity.HasIndex(e => e.IdCoupon)
                 .HasDatabaseName("IX_Order_IdCoupon");
@@ -1081,12 +1077,6 @@ public partial class ShopDbContext : DbContext
                 .HasForeignKey(e => e.IdStatus)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Order_OrderStatus");
-
-            entity.HasOne(e => e.Bank)
-                .WithMany()
-                .HasForeignKey(e => e.IdBank)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_Store_Order_Bank");
 
             entity.HasOne<AccountCoupon>()
                 .WithMany()
@@ -1131,8 +1121,6 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.IdRef)
                 .HasColumnType("nvarchar(200)")
                 .HasMaxLength(200);
-            entity.Property(e => e.BankName).HasMaxLength(150);
-            entity.Property(e => e.RecordedBy).HasMaxLength(128);
             entity.Property(e => e.UpdatedAtUtc)
                 .HasColumnType("datetime2(3)")
                 .ValueGeneratedOnAdd()
@@ -1161,6 +1149,8 @@ public partial class ShopDbContext : DbContext
                 .HasForeignKey(e => e.IdStatus)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_PaymentAttempt_Status");
+
+            entity.HasOne(e => e.Bank).WithMany().HasForeignKey(e => e.IdBank).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_PaymentAttempt_Bank");
 
             entity.HasOne<StoreCustomerOrderReference>()
                 .WithMany()

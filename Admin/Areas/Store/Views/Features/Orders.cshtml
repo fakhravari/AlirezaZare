@@ -18,6 +18,7 @@
                 <label class="visually-hidden" for="order-status-filter">وضعیت سفارش</label>
                 <select id="order-status-filter" class="form-select" name="status" aria-label="وضعیت سفارش">
                     <option value="">همهٔ وضعیت‌ها</option>
+                    <option value="payment-confirmed" selected>پرداخت تأییدشده</option>
                 </select>
                 <label class="visually-hidden" for="order-date-from">از تاریخ</label>
                 <input id="order-date-from" class="form-control" type="date" name="from" aria-label="از تاریخ"/>
@@ -52,7 +53,7 @@
             <div class="modal-body">
                 <p class="alert alert-warning">پیش از تأیید، واریز و مبلغ را با رسید بانکی تطبیق دهید.</p>
                 <p data-manual-payment-order></p>
-                <div class="mb-3"><label class="form-label" for="manual-payment-bank">نام بانک</label><input class="form-control" id="manual-payment-bank" name="bankName" minlength="2" maxlength="150" required /></div>
+                <div class="mb-3"><label class="form-label" for="manual-payment-bank">بانک یا مؤسسه پرداخت</label><select class="form-select" id="manual-payment-bank" name="idBank" required><option value="">انتخاب کنید</option></select></div>
                 <div class="mb-3"><label class="form-label" for="manual-payment-reference">شماره پیگیری یا مرجع تراکنش</label><input class="form-control" id="manual-payment-reference" name="idRef" minlength="3" maxlength="200" required /></div>
                 <div class="mb-3"><label class="form-label" for="manual-payment-transaction">شناسه تراکنش بانکی</label><input class="form-control" id="manual-payment-transaction" name="idTransaction" minlength="3" maxlength="200" required /></div>
                 <div class="mb-3"><label class="form-label" for="manual-payment-amount">مبلغ واریزی (تومان)</label><input class="form-control" id="manual-payment-amount" name="amount" type="number" min="1" step="1" required /></div>

@@ -126,8 +126,6 @@ public sealed class StoreCustomerOrderReference
     public decimal CouponDiscountAmount { get; set; }
     public decimal IdAddress { get; set; }
     public AccountAddress Address { get; set; } = null!;
-    public long IdBank { get; set; }
-    public StoreBank Bank { get; set; } = null!;
     public DateTime CreatedAtUtc { get; set; }
     public decimal? IdVoucher { get; set; }
     public ICollection<StoreCustomerOrderItem> Items { get; set; } = new List<StoreCustomerOrderItem>();
@@ -155,9 +153,8 @@ public sealed class StorePaymentAttempt
     public PaymentAttemptStatusReference StatusReference { get; set; } = null!;
     public string? IdTransaction { get; set; }
     public string? IdRef { get; set; }
-    public string? BankName { get; set; }
-    public string? RecordedBy { get; set; }
-    public DateTime? RecordedAtUtc { get; set; }
+    public long IdBank { get; set; }
+    public StoreBank Bank { get; set; } = null!;
     public DateTime? PaidAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
