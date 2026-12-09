@@ -38,6 +38,17 @@ public sealed class StoreOrdersAdminApiController(IStoreOrdersAdminData orderDat
     public async Task<IActionResult> PaymentBanks(CancellationToken cancellationToken)
         => Ok(await orderData.ReadPaymentBanksAsync(cancellationToken));
 
+    [HttpPost("{id:long}/reject-payment")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectPayment(long id, CancellationToken cancellationToken)
+    {
+        if (id <= 0) return BadRequest(new { title = "سفارش معتبر نیست." });
+        var result = await orderData.RejectPaymentAsync(id, cancellationToken);
+        return result == ManualPaymentResult.Updated
+            ? Ok(new { message = "پرداخت رد شد و سفارش به وضعیت در انتظار پرداخت برگشت." })
+            : Conflict(new { title = "پرداخت معتبر پیدا نشد، وضعیت سفارش تغییر کرده یا حواله صادر شده است." });
+    }
+
     [HttpPut("{id:long}/shipping-status")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateShippingStatus(long id, [FromBody] ShippingStatusInput input,

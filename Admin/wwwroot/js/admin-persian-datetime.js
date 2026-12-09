@@ -78,6 +78,11 @@
         });
 
         const popoverState = { picker, textInput, shown: false, dismissWhenShown: false };
+        textInput.addEventListener("inserted.bs.popover", () => {
+            const modal = textInput.closest(".modal");
+            const popover = document.getElementById(textInput.getAttribute("aria-describedby"));
+            if (modal && popover) modal.append(popover);
+        });
         textInput.addEventListener("show.bs.popover", () => {
             popoverState.shown = false;
             popoverState.dismissWhenShown = false;

@@ -67,3 +67,28 @@ test('Persian date filters select Gregorian values and reset both controls', {sk
   assert.equal(await page.locator('#from').inputValue(), '');
   assert.deepEqual(await page.evaluate(() => window.submitted), [value]);
 });
+
+test('datetime picker inside a modal allows editing the time', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<div class="modal fade" id="payment-modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><label for="paid-at">Paid at</label><input id="paid-at" type="datetime-local" name="paidAt" value="2026-12-09T10:19"></div></div></div>');
+  await page.addStyleTag({path: 'Admin/wwwroot/color_admin/assets/css/vendor.min.css'});
+  await page.addStyleTag({path: 'Admin/wwwroot/color_admin/assets/css/default/app-rtl.min.css'});
+  await page.addStyleTag({path: 'Admin/wwwroot/lib/persian-datetimepicker/mds.bs.datetimepicker.style.css'});
+  await page.addScriptTag({path: 'Admin/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/lib/persian-datetimepicker/mds.bs.datetimepicker.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-persian-datetime.js'});
+  await page.evaluate(() => bootstrap.Modal.getOrCreateInstance(document.getElementById('payment-modal')).show());
+  await page.locator('#payment-modal.show').waitFor();
+  await page.locator('#paid-at-persian').click();
+  const time = page.locator('#payment-modal [data-mds-dtp-time]');
+  await time.waitFor();
+  await page.waitForTimeout(700);
+  await time.click();
+  assert.equal(await time.evaluate(node => document.activeElement === node), true);
+  await time.fill('13:42');
+  await time.press('Tab');
+  await page.waitForFunction(() => document.querySelector('#paid-at').value.includes('T13:42'));
+  assert.match(await page.locator('#paid-at').inputValue(), /T13:42/);
+});

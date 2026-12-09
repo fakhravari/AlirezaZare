@@ -1098,6 +1098,7 @@ public partial class ShopDbContext : DbContext
             entity.ToTable("PaymentAttempt", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> table)
             {
                 table.HasCheckConstraint("CK_Store_PaymentAttempt_Amount", "([Amount]>(0))");
+                table.HasCheckConstraint("CK_PaymentAttempt_IdStatus_Range", "([IdStatus] IN (4, 5))");
                 table.HasCheckConstraint("CK_Store_PaymentAttempt_Verification", "([IdStatus]<>(5) OR [IdTransaction] IS NOT NULL AND [IdRef] IS NOT NULL AND [PaidAtUtc] IS NOT NULL)");
             });
             entity.Property(e => e.Id)

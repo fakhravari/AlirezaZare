@@ -49,6 +49,9 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
                 .AnyAsync(x => x.StatusReference.Code == "initiated" || x.StatusReference.Code == "awaiting", ct);
             if (active) return new("already-started");
 
+            int initiatedStatus = await db.PaymentAttemptStatuses.Where(x => x.Code == "initiated").Select(x => x.Id).SingleAsync(ct);
+            if (initiatedStatus is not (4 or 5)) return new("unavailable");
+
             amount = order.TotalAmount;
             DateTime now = DateTime.UtcNow;
             paymentAttempt = new StorePaymentAttempt
@@ -56,8 +59,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
                 IdOrder = orderId,
                 IdBank = paymentBank.Id,
                 Amount = amount,
-                IdStatus = await db.PaymentAttemptStatuses.Where(x => x.Code == "initiated").Select(x => x.Id)
-                    .SingleAsync(ct),
+                IdStatus = initiatedStatus,
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };

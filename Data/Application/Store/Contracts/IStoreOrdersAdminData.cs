@@ -5,6 +5,7 @@ public interface IStoreOrdersAdminData
     Task<IReadOnlyList<OrderStatusData>> ReadStatusesAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<PaymentBankData>> ReadPaymentBanksAsync(CancellationToken cancellationToken);
     Task<ManualPaymentResult> ConfirmManualPaymentAsync(decimal orderId, ManualPaymentInput input, CancellationToken cancellationToken);
+    Task<ManualPaymentResult> RejectPaymentAsync(decimal orderId, CancellationToken cancellationToken);
     Task<ShippingStatusUpdateStatus> UpdateShippingStatusAsync(decimal orderId, string expectedStatus, string status,
         CancellationToken cancellationToken);
     Task<OrderListData> ReadOrdersAsync(string search, string status, DateTime? fromUtc, DateTime? untilUtc,

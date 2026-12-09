@@ -12,6 +12,8 @@ test('payment start and verification lock the order before accessing payment att
   const activeRangeLock = service.indexOf('FROM [Store].[PaymentAttempt] WITH (UPDLOCK, HOLDLOCK) WHERE [IdOrder]', activeCheck);
   const attemptInsert = service.indexOf('db.StorePaymentAttempts.Add(paymentAttempt)', activeCheck);
   assert.ok(activeRangeLock > activeCheck && attemptInsert > activeRangeLock && attemptInsert < verify);
+  const statusGuard = service.indexOf('if (initiatedStatus is not (4 or 5)) return new("unavailable")', activeCheck);
+  assert.ok(statusGuard > activeCheck && statusGuard < attemptInsert);
   const verifyTransaction = service.indexOf('BeginTransactionAsync(IsolationLevel.Serializable', verify);
   const verifyOrderLock = service.indexOf('FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK)', verifyTransaction);
   const attemptLock = service.indexOf('FROM [Store].[PaymentAttempt] WITH (UPDLOCK, HOLDLOCK)', verifyTransaction);

@@ -1028,6 +1028,11 @@
                     button.type = "button"; button.className = "btn btn-xs btn-primary ms-1";
                     button.dataset.manualPayment = String(index); button.textContent = "تأیید پرداخت"; actions.append(button);
                 }
+                if (item.status === "payment-confirmed") {
+                    const button = document.createElement("button");
+                    button.type = "button"; button.className = "btn btn-xs btn-danger ms-1";
+                    button.dataset.rejectPayment = String(index); button.dataset.adminConfirm = `پرداخت سفارش ${item.orderNumber} رد و اطلاعات پیگیری و زمان واریز آن پاک شود؟ سفارش به انتظار پرداخت برمی‌گردد.`; button.textContent = "رد پرداخت"; actions.append(button);
+                }
                 if (["warehouse-confirmed", "in-transit", "shipped-to-post", "delivered"].includes(item.status)) {
                 }
                 const next = item.status === "warehouse-confirmed" ? [["in-transit", "ثبت ارسال"], ["shipped-to-post", "تحویل به پست"]]
@@ -2850,6 +2855,19 @@
             }).catch(() => {
                 if (form.dataset.orderId === orderId) form.querySelector("[data-manual-payment-error]").textContent = "دریافت فهرست بانک‌ها ناموفق بود؛ پنجره را دوباره باز کنید.";
             });
+            return;
+        }
+        const rejectPaymentButton = event.target.closest("[data-reject-payment]");
+        if (rejectPaymentButton) {
+            const page = rejectPaymentButton.closest('[data-admin-page="orders"]');
+            const item = page?.__adminRows?.[Number(rejectPaymentButton.dataset.rejectPayment)];
+            if (!item || item.status !== "payment-confirmed" || rejectPaymentButton.disabled) return;
+            rejectPaymentButton.disabled = true;
+            const token = page.querySelector('[name="__RequestVerificationToken"]')?.value || "";
+            void ui.getJson(`${page.dataset.adminApi}/${encodeURIComponent(item.id)}/reject-payment`, { method: "POST", headers: { RequestVerificationToken: token } })
+                .then(result => { ui.notify(result.message, "success"); if (page.isConnected) return loadOrders(page, Number(page.dataset.adminPageNumber || 1)); })
+                .catch(error => ui.notify(error.message || "رد پرداخت ناموفق بود.", "danger"))
+                .finally(() => { rejectPaymentButton.disabled = false; });
             return;
         }
         const shippingButton = event.target.closest("[data-order-status]");

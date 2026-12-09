@@ -268,7 +268,7 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             .Select(x => new
             {
                 selectedAddressId = x.IdAddress,
-                paymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal"
+                paymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal"
             })
             .FirstOrDefaultAsync(ct);
 
@@ -281,8 +281,8 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 x.Id,
                 StatusNameEn = x.StatusReference.NameEn,
                 StatusName = x.StatusReference.NameFa,
-                PaymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal",
-                PaymentBankName = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
+                PaymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal",
+                PaymentBankName = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
                 Address = new
                 {
                     recipient = x.Address.Recipient,

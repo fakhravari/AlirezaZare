@@ -58,6 +58,28 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
         return ManualPaymentResult.Updated;
     }
 
+    public async Task<ManualPaymentResult> RejectPaymentAsync(decimal id, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var order = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {id}").Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
+        if (order is null || order.StatusReference.NameEn != StoreOrderStatusNames.PaymentConfirmed || order.IdVoucher is not null) return ManualPaymentResult.Conflict;
+        var attempt = await db.StorePaymentAttempts.FromSqlInterpolated($"SELECT * FROM [Store].[PaymentAttempt] WITH (UPDLOCK, HOLDLOCK) WHERE [IdOrder] = {id}").SingleOrDefaultAsync(x => x.IdStatus == 5 && x.Amount == order.TotalAmount && x.PaidAtUtc != null, ct);
+        if (attempt is null) return ManualPaymentResult.Conflict;
+        if (!await db.StoreBanks.AnyAsync(x => x.Id == 56 && x.Code == "manualapproval", ct)) return ManualPaymentResult.Conflict;
+        int rejectedStatus = await db.PaymentAttemptStatuses.Where(x => x.Id == 4 && x.Code == "unavailable").Select(x => x.Id).SingleAsync(ct);
+        int orderStatus = await db.OrderStatuses.Where(x => x.NameEn == StoreOrderStatusNames.PendingPayment).Select(x => x.Id).SingleAsync(ct);
+        attempt.IdStatus = rejectedStatus;
+        attempt.IdBank = 56;
+        attempt.IdRef = null;
+        attempt.IdTransaction = null;
+        attempt.PaidAtUtc = null;
+        attempt.UpdatedAtUtc = DateTime.UtcNow;
+        order.IdStatus = orderStatus;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return ManualPaymentResult.Updated;
+    }
+
     public async Task<ShippingStatusUpdateStatus> UpdateShippingStatusAsync(decimal id, string expectedStatus,
         string status, CancellationToken ct)
     {
@@ -100,9 +122,9 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
                 x.order.IdStatus,
                 StatusNameEn = x.order.StatusReference.NameEn,
                 StatusName = x.order.StatusReference.NameFa,
-                PaymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.order.Id).OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "",
-                IdBank = db.StorePaymentAttempts.Where(p => p.IdOrder == x.order.Id).OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => (long?)p.IdBank).FirstOrDefault(),
-                BankName = db.StorePaymentAttempts.Where(p => p.IdOrder == x.order.Id).OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
+                PaymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.order.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "",
+                IdBank = db.StorePaymentAttempts.Where(p => p.IdOrder == x.order.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => (long?)p.IdBank).FirstOrDefault(),
+                BankName = db.StorePaymentAttempts.Where(p => p.IdOrder == x.order.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
                 ItemCount = db.StoreCustomerOrderItems.Where(item => item.IdOrder == x.order.Id)
                     .Sum(item => (int?)item.Quantity) ?? 0,
                 x.order.TotalAmount,
@@ -125,9 +147,9 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
             {
                 Id = x.Id, IdStatus = x.IdStatus, OrderNumber = "", Status = x.StatusReference.NameEn,
                 StatusName = x.StatusReference.NameFa,
-                PaymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "",
-                IdBank = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => (long?)p.IdBank).FirstOrDefault(),
-                BankName = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
+                PaymentMethod = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "",
+                IdBank = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => (long?)p.IdBank).FirstOrDefault(),
+                BankName = db.StorePaymentAttempts.Where(p => p.IdOrder == x.Id).Where(p => p.IdStatus != 4 || p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == 5).ThenByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
                 ItemCount = db.StoreCustomerOrderItems.Where(item => item.IdOrder == x.Id)
                     .Sum(item => (int?)item.Quantity) ?? 0,
                 TotalAmount = x.TotalAmount, SubtotalAmount = x.SubtotalAmount,
