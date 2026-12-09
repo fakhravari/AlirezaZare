@@ -28,7 +28,7 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
 
     public async Task<IReadOnlyList<PaymentBankData>> ReadPaymentBanksAsync(CancellationToken ct)
     {
-        return await db.StoreBanks.AsNoTracking().Where(x => x.IsActive && x.Code != "manualapproval").OrderBy(x => x.NameFa).Select(x => new PaymentBankData(x.Id, x.NameFa)).ToArrayAsync(ct);
+        return await db.StoreBanks.AsNoTracking().Where(x => x.IsActive && x.Code != "manualapproval").OrderBy(x => x.Id).Select(x => new PaymentBankData(x.Id, x.NameFa)).ToArrayAsync(ct);
     }
 
     public async Task<ManualPaymentResult> ConfirmManualPaymentAsync(decimal id, ManualPaymentInput input, CancellationToken ct)
