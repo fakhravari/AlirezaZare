@@ -552,6 +552,10 @@ window.HNUI.ready(() => window.HNUI.mount("account", document, () => {
             invoiceDialog.querySelector("[data-invoice-count]").textContent = ui.formatNumber(order.dataset.orderCount);
             invoiceDialog.querySelector("[data-invoice-total]").textContent = formatToman(order.dataset.orderAmount);
             const details = order._orderDetails || {};
+            const invoiceBank = invoiceDialog.querySelector("[data-invoice-bank]");
+            if (invoiceBank) invoiceBank.textContent = details.paymentBankName || "ثبت نشده";
+            const invoicePaymentStatus = invoiceDialog.querySelector("[data-invoice-payment-status]");
+            if (invoicePaymentStatus) invoicePaymentStatus.textContent = details.paymentStatusId === 4 ? "پرداخت تأییدشده" : details.paymentStatusId === 5 ? "در انتظار پرداخت" : "رکورد پرداخت ثبت نشده است";
             invoiceDialog.querySelector("[data-invoice-amount]").textContent = formatToman(details.subtotalAmount ?? details.totalAmount);
             invoiceDialog.querySelector("[data-invoice-subtotal]").textContent = formatToman(details.subtotalAmount ?? details.totalAmount);
             const mismatchNotice = invoiceDialog.querySelector("[data-invoice-amount-mismatch]");

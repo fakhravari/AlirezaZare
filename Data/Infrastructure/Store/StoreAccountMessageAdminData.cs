@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Account.Entities;
 using Shop.Data.Infrastructure.Persistence;
@@ -11,7 +12,7 @@ public sealed class StoreAccountMessageAdminData(ShopDbContext db) : IStoreAccou
         CancellationToken cancellationToken)
     {
         return await db.AccountProfiles.AsNoTracking()
-        .Where(profile => profile.Email.Contains(search) || profile.FirstName.Contains(search) ||
+        .WhereSearch(profile => profile.Email.Contains(search) || profile.FirstName.Contains(search) ||
                           profile.LastName.Contains(search))
         .OrderBy(profile => profile.FirstName).ThenBy(profile => profile.LastName).Take(20)
         .Select(profile => new AdminCustomerMatchData(profile.Id, profile.Email, profile.FirstName, profile.LastName))
@@ -26,7 +27,7 @@ public sealed class StoreAccountMessageAdminData(ShopDbContext db) : IStoreAccou
         if (fromUtc.HasValue) query = query.Where(row => row.message.CreatedAtUtc >= fromUtc.Value);
         if (untilUtc.HasValue) query = query.Where(row => row.message.CreatedAtUtc < untilUtc.Value);
         if (search.Length > 0)
-            query = query.Where(row => row.profile.Email.Contains(search) || row.profile.FirstName.Contains(search) ||
+            query = query.WhereSearch(row => row.profile.Email.Contains(search) || row.profile.FirstName.Contains(search) ||
                                        row.profile.LastName.Contains(search));
         int total = await query.CountAsync(cancellationToken);
         var items = await query.OrderByDescending(row => row.message.CreatedAtUtc)

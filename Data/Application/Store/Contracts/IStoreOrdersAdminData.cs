@@ -24,6 +24,7 @@ public sealed record ManualPaymentInput(long IdBank, string? IdRef, string? IdTr
 public enum ManualPaymentResult { Updated, Conflict, Invalid, DuplicateReference }
 public sealed class OrderDetailsData : OrderListRowDataBase
 {
+    public int? PaymentStatusId { get; set; }
     public PaymentDetails? Payment { get; set; }
     public decimal IdAddress { get; set; }
     public decimal SubtotalAmount { get; set; }

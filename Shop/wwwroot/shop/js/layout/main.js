@@ -2205,10 +2205,10 @@
     flyProductToControl(trigger, product, target);
   });
   document.addEventListener("hn:cart-stock-limit", (event) => {
-    const { product, stock, limit, reason, operation } = event.detail || {};
+    const { product, stock, maxCartQuantity, reason, operation } = event.detail || {};
     const action = operation === "update" ? "تغییر تعداد" : "افزودن کالا";
-    const message = reason === "cart" && Number.isFinite(Number(limit))
-      ? `${action} انجام نشد؛ سقف خرید «${product?.name || "این کالا"}» ${faNumber(Number(limit))} عدد است.`
+    const message = reason === "cart" && Number.isFinite(Number(maxCartQuantity))
+      ? `${action} انجام نشد؛ سقف خرید «${product?.name || "این کالا"}» ${faNumber(Number(maxCartQuantity))} عدد است.`
       : product?.name && Number.isFinite(Number(stock))
         ? `${action} انجام نشد؛ موجودی «${product.name}» ${faNumber(Number(stock))} عدد است.`
         : `${action} انجام نشد؛ موجودی یا سقف خرید کالا اجازهٔ این تعداد را نمی‌دهد.`;

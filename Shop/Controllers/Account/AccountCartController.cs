@@ -108,8 +108,9 @@ public sealed class AccountCartController : AccountApiControllerBase
         {
             return new AccountCartLineData(line.ProductId, line.SalesPlanId, line.VariantId, line.Quantity, line.AccessoryIds?.ToArray() ?? []);
         }).ToArray();
-        if (!await data.SaveCartAsync(ProfileId, cartLines, ct))
-            return Conflict(new { code = "product-or-plan-unavailable" });
+        AccountCartSaveResult saveResult = await data.SaveCartAsync(ProfileId, cartLines, ct);
+        if (saveResult == AccountCartSaveResult.PurchaseLimit) return Conflict(new { code = "purchase-limit" });
+        if (saveResult != AccountCartSaveResult.Saved) return Conflict(new { code = "product-or-plan-unavailable" });
 
         return Ok(new { saved = true });
     }

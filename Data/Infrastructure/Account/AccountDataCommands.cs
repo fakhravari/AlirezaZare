@@ -306,7 +306,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         .ToListAsync(cancellationToken);
     }
 
-    public async Task<bool> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
+    public async Task<AccountCartSaveResult> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
         CancellationToken cancellationToken)
     {
         decimal[] productIds = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line) { return line.ProductId; }).Distinct().ToArray();
@@ -320,14 +320,21 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         var planIds = await db.SalesPlanReferences.AsNoTracking()
             .Where(plan => planKeys.Contains(plan.StoreSalesPlanKey) && plan.IsActive && plan.IdStockOwnerType == 1)
             .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference plan) { return plan.StoreSalesPlanKey; }, delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference plan) { return plan.Id; }, cancellationToken);
-        if (availableProducts.Count != productIds.Length || planIds.Count != planKeys.Length) return false;
+        if (availableProducts.Count != productIds.Length || planIds.Count != planKeys.Length) return AccountCartSaveResult.Unavailable;
+
+        foreach (var group in lines.GroupBy(line => new { line.ProductId, line.VariantId }).OrderBy(group => group.Key.ProductId).ThenBy(group => group.Key.VariantId))
+        {
+            int? limit = await db.InventoryItems.AsNoTracking().Where(item => item.IdProduct == group.Key.ProductId && item.IdVariant == group.Key.VariantId && item.IsActive).Select(item => (int?)(item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity)).SingleOrDefaultAsync(cancellationToken);
+            if (!limit.HasValue) return AccountCartSaveResult.Unavailable;
+            if (limit.Value > 0 && group.Sum(line => (long)line.Quantity) > limit.Value) return AccountCartSaveResult.PurchaseLimit;
+        }
 
         foreach (var line in lines)
         {
             var accessoryLinks = await ReadCartAccessoriesAsync(line.ProductId, cancellationToken);
             if (line.AccessoryIds.Any(delegate (decimal id) { return accessoryLinks.All(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData link) { return link.ProductAccessoryId != id; }); }) ||
                 accessoryLinks.Any(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData link) { return link.Required && !line.AccessoryIds.Contains(link.ProductAccessoryId); }))
-                return false;
+                return AccountCartSaveResult.Unavailable;
         }
 
         if (cart is null)
@@ -368,6 +375,6 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         cart.UpdatedAtUtc = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return true;
+        return AccountCartSaveResult.Saved;
     }
 }

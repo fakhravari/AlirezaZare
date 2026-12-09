@@ -55,8 +55,8 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
             .SingleOrDefaultAsync(ct);
         int ordersWithoutVerifiedPayment = await db.StoreCustomerOrders.CountAsync(order =>
             order.CreatedAtUtc >= start && order.CreatedAtUtc < end && SalesStatuses.Contains(order.StatusReference.NameEn) &&
-            !db.StorePaymentAttempts.Any(payment => payment.IdOrder == order.Id &&
-                payment.StatusReference.Code == "verified" && payment.Amount == order.TotalAmount), ct);
+            !db.StoreOrderPayments.Any(payment => payment.IdOrder == order.Id &&
+                payment.IdStatus == OrderPaymentStatus.Paid && payment.Amount == order.TotalAmount), ct);
         var daily = await orders.GroupBy(x => x.CreatedAtUtc.Date).Select(group => new
         {
             Date = group.Key, OrderCount = group.Count(), Revenue = group.Sum(x => x.TotalAmount),
@@ -497,8 +497,8 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
     private IQueryable<StoreCustomerOrderReference> PaidOrders()
     {
         return db.StoreCustomerOrders.AsNoTracking().Where(order =>
-        SalesStatuses.Contains(order.StatusReference.NameEn) && db.StorePaymentAttempts.Any(payment =>
-            payment.IdOrder == order.Id && payment.StatusReference.Code == "verified" &&
+        SalesStatuses.Contains(order.StatusReference.NameEn) && db.StoreOrderPayments.Any(payment =>
+            payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid &&
             payment.Amount == order.TotalAmount));
     }
 

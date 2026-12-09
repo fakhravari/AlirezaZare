@@ -32,7 +32,7 @@ public interface IAccountDataCommands
         CancellationToken cancellationToken);
     Task<IReadOnlyList<AccountCartAccessoryData>> ReadCartAccessoriesAsync(decimal productId,
         CancellationToken cancellationToken);
-    Task<bool> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
+    Task<AccountCartSaveResult> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
         CancellationToken cancellationToken);
 }
 
@@ -41,6 +41,7 @@ public sealed record AccountProfileUpdate(string FirstName, string LastName, str
 public sealed record AccountAddressUpdate(string Title, string Recipient, string Phone, long CountryId,
     long ProvinceId, long CityId, string Street, string PostalCode);
 public enum AccountAddressDeleteResult { NotFound, HasOrders, Deleted }
+public enum AccountCartSaveResult { Saved, Unavailable, PurchaseLimit }
 public sealed record AccountMessageData(long Id, string Title, string Category, string Body, bool Unread,
     DateTime CreatedAtUtc);
 public sealed record AccountPriceAlertData(long ProductId, string Scope, string VariantSignature,

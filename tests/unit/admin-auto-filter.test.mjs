@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
+test('local select search matches Arabic and Persian text and digits', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<select id="choice"><option value="1">کتاب ۱۲۳</option><option value="2">دفتر ۴۵۶</option></select>');
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/jquery/dist/jquery.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/select2/dist/js/select2.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-selects.js'});
+  await page.locator('#choice + .select2').click();
+  await page.locator('.select2-search__field').fill('كِتاب 123');
+  assert.deepEqual(await page.locator('.select2-results__option').allTextContents(), ['کتاب ۱۲۳']);
+});
+
 test('filter selections submit existing handlers without submitting editors', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());

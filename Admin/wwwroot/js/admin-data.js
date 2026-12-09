@@ -1347,9 +1347,9 @@
             }
             return names.join(" / ");
         };
-        const normalizedSearch = search.trim().toLocaleLowerCase();
+        const normalizedSearch = ui.normalizeSearchText(search);
         const matches = new Set(allRows.filter(item => !normalizedSearch ||
-            [item.id, item.name, item.englishName, item.slug].some(value => String(value || "").toLocaleLowerCase().includes(normalizedSearch)))
+            [item.id, item.name, item.englishName, item.slug].some(value => ui.normalizeSearchText(value).includes(normalizedSearch)))
             .map(item => String(item.id)));
         const included = new Set(matches);
         if (normalizedSearch) {
@@ -1716,8 +1716,8 @@
             const result = await ui.getJson(page.dataset.adminApi, { signal: controller.signal });
             if (!page.isConnected || requests.get(page) !== controller) return;
             const all = Array.isArray(result) ? result : [];
-            const query = queryValue(form, "q").toLocaleLowerCase("fa-IR");
-            const rows = query ? all.filter(item => [item.code, item.name, item.companyName].some(value => String(value || "").toLocaleLowerCase("fa-IR").includes(query))) : all;
+            const query = ui.normalizeSearchText(queryValue(form, "q"));
+            const rows = query ? all.filter(item => [item.code, item.name, item.companyName].some(value => ui.normalizeSearchText(value).includes(query))) : all;
             const warehouseSelect = page.querySelector("[data-admin-warehouse-options]");
             if (warehouseSelect) {
                 const selected = warehouseSelect.value;
@@ -1830,7 +1830,7 @@
             }
 
             renderRows(page, rows, item => [item.orderNumber, item.customerName, item.statusName || item.status,
-                item.paymentMethod, ui.formatNumber(item.itemCount), ui.formatNumber(item.totalAmount),
+                item.bankName || "—", ui.formatNumber(item.itemCount), ui.formatNumber(item.totalAmount),
                 ui.formatDateTime(item.createdAtUtc)]);
             updateCount(page, 0, rows.length, false);
             updatePagination(page, result.page, result.hasNext, Math.ceil((result.total ?? 0) / (result.pageSize ?? pageSize)), target => loadOrders(page, target));
@@ -2330,6 +2330,7 @@
     function updatePurchaseLimitBulk(page) {
         const button = page.querySelector("[data-purchase-limits-bulk]");
         if (button) button.disabled = !page.__purchaseLimitRows?.some(item => item.min.value !== item.originalMin || item.max.value !== item.originalMax);
+        page.querySelectorAll("[data-purchase-limits-zero]").forEach(button => { button.disabled = !page.__purchaseLimitRows?.length; });
     }
 
     async function loadPurchaseLimits(page) {
@@ -2346,29 +2347,30 @@
             if (!page.isConnected || requests.get(page) !== controller) return;
             const body = page.querySelector("[data-purchase-limits-rows]"); body.replaceChildren();
             page.__purchaseLimitRows = [];
-            const collapsed = page.__purchaseLimitCollapsed ||= new Set();
+            const expandedProducts = page.__purchaseLimitExpanded ||= new Set();
             let productId = null, groupRows = [];
             for (const item of result.items || []) {
                 const key = String(item.productId);
                 if (key !== productId) {
                     productId = key; groupRows = [];
                     const heading = document.createElement("tr"), cell = document.createElement("th");
-                    heading.className = "admin-datatable-group"; cell.colSpan = 5; cell.scope = "rowgroup";
+                    heading.className = "admin-datatable-group"; cell.colSpan = 6; cell.scope = "rowgroup";
                     const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "admin-datatable-group-toggle";
-                    toggle.textContent = `کالا: ${item.nameFa} (کد: ${item.productKey})`; toggle.setAttribute("aria-expanded", String(!collapsed.has(key)));
+                    toggle.textContent = `کالا: ${item.nameFa} (کد: ${item.productKey})`; toggle.setAttribute("aria-expanded", String(expandedProducts.has(key)));
                     const rows = groupRows;
                     toggle.addEventListener("click", () => {
                         const expanded = toggle.getAttribute("aria-expanded") !== "true";
                         toggle.setAttribute("aria-expanded", String(expanded));
-                        if (expanded) collapsed.delete(key); else collapsed.add(key);
+                        if (expanded) expandedProducts.add(key); else expandedProducts.delete(key);
                         rows.forEach(row => { row.hidden = !expanded; });
                     });
                     cell.append(toggle); heading.append(cell); body.append(heading);
                 }
                 const row = document.createElement("tr");
-                row.hidden = collapsed.has(key); groupRows.push(row);
+                row.hidden = !expandedProducts.has(key); groupRows.push(row);
                 const variant = document.createElement("td"); variant.textContent = item.variantName || "بدون تنوع"; row.append(variant);
                 const plans = document.createElement("td"); plans.textContent = item.plans?.length ? item.plans.join("، ") : "—"; row.append(plans);
+                const stock = document.createElement("td"); stock.textContent = item.stockQuantity == null ? "—" : ui.formatNumber(item.stockQuantity); row.append(stock);
                 const inputs = [];
                 for (const [name, value] of [["minimumRemainingQuantity", item.minimumRemainingQuantity], ["maxPurchaseQuantity", item.maxPurchaseQuantity]]) {
                     const cell = document.createElement("td"), input = document.createElement("input"); input.type = "number"; input.min = "0"; input.max = "2147483647"; input.step = "1"; input.required = true; input.className = "form-control"; input.name = name; input.value = String(value); input.setAttribute("aria-label", `${name === "minimumRemainingQuantity" ? "کف موجودی فروش" : "حداکثر در سبد"} ${item.nameFa}`); cell.append(input); row.append(cell);
@@ -2436,6 +2438,15 @@
     });
 
     document.addEventListener("click", event => {
+        const zeroLimits = event.target.closest("[data-purchase-limits-zero]");
+        if (zeroLimits) {
+            const page = zeroLimits.closest('[data-admin-page="purchase-limits"]');
+            const field = zeroLimits.dataset.purchaseLimitsZero;
+            if (field !== "min" && field !== "max") return;
+            for (const item of page.__purchaseLimitRows || []) item[field].value = "0";
+            updatePurchaseLimitBulk(page);
+            return;
+        }
         const bulkLimits = event.target.closest("[data-purchase-limits-bulk]");
         if (bulkLimits) {
             const page = bulkLimits.closest('[data-admin-page="purchase-limits"]');
@@ -3015,13 +3026,13 @@
                 void ui.getJson(`/api/admin/store/orders/${encodeURIComponent(item.id)}`).then(order => {
                     const address = JSON.parse(order.addressJson || "{}");
                     const components = JSON.parse(order.componentsJson || "[]");
+                    const items = JSON.parse(order.itemsJson || "[]");
                     const componentsTotal = components.reduce((sum, component) => sum + Number(component.lineTotal || 0), 0);
                     const componentsTotalAfterCoupon = componentsTotal - Number(order.couponDiscountAmount || 0);
                     ui.showRecord("جزئیات سفارش", {
                         "شماره سفارش": order.orderNumber, "مشتری": order.customerName,
-                        "وضعیت": order.statusName || order.status,
-                        ...(order.payment ? { "پرداخت تأییدشده": { "بانک": order.payment.bankName, "شماره پیگیری": order.payment.idRef, "شناسه تراکنش": order.payment.idTransaction, "زمان واریز": ui.formatDateTime(order.payment.paidAtUtc), "زمان ثبت": ui.formatDateTime(order.payment.createdAtUtc) } } : {}),
-                        "مبلغ تومان": order.totalAmount,
+                        "وضعیت": order.statusName || order.status, "تاریخ ثبت سفارش": ui.formatDateTime(order.createdAtUtc), "تعداد اقلام": order.itemCount,
+                        "مبلغ قابل پرداخت (تومان)": order.totalAmount,
                         "جمع ثبت‌شده پیش از تخفیف": order.subtotalAmount,
                         "جمع اجزا": componentsTotal,
                         "تخفیف کوپن": order.couponDiscountAmount,
@@ -3031,7 +3042,15 @@
                         "جمع محاسبه‌شده از نسخه‌های قیمت": order.calculatedItemSubtotal,
                         ...(order.hasItemSubtotalMismatch ? { "هشدار مبلغ": "جمع اقلام با مبلغ ثبت‌شده سفارش یکسان نیست؛ قبل از اقدام، سوابق سفارش را بررسی کنید." } : {}),
                         "شناسه حواله": order.idVoucher || "ثبت نشده",
-                        "نشانی ثبت‌شده": Object.values(address).filter(value => typeof value === "string" && value).join("، "),
+                        "نشانی ثبت‌شده": Object.values(address).filter(value => typeof value === "string" && value).join("، ") || "نشانی ثبت نشده است",
+                        "وضعیت پرداخت": order.paymentStatusId === 4 ? "پرداخت تأییدشده" : order.paymentStatusId === 5 ? "در انتظار پرداخت" : "رکورد پرداخت ثبت نشده است",
+                        "بانک": order.bankName || "ثبت نشده",
+                        ...(order.payment ? { "شماره پیگیری": order.payment.idRef, "شناسه تراکنش": order.payment.idTransaction, "زمان واریز": ui.formatDateTime(order.payment.paidAtUtc), "زمان ثبت پرداخت": ui.formatDateTime(order.payment.createdAtUtc) } : {}),
+                        "اقلام سفارش": items.map(line => ({
+                            "کالا": line.name, "تنوع": line.variantName || "—", "طرح فروش": line.salesPlan, "تعداد": line.quantity,
+                            "قیمت واحد با متعلقات (تومان)": line.unitAmount, "جمع قلم (تومان)": Number(line.unitAmount) * Number(line.quantity),
+                            "نسخه‌های قیمت ثبت‌شده": (line.priceReferences || []).map(reference => ({ "نام جزء": reference.name, "نوع جزء": reference.component, "شناسه نسخه قیمت": reference.priceVersionId, "مبلغ ثبت‌شده (تومان)": reference.recordedPriceAmount, "درصد تخفیف": reference.discountPercent, "قیمت محاسبه‌شده واحد (تومان)": reference.calculatedUnitAmount, "نسخه جاری": reference.isCurrent, "تاریخ ثبت نسخه": ui.formatDateTime(reference.recordedAtUtc), "دلیل تغییر": reference.reason }))
+                        })),
                         "اجزای قیمت‌گذاری": components.map(component => ({
                             "کالا": component.productName,
                             "متعلقه": component.accessoryName || "—",
@@ -3049,9 +3068,13 @@
                             "جمع ردیف (تومان)": component.lineTotal
                         }))
                     }, { layout: "order", groups: [
-                        { title: "خلاصه سفارش", keys: ["شماره سفارش", "مشتری", "وضعیت", "مبلغ تومان", "جمع ثبت‌شده پیش از تخفیف", "جمع اجزا", "تخفیف کوپن", "جمع اجزا پس از کوپن", "جمع محاسبه‌شده از نسخه‌های قیمت", "اختلاف جمع اجزا (تومان)", "اختلاف مبلغ نهایی (تومان)", "هشدار مبلغ"] },
+                        { title: "مشخصات سفارش", keys: ["شماره سفارش", "مشتری", "وضعیت", "تاریخ ثبت سفارش", "تعداد اقلام"] },
+                        { title: "خلاصه مالی", keys: ["جمع ثبت‌شده پیش از تخفیف", "تخفیف کوپن", "مبلغ قابل پرداخت (تومان)"] },
+                        { title: "پرداخت", keys: ["وضعیت پرداخت", "بانک", "شماره پیگیری", "شناسه تراکنش", "زمان واریز", "زمان ثبت پرداخت"] },
                         { title: "تحویل و نشانی", keys: ["شناسه حواله", "نشانی ثبت‌شده"] },
-                        { title: "جزئیات قیمت هر جزء", keys: ["اجزای قیمت‌گذاری"] }
+                        { title: "اقلام سفارش و نسخه‌های قیمت", keys: ["اقلام سفارش"] },
+                        { title: "جزئیات قیمت هر جزء", keys: ["اجزای قیمت‌گذاری"] },
+                        { title: "بررسی محاسبات", keys: ["جمع اجزا", "جمع اجزا پس از کوپن", "جمع محاسبه‌شده از نسخه‌های قیمت", "اختلاف جمع اجزا (تومان)", "اختلاف مبلغ نهایی (تومان)", "هشدار مبلغ"] }
                     ] });
                 }).catch(error => ui.notify(error.message || "دریافت جزئیات سفارش ناموفق بود.", "danger"))
                     .finally(() => { detailButton.disabled = false; });

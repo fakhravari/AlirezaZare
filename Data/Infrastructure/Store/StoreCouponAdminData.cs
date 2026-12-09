@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Account.Entities;
 using Shop.Data.Infrastructure.Persistence;
@@ -11,7 +12,7 @@ public sealed class StoreCouponAdminData(ShopDbContext db) : IStoreCouponAdminDa
     public async Task<CouponIndexData> ReadAsync(string search, string status, int page, DateOnly today,
         CancellationToken ct)
     {
-        var query = db.AccountCoupons.AsNoTracking().Where(item => search == "" || item.Code.Contains(search) ||
+        var query = db.AccountCoupons.AsNoTracking().WhereSearch(item => search == "" || item.Code.Contains(search) ||
             db.AccountProfiles.Any(profile => profile.Id == item.IdProfile && profile.Email.Contains(search)));
         query = status switch
         {

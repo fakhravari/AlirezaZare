@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Warehouse.Contracts;
 using Shop.Data.Application.Warehouse.Models;
 using Shop.Data.Infrastructure.Persistence;
@@ -121,7 +122,7 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         if (!string.IsNullOrWhiteSpace(salesPlanKey))
             query = query.Where(x => x.plan.StoreSalesPlanKey == salesPlanKey);
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(x => x.inventoryItem.Product.NameFa.Contains(search)
+            query = query.WhereSearch(x => x.inventoryItem.Product.NameFa.Contains(search)
                                      || x.inventoryItem.Product.ProductKey.Contains(search)
                                      || (x.inventoryItem.ProductVariant != null &&
                                          x.inventoryItem.ProductVariant.VariantName.Name.Contains(search)));

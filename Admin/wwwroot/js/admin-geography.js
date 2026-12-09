@@ -16,7 +16,7 @@
         submit.disabled = true;
         const request = (url, method = "GET", body) => ui.getJson(url, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { RequestVerificationToken: form.querySelector('[name="__RequestVerificationToken"]').value } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
         const countryFilter = page.querySelector("[data-geo-filter-country]"), provinceFilter = page.querySelector("[data-geo-filter-province]"), centerFilter = page.querySelector("[data-geo-filter-center]");
-        const normalize = value => value.toLocaleLowerCase().replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]+/g, " ").trim();
+        const normalize = ui.normalizeSearchText;
         function validateProvinceCenter() {
             const checkbox = form.elements.isProvinceCenter;
             const provinceId = form.elements.provinceId.value;

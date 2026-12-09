@@ -56,10 +56,11 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             {
                 stockGroup.Key.IdProduct,
                 stockGroup.Key.IdSalesPlanReference,
-                Quantity = stockGroup.Sum(row => row.balance.Quantity > (row.inventory.StorePurchaseLimit == null ? 0 : row.inventory.StorePurchaseLimit.MinimumRemainingQuantity) ? (row.inventory.StorePurchaseLimit != null && row.inventory.StorePurchaseLimit.MaxCartQuantity > 0 && row.balance.Quantity - row.inventory.StorePurchaseLimit.MinimumRemainingQuantity > row.inventory.StorePurchaseLimit.MaxCartQuantity ? row.inventory.StorePurchaseLimit.MaxCartQuantity : row.balance.Quantity - (row.inventory.StorePurchaseLimit == null ? 0 : row.inventory.StorePurchaseLimit.MinimumRemainingQuantity)) : 0)
+                Quantity = stockGroup.Sum(row => row.balance.Quantity > (row.inventory.StorePurchaseLimit == null ? 0 : row.inventory.StorePurchaseLimit.MinimumRemainingQuantity) ? row.balance.Quantity - (row.inventory.StorePurchaseLimit == null ? 0 : row.inventory.StorePurchaseLimit.MinimumRemainingQuantity) : 0)
             })
             .ToListAsync(cancellationToken);
         var siteStock = stockRows.ToDictionary(x => (x.IdProduct, x.IdSalesPlanReference), x => x.Quantity);
+        var purchaseLimits = await dbContext.InventoryItems.AsNoTracking().Where(item => item.IsActive && item.Product.IsStoreEnabled).Select(item => new { item.IdProduct, item.IdVariant, MaxCartQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity }).ToListAsync(cancellationToken);
         var products = await dbContext.Products.AsNoTracking().Where(x => x.IsStoreEnabled)
             .ToListAsync(cancellationToken);
         var customOffers = await dbContext.StoreProductSalesPlanOffers.AsNoTracking().ToListAsync(cancellationToken);
@@ -119,10 +120,11 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             decimal stock = siteStock.GetValueOrDefault((product.Id, plan.Id));
             int stockQuantity = stock >= int.MaxValue ? int.MaxValue : checked((int)Math.Floor(stock));
             int maxQuantity = custom?.MaxPurchaseQuantity ?? int.MaxValue;
+            int productCartLimit = purchaseLimits.Where(item => item.IdProduct == product.Id && item.IdVariant == null).Select(item => item.MaxCartQuantity).FirstOrDefault();
             bool enabled = (custom?.IsEnabled ?? true) && product.IsStoreEnabled && plan.IsActive;
             offers[(checked((int)product.Id), plan.StoreSalesPlanKey)] = new(checked((int)product.Id),
                 plan.StoreSalesPlanKey, price, discount, stockQuantity, maxQuantity, enabled, priceVersion?.Id ?? 0,
-                priceVersion?.FinalPriceAmount ?? 0m);
+                priceVersion?.FinalPriceAmount ?? 0m, productCartLimit);
         }
 
         Dictionary<(int ProductId, long VariantId), InventoryVariantBuilder> inventoryVariants = [];
@@ -183,7 +185,8 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             }).ToArray()));
         foreach (var row in eligibleVariants)
             inventoryVariants[(checked((int)row.ProductId), row.VariantId)] = new(checked((int)row.ProductId),
-                row.VariantId, row.Name, null, attributesByVariant.GetValueOrDefault(row.VariantId), row.IsDefault, row.GroupId, row.GroupName);
+                row.VariantId, row.Name, null, attributesByVariant.GetValueOrDefault(row.VariantId), row.IsDefault, row.GroupId, row.GroupName,
+                purchaseLimits.Where(item => item.IdProduct == row.ProductId && item.IdVariant == row.VariantId).Select(item => item.MaxCartQuantity).FirstOrDefault());
         var inventoryStock = await dbContext.InventoryItems
             .AsNoTracking()
             .Join(
@@ -212,7 +215,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
                 IdProductVariant = inventoryBalancePlan.inventory.IdVariant,
                 inventoryBalancePlan.inventory.IdProduct,
                 inventoryBalancePlan.plan.StoreSalesPlanKey,
-                Quantity = inventoryBalancePlan.balance.Quantity > (inventoryBalancePlan.inventory.StorePurchaseLimit == null ? 0 : inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity) ? (inventoryBalancePlan.inventory.StorePurchaseLimit != null && inventoryBalancePlan.inventory.StorePurchaseLimit.MaxCartQuantity > 0 && inventoryBalancePlan.balance.Quantity - inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity > inventoryBalancePlan.inventory.StorePurchaseLimit.MaxCartQuantity ? inventoryBalancePlan.inventory.StorePurchaseLimit.MaxCartQuantity : inventoryBalancePlan.balance.Quantity - (inventoryBalancePlan.inventory.StorePurchaseLimit == null ? 0 : inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity)) : 0
+                Quantity = inventoryBalancePlan.balance.Quantity > (inventoryBalancePlan.inventory.StorePurchaseLimit == null ? 0 : inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity) ? inventoryBalancePlan.balance.Quantity - (inventoryBalancePlan.inventory.StorePurchaseLimit == null ? 0 : inventoryBalancePlan.inventory.StorePurchaseLimit.MinimumRemainingQuantity) : 0
             })
             .ToListAsync(cancellationToken);
         var productByVariantId = eligibleVariants.GroupBy(x => x.VariantId)
@@ -383,7 +386,8 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
         int maxPurchaseQuantity,
         bool isEnabled,
         decimal priceVersionId,
-        decimal finalPriceAmount)
+        decimal finalPriceAmount,
+        int maxCartQuantity)
     {
         public bool IsEnabled { get; private set; } = isEnabled;
         public Dictionary<string, decimal> AccessoryPriceAmounts { get; } = new(StringComparer.Ordinal);
@@ -397,7 +401,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             stockQuantity, maxPurchaseQuantity, IsEnabled, AccessoryPriceAmounts, AccessoryIds,
             SpecificationOverrides)
         {
-            PriceVersionId = priceVersionId, FinalPriceAmount = finalPriceAmount,
+            PriceVersionId = priceVersionId, FinalPriceAmount = finalPriceAmount, MaxCartQuantity = maxCartQuantity,
             AccessoryPriceVersionIds = AccessoryPriceVersionIds
         };
         }
@@ -411,7 +415,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
     private sealed class InventoryVariantBuilder
     {
         public InventoryVariantBuilder(int productId, long variantId, string name, string? code,
-            JsonElement? attributes, bool isDefault, long? groupId, string? groupName)
+            JsonElement? attributes, bool isDefault, long? groupId, string? groupName, int maxCartQuantity)
         {
             ProductId = productId;
             VariantId = variantId;
@@ -421,6 +425,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             IsDefault = isDefault;
             GroupId = groupId;
             GroupName = groupName;
+            MaxCartQuantity = maxCartQuantity;
         }
 
         private int ProductId { get; }
@@ -431,6 +436,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
         private bool IsDefault { get; }
         private long? GroupId { get; }
         private string? GroupName { get; }
+        private int MaxCartQuantity { get; }
         public Dictionary<string, decimal> StockBySalesPlan { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, decimal> PriceBySalesPlan { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, decimal> DiscountBySalesPlan { get; } = new(StringComparer.Ordinal);
@@ -443,7 +449,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             return new(ProductId, VariantId, Name, Code, Attributes, IsDefault,
             StockBySalesPlan, PriceBySalesPlan, DiscountBySalesPlan)
         {
-            GroupId = GroupId, GroupName = GroupName, PriceVersionIdsBySalesPlan = PriceVersionIdsBySalesPlan, FinalPriceBySalesPlan = FinalPriceBySalesPlan,
+            GroupId = GroupId, GroupName = GroupName, MaxCartQuantity = MaxCartQuantity, PriceVersionIdsBySalesPlan = PriceVersionIdsBySalesPlan, FinalPriceBySalesPlan = FinalPriceBySalesPlan,
             DisabledSalesPlanIds = DisabledSalesPlanIds
         };
         }

@@ -16,7 +16,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
 
         decimal attemptId;
         decimal amount;
-        StorePaymentAttempt paymentAttempt;
+        StoreOrderPayment paymentAttempt;
         await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
         {
             var order = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId} AND [IdProfile] = {profileId}")
@@ -44,26 +44,15 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
                 .SumAsync(ct);
             if (itemSubtotal != order.SubtotalAmount) return new("amount-mismatch");
 
-            bool active = await db.StorePaymentAttempts
-                .FromSqlInterpolated($"SELECT * FROM [Store].[PaymentAttempt] WITH (UPDLOCK, HOLDLOCK) WHERE [IdOrder] = {orderId}")
-                .AnyAsync(x => x.StatusReference.Code == "initiated" || x.StatusReference.Code == "awaiting", ct);
-            if (active) return new("already-started");
-
-            int initiatedStatus = await db.PaymentAttemptStatuses.Where(x => x.Code == "initiated").Select(x => x.Id).SingleAsync(ct);
-            if (initiatedStatus is not (4 or 5)) return new("unavailable");
-
+            var payments = db.StoreOrderPayments.FromSqlInterpolated($"SELECT * FROM [Store].[OrderPayment] WITH (UPDLOCK, HOLDLOCK) WHERE [IdOrder] = {orderId}");
+            if (await payments.AnyAsync(x => x.GatewayRequestPending || x.IdTransaction != null || x.IdStatus == OrderPaymentStatus.Paid, ct)) return new("already-started");
+            paymentAttempt = await payments.Where(x => x.IdStatus == OrderPaymentStatus.Created && x.Bank.Code != "manualapproval").OrderByDescending(x => x.Id).FirstOrDefaultAsync(ct)
+                ?? new StoreOrderPayment { IdOrder = orderId, IdBank = paymentBank.Id, Amount = order.TotalAmount, IdStatus = OrderPaymentStatus.Created, CreatedAtUtc = DateTime.UtcNow };
+            if (paymentAttempt.IdBank != paymentBank.Id || paymentAttempt.Amount != order.TotalAmount) return new("invalid-order");
+            if (paymentAttempt.Id == 0) db.StoreOrderPayments.Add(paymentAttempt);
+            paymentAttempt.GatewayRequestPending = true;
+            paymentAttempt.UpdatedAtUtc = DateTime.UtcNow;
             amount = order.TotalAmount;
-            DateTime now = DateTime.UtcNow;
-            paymentAttempt = new StorePaymentAttempt
-            {
-                IdOrder = orderId,
-                IdBank = paymentBank.Id,
-                Amount = amount,
-                IdStatus = initiatedStatus,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now
-            };
-            db.StorePaymentAttempts.Add(paymentAttempt);
             await db.SaveChangesAsync(ct);
             attemptId = paymentAttempt.Id;
 
@@ -87,16 +76,8 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
 
         if (!requested.Available)
         {
-            int unavailableId = await db.PaymentAttemptStatuses.Where(x => x.Code == "unavailable").Select(x => x.Id)
-                .SingleAsync(ct);
-            await db.StorePaymentAttempts.Where(x => x.Id == attemptId && x.StatusReference.Code == "initiated")
-                .ExecuteUpdateAsync(
-                    delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> update)
-                    {
-                        update.SetProperty(x => x.IdStatus, unavailableId)
-                        .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
-                    }, ct);
-
+            await db.StoreOrderPayments.Where(x => x.Id == attemptId && x.IdStatus == OrderPaymentStatus.Created && x.GatewayRequestPending)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.GatewayRequestPending, false).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
             return new("unavailable");
         }
 
@@ -105,17 +86,8 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
             !string.IsNullOrEmpty(redirect.UserInfo))
             return new("request-unknown");
 
-        int awaitingId = await db.PaymentAttemptStatuses.Where(x => x.Code == "awaiting").Select(x => x.Id)
-            .SingleAsync(ct);
-        int updated = await db.StorePaymentAttempts
-            .Where(x => x.Id == attemptId && x.StatusReference.Code == "initiated")
-            .ExecuteUpdateAsync(
-                delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> update)
-                {
-                    update.SetProperty(x => x.IdStatus, awaitingId)
-                    .SetProperty(x => x.IdTransaction, requested.GatewayReference)
-                    .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
-                }, ct);
+        int updated = await db.StoreOrderPayments.Where(x => x.Id == attemptId && x.IdStatus == OrderPaymentStatus.Created && x.GatewayRequestPending)
+            .ExecuteUpdateAsync(update => update.SetProperty(x => x.GatewayRequestPending, false).SetProperty(x => x.IdTransaction, requested.GatewayReference).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
 
         return updated == 1 ? new("redirect", redirect) : new("request-unknown");
     }
@@ -123,17 +95,17 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
     public async Task<string> VerifyAsync(decimal attemptId,
         IReadOnlyDictionary<string, IReadOnlyList<string>> callback, CancellationToken ct)
     {
-        var attempt = await db.StorePaymentAttempts.AsNoTracking().Where(x => x.Id == attemptId).Select(x =>
+        var attempt = await db.StoreOrderPayments.AsNoTracking().Where(x => x.Id == attemptId).Select(x =>
             new PaymentAttemptRow
             {
-                Id = x.Id, IdOrder = x.IdOrder, Amount = x.Amount, Status = x.StatusReference.Code,
+                Id = x.Id, IdOrder = x.IdOrder, Amount = x.Amount, IdStatus = x.IdStatus,
                 GatewayReference = x.IdTransaction
             }).SingleOrDefaultAsync(ct);
         if (attempt is null) return "not-found";
 
-        if (attempt.Status == "verified") return "verified";
+        if (attempt.IdStatus == OrderPaymentStatus.Paid) return "verified";
 
-        if (attempt.Status != "awaiting" || string.IsNullOrEmpty(attempt.GatewayReference)) return "not-ready";
+        if (attempt.IdStatus != OrderPaymentStatus.Created || string.IsNullOrEmpty(attempt.GatewayReference)) return "not-ready";
 
         PaymentGatewayVerification verification;
         try
@@ -152,16 +124,8 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
 
         if (PaymentVerificationRules.IsDefinitiveFailure(attempt.GatewayReference, verification))
         {
-            int failedId = await db.PaymentAttemptStatuses.Where(x => x.Code == "failed").Select(x => x.Id)
-                .SingleAsync(ct);
-            int failed = await db.StorePaymentAttempts
-                .Where(x => x.Id == attemptId && x.StatusReference.Code == "awaiting")
-                .ExecuteUpdateAsync(
-                    delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> update)
-                    {
-                        update.SetProperty(x => x.IdStatus, failedId)
-                        .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
-                    }, ct);
+            int failed = await db.StoreOrderPayments.Where(x => x.Id == attemptId && x.IdStatus == OrderPaymentStatus.Created && x.IdTransaction == attempt.GatewayReference)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.IdTransaction, (string?)null).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
 
             return failed == 1 ? "failed" : "not-ready";
         }
@@ -172,11 +136,11 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var order = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {attempt.IdOrder}")
             .Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
-        var locked = await db.StorePaymentAttempts.FromSqlInterpolated($"SELECT * FROM [Store].[PaymentAttempt] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {attemptId}")
+        var locked = await db.StoreOrderPayments.FromSqlInterpolated($"SELECT * FROM [Store].[OrderPayment] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {attemptId}")
             .Include(x => x.StatusReference).SingleAsync(ct);
-        if (locked.StatusReference.Code == "verified") return "verified";
+        if (locked.IdStatus == OrderPaymentStatus.Paid) return "verified";
 
-        if (locked.StatusReference.Code != "awaiting" ||
+        if (locked.IdStatus != OrderPaymentStatus.Created ||
             !PaymentVerificationRules.Matches(locked.Amount, locked.IdTransaction, verification)) return "not-ready";
 
         if (order is null || order.Id != locked.IdOrder || order.StatusReference.NameEn != StoreOrderStatusNames.PendingPayment ||
@@ -191,8 +155,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
         order.IdStatus = await db.OrderStatuses.Where(x => x.NameEn == StoreOrderStatusNames.PaymentConfirmed)
             .Select(x => x.Id)
             .SingleAsync(ct);
-        locked.IdStatus = await db.PaymentAttemptStatuses.Where(x => x.Code == "verified").Select(x => x.Id)
-            .SingleAsync(ct);
+        locked.IdStatus = OrderPaymentStatus.Paid;
         locked.IdRef = verification.ReceiptReference;
         locked.PaidAtUtc = paidAtUtc;
         locked.UpdatedAtUtc = now;
@@ -208,7 +171,7 @@ public sealed class PaymentService(ShopDbContext db, IPaymentGateway gateway, IL
         public decimal Id { get; set; }
         public decimal IdOrder { get; set; }
         public decimal Amount { get; set; }
-        public string Status { get; set; } = "";
+        public int IdStatus { get; set; }
         public string? GatewayReference { get; set; }
     }
 }

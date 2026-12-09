@@ -30,6 +30,7 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
                     AccessoryIds = offer.AccessoryIds,
                     SpecificationOverrides = offer.SpecificationOverrides,
                     FinalPriceAmount = offer.FinalPriceAmount,
+                    MaxCartQuantity = offer.MaxCartQuantity,
                     PriceVersionId = offer.PriceVersionId,
                     AccessoryPriceVersionIds = offer.AccessoryPriceVersionIds
                 };
@@ -44,6 +45,7 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
                 {
                     GroupId = variant.GroupId,
                     GroupName = variant.GroupName,
+                    MaxCartQuantity = variant.MaxCartQuantity,
                     PriceVersionIdsBySalesPlan = variant.PriceVersionIdsBySalesPlan,
                     FinalPriceBySalesPlan = variant.FinalPriceBySalesPlan,
                     DisabledSalesPlanIds = variant.DisabledSalesPlanIds

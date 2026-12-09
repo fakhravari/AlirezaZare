@@ -5,6 +5,12 @@
     // dismiss buttons continue to work. Set this before page scripts create instances.
     if (window.bootstrap?.Modal?.Default) window.bootstrap.Modal.Default.backdrop = "static";
 
+    function normalizeSearchText(value) {
+        return String(value ?? "").normalize("NFKC").toLocaleLowerCase("fa-IR").replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x0660)).replace(/[يى]/g, "ی").replace(/ك/g, "ک")
+            .replace(/[\u0600-\u08ff]/gu, character => /[\p{M}\p{Cf}\u0640]/u.test(character) ? "" : character)
+            .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").replace(/\s+/g, " ").trim();
+    }
+
     function initStatusSwitch(input) {
         input.dataset.adminSwitch = "";
         input.setAttribute("role", "switch");
@@ -549,7 +555,7 @@
             if (typeof value === "string" && /(?:date|time|at(?:utc)?|utc)$/i.test(key) && /^\d{4}-\d{2}-\d{2}/.test(value)) {
                 container.textContent = formatDateTime(value); return container;
             }
-            if (["product", "order"].includes(options.layout) && value && typeof value === "object" && (!Array.isArray(value) || value.length)) {
+            if (options.layout === "product" && value && typeof value === "object" && (!Array.isArray(value) || value.length)) {
                 const items = Array.isArray(value) ? value : [value];
                 if (items.every(item => item && typeof item === "object" && !Array.isArray(item))) {
                     const keys = [...new Set(items.flatMap(item => Object.keys(item)))];
@@ -678,14 +684,14 @@
             if (compact) section.classList.add("admin-record-section-compact");
             if (options.layout === "product" && sectionEntries.some(([, value]) => value && typeof value === "object")) section.classList.add("admin-record-section-wide");
             const sectionHeading = document.createElement(options.accordion ? "summary" : "h3"); sectionHeading.className = "admin-record-section-title"; sectionHeading.textContent = sectionTitle;
-            const productLayout = ["product", "order"].includes(options.layout);
+            const productLayout = options.layout === "product";
             const grid = document.createElement(productLayout ? "table" : "dl");
             grid.className = productLayout ? "admin-record-table" : "admin-record-grid";
             const rows = productLayout ? document.createElement("tbody") : grid;
             const headerRow = productLayout ? document.createElement("tr") : null;
             const valueRow = productLayout ? document.createElement("tr") : null;
             for (const [key, value] of sectionEntries) {
-                const field = productLayout ? null : document.createElement("div"); if (field) field.className = "admin-record-field";
+                const field = productLayout ? null : document.createElement("div"); if (field) { field.className = "admin-record-field"; if (options.layout === "order" && value && typeof value === "object") field.classList.add("admin-record-field-wide"); }
                 const term = document.createElement(productLayout ? "th" : "dt"); term.className = "admin-record-label"; term.textContent = labelFor(key);
                 if (productLayout) term.scope = "col";
                 const description = document.createElement(productLayout ? "td" : "dd"); description.className = "admin-record-data";
@@ -939,6 +945,19 @@
         table.closest(".dt-container")?.querySelector(".dt-length select")?.setAttribute("data-native-select", "");
         instance.on("draw", localizePaging);
         dataTableInstances.set(table, instance);
+        const searchInput = table.closest(".dt-container")?.querySelector(".dt-search input");
+        if (searchInput && !externallyPaged) {
+            searchInput.addEventListener("input", function (event) {
+                event.stopImmediatePropagation();
+                const term = normalizeSearchText(searchInput.value);
+                if (!term) { instance.search("").draw(); return; }
+                instance.search(function (_search, row) {
+                    return row.some(function (value, index) {
+                        return instance.settings()[0].aoColumns[index]?.bSearchable !== false && normalizeSearchText(String(value ?? "").replace(/<[^>]*>/g, " ")).includes(term);
+                    });
+                }).draw();
+            }, true);
+        }
         table.closest(".dt-container")?.querySelector(".dt-buttons")?.closest(".dt-layout-start, .dt-layout-full")?.classList.remove("ms-auto", "me-auto");
         const controlRow = table.closest(".dt-container")?.querySelector(".dt-search")?.closest(".dt-layout-end")?.parentElement;
         const searchCell = controlRow?.querySelector(":scope > .dt-layout-end");
@@ -1012,6 +1031,7 @@
     });
 
     window.AdminUI = Object.freeze({
+        normalizeSearchText,
         createElement,
         setStatus,
         getJson,

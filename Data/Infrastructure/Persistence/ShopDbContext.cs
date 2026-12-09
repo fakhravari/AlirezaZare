@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Domain.Admin.Entities;
 using Shop.Data.Domain.Account.Entities;
 using Shop.Data.Domain.Store.Entities;
@@ -209,13 +210,12 @@ public partial class ShopDbContext : DbContext
 
     public virtual DbSet<StoreCustomerOrderItem> StoreCustomerOrderItems { get; set; }
 
-    public virtual DbSet<StorePaymentAttempt> StorePaymentAttempts { get; set; }
+    public virtual DbSet<StoreOrderPayment> StoreOrderPayments { get; set; }
 
     public virtual DbSet<StoreCustomerOrderReference> StoreCustomerOrders { get; set; }
 
     public virtual DbSet<OrderStatusReference> OrderStatuses { get; set; }
 
-    public virtual DbSet<PaymentAttemptStatusReference> PaymentAttemptStatuses { get; set; }
 
     public virtual DbSet<ContactMessageStatusReference> ContactMessageStatuses { get; set; }
 
@@ -232,6 +232,7 @@ public partial class ShopDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.HasDbFunction(typeof(SearchQuery).GetMethod(nameof(SearchQuery.Translate), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!).HasName("TRANSLATE").IsBuiltIn();
 
         modelBuilder.Entity<AccountAddress>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.AccountAddress> entity)
         {
@@ -1012,6 +1013,7 @@ public partial class ShopDbContext : DbContext
 
             entity.ToTable("Order", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference> table)
             {
+                table.UseSqlOutputClause(false);
                 table.HasCheckConstraint("CK_Store_Order_CouponAmounts", "([SubtotalAmount]>=[CouponDiscountAmount])");
                 table.HasCheckConstraint("CK_Store_Order_CouponDiscountAmount", "([CouponDiscountAmount]>=(0))");
             });
@@ -1091,15 +1093,16 @@ public partial class ShopDbContext : DbContext
                 .HasConstraintName("FK_Store_Order_WarehouseDocument");
         });
 
-        modelBuilder.Entity<StorePaymentAttempt>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> entity)
+        modelBuilder.Entity<StoreOrderPayment>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Account.Entities.StoreOrderPayment> entity)
         {
             entity.HasKey(e => e.Id).HasName("PK_PaymentAttempt");
 
-            entity.ToTable("PaymentAttempt", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StorePaymentAttempt> table)
+            entity.ToTable("OrderPayment", "Store", delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<global::Shop.Data.Domain.Account.Entities.StoreOrderPayment> table)
             {
+                table.UseSqlOutputClause(false);
                 table.HasCheckConstraint("CK_Store_PaymentAttempt_Amount", "([Amount]>(0))");
                 table.HasCheckConstraint("CK_PaymentAttempt_IdStatus_Range", "([IdStatus] IN (4, 5))");
-                table.HasCheckConstraint("CK_Store_PaymentAttempt_Verification", "([IdStatus]<>(5) OR [IdTransaction] IS NOT NULL AND [IdRef] IS NOT NULL AND [PaidAtUtc] IS NOT NULL)");
+                table.HasCheckConstraint("CK_Store_PaymentAttempt_Verification", "(([IdStatus]=(4) AND [IdTransaction] IS NOT NULL AND [IdRef] IS NOT NULL AND [PaidAtUtc] IS NOT NULL AND [GatewayRequestPending]=(0)) OR ([IdStatus]=(5) AND [IdRef] IS NULL AND [PaidAtUtc] IS NULL))");
             });
             entity.Property(e => e.Id)
                 .HasColumnType("numeric(30,0)")
@@ -1143,13 +1146,13 @@ public partial class ShopDbContext : DbContext
             entity.HasIndex(e => e.IdOrder)
                 .HasDatabaseName("UX_Store_PaymentAttempt_VerifiedOrder")
                 .IsUnique()
-                .HasFilter("([IdStatus]=(5))");
+                .HasFilter("([IdStatus]=(4))");
 
             entity.HasOne(e => e.StatusReference)
                 .WithMany()
                 .HasForeignKey(e => e.IdStatus)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_PaymentAttempt_Status");
+                .HasConstraintName("FK_OrderPayment_OrderStatus");
 
             entity.HasOne(e => e.Bank).WithMany().HasForeignKey(e => e.IdBank).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_PaymentAttempt_Bank");
 
@@ -1874,29 +1877,6 @@ public partial class ShopDbContext : DbContext
             entity.Property(e => e.NameFa)
                 .HasColumnType("nvarchar(80)")
                 .HasMaxLength(80);
-        });
-
-        modelBuilder.Entity<PaymentAttemptStatusReference>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.PaymentAttemptStatusReference> entity)
-        {
-            entity.HasKey(e => e.Id).HasName("PK_PaymentAttemptStatus");
-
-            entity.ToTable("PaymentAttemptStatus", "Store");
-            entity.Property(e => e.Id)
-                .HasColumnType("int")
-                .UseIdentityColumn();
-            entity.Property(e => e.Code)
-                .HasColumnType("nvarchar(20)")
-                .HasMaxLength(20);
-            entity.Property(e => e.NameEn)
-                .HasColumnType("nvarchar(80)")
-                .HasMaxLength(80);
-            entity.Property(e => e.NameFa)
-                .HasColumnType("nvarchar(80)")
-                .HasMaxLength(80);
-
-            entity.HasIndex(e => e.Code)
-                .HasDatabaseName("UQ_PaymentAttemptStatus_Code")
-                .IsUnique();
         });
 
         modelBuilder.Entity<ProductFeedback>(delegate (global::Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<global::Shop.Data.Domain.Store.Entities.ProductFeedback> entity)

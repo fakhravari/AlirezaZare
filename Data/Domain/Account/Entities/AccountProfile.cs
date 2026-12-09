@@ -144,13 +144,14 @@ public sealed class StoreCustomerOrderItem
     public DateTime CreatedAtUtc { get; set; }
 }
 
-public sealed class StorePaymentAttempt
+public sealed class StoreOrderPayment
 {
     public decimal Id { get; set; }
     public decimal IdOrder { get; set; }
     public decimal Amount { get; set; }
     public int IdStatus { get; set; }
-    public PaymentAttemptStatusReference StatusReference { get; set; } = null!;
+    public OrderStatusReference StatusReference { get; set; } = null!;
+    public bool GatewayRequestPending { get; set; }
     public string? IdTransaction { get; set; }
     public string? IdRef { get; set; }
     public long IdBank { get; set; }

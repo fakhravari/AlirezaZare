@@ -5,6 +5,21 @@ import {chromium} from '@playwright/test';
 
 const browserPath = [chromium.executablePath(), 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
 
+test('local table search normalizes Persian and Arabic letters, numbers and marks', {skip: !browserPath}, async t => {
+  const browser = await chromium.launch({headless: true, executablePath: browserPath});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<table data-admin-datatable><thead><tr><th>نام</th></tr></thead><tbody><tr><td>کتاب ۱۲۳</td></tr><tr><td>دفتر ۴۵۶</td></tr></tbody></table>');
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/jquery/dist/jquery.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
+  await page.evaluate(() => window.AdminUI.refreshDataTable(document.querySelector('table')));
+  await page.locator('.dt-search input').fill('كِتاب 123');
+  assert.deepEqual(await page.locator('tbody tr td').allTextContents(), ['کتاب ۱۲۳']);
+  await page.locator('.dt-search input').fill('');
+  assert.equal(await page.locator('tbody tr').count(), 2);
+});
+
 test('group buttons preserve collapsed rows across searches and table rebuilds', {skip: !browserPath}, async t => {
   const browser = await chromium.launch({headless: true, executablePath: browserPath});
   t.after(() => browser.close());

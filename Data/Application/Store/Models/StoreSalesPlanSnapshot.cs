@@ -20,6 +20,7 @@ public sealed record StoreInventoryVariantRow(
 {
     public long? GroupId { get; init; }
     public string? GroupName { get; init; }
+    public int MaxCartQuantity { get; init; }
     public IReadOnlyDictionary<string, decimal> FinalPriceBySalesPlan { get; init; } =
         new Dictionary<string, decimal>();
 
@@ -51,6 +52,7 @@ public sealed record StoreSalesOfferRow(
     IReadOnlyList<string> AccessoryIds,
     IReadOnlyDictionary<string, string> SpecificationOverrides)
 {
+    public int MaxCartQuantity { get; init; }
     public decimal FinalPriceAmount { get; init; }
     public decimal PriceVersionId { get; init; }
     public IReadOnlyDictionary<string, decimal> AccessoryPriceVersionIds { get; init; } = new Dictionary<string, decimal>();

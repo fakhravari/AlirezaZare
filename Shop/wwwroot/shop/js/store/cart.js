@@ -248,25 +248,31 @@
     return Math.floor(offerStock);
   };
 
-  const effectiveCartLimit = (item) => {
+  const sharedCartLimit = (item) => {
+    const data = getSalesPlanData();
+    const variant = (data.inventoryVariants || []).find((entry) => Number(entry.productId) === Number(item.id) && Number(entry.variantId) === Number(item.variantId));
+    const offer = (data.offers || []).find((entry) => Number(entry.productId) === Number(item.id) && String(entry.salesPlanId) === String(item.salesPlanId || "regular"));
+    const limit = Number(item.variantId ? variant?.maxCartQuantity : offer?.maxCartQuantity);
+    return Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 2147483647;
+  };
+  const effectiveCartLimit = (item, items = []) => {
     const productLimit = productCartLimit(productForCartItem(item));
     const offer = (getSalesPlanData().offers || []).find((entry) => Number(entry.productId) === Number(item.id) && String(entry.salesPlanId) === String(item.salesPlanId || "regular"));
     const offerLimit = Number(offer?.maxPurchaseQuantity);
-    return Math.min(productLimit, Number.isFinite(offerLimit) && offerLimit > 0 ? Math.floor(offerLimit) : 2147483647);
+    const otherQuantity = items.filter((entry) => entry.id === item.id && entry.variantId === item.variantId && entry.salesPlanId !== item.salesPlanId).reduce((sum, entry) => sum + entry.quantity, 0);
+    return Math.max(0, Math.min(productLimit, Number.isFinite(offerLimit) && offerLimit > 0 ? Math.floor(offerLimit) : 2147483647, sharedCartLimit(item) - otherQuantity));
   };
 
-  const enforceCartLimits = (items) =>
-    items.flatMap((item) => {
-      const cartLimit = effectiveCartLimit(item);
+  const enforceCartLimits = (items) => {
+    const accepted = [];
+    items.forEach((item) => {
+      const cartLimit = effectiveCartLimit(item, accepted);
       const stock = availableStock(item);
-      if (stock === null)
-        return [{ ...item, quantity: Math.min(item.quantity, cartLimit) }];
-      if (!stock) return [];
-      return [{
-        ...item,
-        quantity: Math.min(item.quantity, stock, cartLimit),
-      }];
+      const quantity = Math.min(item.quantity, stock === null ? cartLimit : Math.min(stock, cartLimit));
+      if (quantity > 0) accepted.push({ ...item, quantity });
     });
+    return accepted;
+  };
 
   let cartItems = [];
   let accountReady = false;
@@ -377,12 +383,12 @@
       const existing = items.find((item) => this.identity(item) === this.identity(safeProduct));
       const requestedQuantity = Math.max(1, Number.parseInt(quantity, 10) || 1);
       const stock = availableStock(safeProduct);
-      const cartLimit = effectiveCartLimit(safeProduct);
+      const cartLimit = effectiveCartLimit(safeProduct, items);
       const quantityLimit = stock === null ? cartLimit : Math.min(stock, cartLimit);
       const currentQuantity = existing?.quantity || 0;
       const remaining = Math.max(0, quantityLimit - currentQuantity);
       if (!existing && remaining < 1) {
-        emit("hn:cart-stock-limit", { product: safeProduct, operation: "add", stock, maxCartQuantity: cartLimit, limit: quantityLimit, requested: requestedQuantity, remaining, reason: stock !== null && stock <= cartLimit ? "stock" : "cart" });
+        emit("hn:cart-stock-limit", { product: safeProduct, operation: "add", stock, maxCartQuantity: effectiveCartLimit(safeProduct), limit: quantityLimit, requested: requestedQuantity, remaining, reason: stock !== null && stock < cartLimit ? "stock" : "cart" });
         return items;
       }
       const requested = requestedQuantity;
@@ -392,11 +398,11 @@
               product: safeProduct,
               operation: "add",
               stock,
-              maxCartQuantity: cartLimit,
+              maxCartQuantity: effectiveCartLimit(safeProduct),
               limit: quantityLimit,
               requested,
               remaining,
-              reason: stock !== null && stock <= cartLimit ? "stock" : "cart",
+              reason: stock !== null && stock < cartLimit ? "stock" : "cart",
             });
       }
       if (!safeProduct.quantity) return items;
@@ -426,7 +432,7 @@
         return this.remove(id, salesPlanId, variantId, lineIdentity);
       }
       const stock = availableStock(item);
-      const cartLimit = effectiveCartLimit(item);
+      const cartLimit = effectiveCartLimit(item, items);
       const quantityLimit = stock === null ? cartLimit : Math.min(stock, cartLimit);
       const limitedQuantity = Math.min(nextQuantity, quantityLimit);
       if (limitedQuantity < nextQuantity) {
@@ -434,11 +440,11 @@
               product: item,
               operation: "update",
               stock,
-              maxCartQuantity: cartLimit,
+              maxCartQuantity: effectiveCartLimit(item),
               limit: quantityLimit,
               requested: nextQuantity,
               remaining: quantityLimit,
-              reason: stock !== null && stock <= cartLimit ? "stock" : "cart",
+              reason: stock !== null && stock < cartLimit ? "stock" : "cart",
             });
       }
       if (!limitedQuantity) return this.remove(id, salesPlanId, variantId, lineIdentity);
@@ -447,7 +453,7 @@
     },
     quantityLimit(item) {
       const stock = availableStock(item);
-      const cartLimit = effectiveCartLimit(item);
+      const cartLimit = effectiveCartLimit(item, this.read());
       return stock === null ? cartLimit : Math.min(stock, cartLimit);
     },
     minimumQuantity() { return 1; },

@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Infrastructure.Persistence;
@@ -19,7 +20,7 @@ public sealed class StoreProductBadgeAdminData(ShopDbContext db) : IStoreProduct
     public async Task<(int Total, IReadOnlyList<ProductBadgeProductData> Items)> ReadProductsAsync(string search,
         long? badgeId, bool withoutBadge, int offset, int pageSize, CancellationToken cancellationToken)
     {
-        var query = db.Products.AsNoTracking().Where(product => search == "" || product.NameFa.Contains(search) ||
+        var query = db.Products.AsNoTracking().WhereSearch(product => search == "" || product.NameFa.Contains(search) ||
             product.ProductKey.Contains(search));
         if (badgeId.HasValue) query = query.Where(product => product.IdBadge == badgeId.Value);
         if (withoutBadge) query = query.Where(product => product.IdBadge == null);
@@ -105,7 +106,7 @@ public sealed class StoreProductBadgeAdminData(ShopDbContext db) : IStoreProduct
     public async Task<int> RemoveFilteredAssignmentsAsync(string search, long badgeId, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        return await db.Products.Where(product => product.IdBadge == badgeId && (search == "" || product.NameFa.Contains(search) || product.ProductKey.Contains(search)))
+        return await db.Products.WhereSearch(product => product.IdBadge == badgeId && (search == "" || product.NameFa.Contains(search) || product.ProductKey.Contains(search)))
             .ExecuteUpdateAsync(update => update.SetProperty(product => product.IdBadge, (decimal?)null).SetProperty(product => product.UpdatedAtUtc, now), cancellationToken);
     }
 }

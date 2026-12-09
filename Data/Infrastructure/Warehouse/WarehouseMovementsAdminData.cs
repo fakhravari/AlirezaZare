@@ -204,7 +204,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         if (!string.IsNullOrWhiteSpace(search))
         {
             string term = search.Trim();
-            query = query.Where(x =>
+            query = query.WhereSearch(x =>
                 x.ProductNameSnapshot.Contains(term) ||
                 (x.VariantNameSnapshot != null && x.VariantNameSnapshot.Contains(term)) ||
                 x.VoucherType.Contains(term) || x.Reason!.Contains(term));
@@ -281,7 +281,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         decimal[] productIds = productId?.Select(delegate (long id) { return (decimal)id; }).ToArray() ?? [];
         if (productIds.Length > 0) query = query.Where(x => productIds.Contains(x.item.IdProduct));
         if (!string.IsNullOrEmpty(search))
-            query = query.Where(x => x.item.Product.NameFa.Contains(search)
+            query = query.WhereSearch(x => x.item.Product.NameFa.Contains(search)
                                      || x.item.Product.ProductKey.Contains(search) || (x.item.ProductVariant != null &&
                                          x.item.ProductVariant.VariantName.Name.Contains(search)));
         if (!string.IsNullOrEmpty(salesPlan))
@@ -380,7 +380,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
             .Select(item => new { item.Product.Id, Name = item.Product.NameFa, Code = item.Product.ProductKey });
         var allProducts = query.Select(x => new { x.Id, Name = x.NameFa, x.Code }).Union(historicalProducts);
         if (!string.IsNullOrEmpty(paging.Search))
-            allProducts = allProducts.Where(x => x.Name.Contains(paging.Search) || x.Code.Contains(paging.Search));
+            allProducts = allProducts.WhereSearch(x => x.Name.Contains(paging.Search) || x.Code.Contains(paging.Search));
         var products = await allProducts
             .OrderBy(x => x.Name).ThenBy(x => x.Id).Skip(paging.Offset).Take(size + 1).ToListAsync(cancellationToken);
         return Success(new { items = products.Take(size), more = products.Count > size });
@@ -483,7 +483,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         if (!string.IsNullOrWhiteSpace(search))
         {
             string term = search.Trim();
-            query = query.Where(x =>
+            query = query.WhereSearch(x =>
                 (x.audit.Reason != null && x.audit.Reason.Contains(term)) || x.audit.ActorUserKey.Contains(term));
         }
 

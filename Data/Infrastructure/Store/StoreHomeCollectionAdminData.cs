@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Infrastructure.Persistence;
@@ -120,7 +121,7 @@ public sealed class StoreHomeCollectionAdminData(ShopDbContext db) : IStoreHomeC
             .Where(item => db.StoreProductCollections.Any(collection =>
                 collection.Id == item.IdCollection && collection.CollectionKey == "selected"))
             .Select(item => item.IdProduct);
-        var products = db.Products.AsNoTracking().Where(item => item.IsStoreEnabled && item.IdCategory.HasValue &&
+        var products = db.Products.AsNoTracking().WhereSearch(item => item.IsStoreEnabled && item.IdCategory.HasValue &&
             categoryIds.Contains(item.IdCategory.Value) &&
             !selectedProductIds.Contains(item.Id) &&
             (search == "" || item.NameFa.Contains(search) || item.ProductKey.Contains(search)));

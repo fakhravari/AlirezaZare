@@ -406,6 +406,18 @@
   line-height: 1.6;
 }
 
+#productView .product-stock-status-limit {
+  margin-inline-start: auto;
+  color: var(--product-color-heading);
+  font-size: var(--product-type-small);
+  font-weight: 750;
+  text-align: end;
+}
+
+#productView .product-stock-status-limit + .product-stock-status-mark {
+  margin-inline-start: 0;
+}
+
 #productView .product-stock-status-mark {
   margin-inline-start: auto;
   font-size: 19px;

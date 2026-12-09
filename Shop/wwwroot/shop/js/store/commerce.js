@@ -710,6 +710,8 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
                 const quantityKnown = Number.isFinite(quantity) && quantity >= 0;
                 const offerUnavailable = !currentOffer?.isEnabled;
                 const selectedVariant = selectedInventoryVariant();
+                const cartLimit = Number(hasWarehouseVariants ? selectedVariant?.maxCartQuantity : currentOffer?.maxCartQuantity);
+                const cartLimitMarkup = Number.isFinite(cartLimit) && cartLimit > 0 ? `<span class="product-stock-status-limit">حداکثر در سبد: ${fa(cartLimit)} عدد</span>` : "";
                 const variantDisabled = selectedVariant?.disabledSalesPlanIds?.includes(selectedSalesPlanId) === true;
                 const noAvailableVariants = hasWarehouseVariants && inventoryVariants.length === 0;
                 const variantPriceUnavailable = Boolean(hasWarehouseVariants && selectedVariant && !hasInventoryVariantPrice(selectedVariant));
@@ -745,7 +747,7 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
                         ? "bi-x-circle"
                         : "bi-clock-history";
                 inventoryStatus.className = `product-stock-status ${state}`;
-                inventoryStatus.innerHTML = `<span class="product-stock-status-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="product-stock-status-copy"><strong>موجودی انبار</strong><small>${message}</small></span><i class="bi ${icon} product-stock-status-mark" aria-hidden="true"></i>`;
+                inventoryStatus.innerHTML = `<span class="product-stock-status-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="product-stock-status-copy"><strong>موجودی انبار</strong><small>${message}</small></span>${cartLimitMarkup}<i class="bi ${icon} product-stock-status-mark" aria-hidden="true"></i>`;
                 productView
                     .querySelectorAll("#addProduct")
                     .forEach((button) => {

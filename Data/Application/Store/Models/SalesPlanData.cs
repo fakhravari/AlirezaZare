@@ -261,6 +261,7 @@ public sealed record ProductInventoryVariant(
 {
     public long? GroupId { get; init; }
     public string? GroupName { get; init; }
+    public int MaxCartQuantity { get; init; }
     public IReadOnlyDictionary<string, decimal> FinalPriceBySalesPlan { get; init; } =
         new Dictionary<string, decimal>();
 
@@ -289,6 +290,7 @@ public sealed record ProductSalesOffer(
     int MaxPurchaseQuantity,
     bool IsEnabled)
 {
+    public int MaxCartQuantity { get; init; }
     public decimal PriceBeforeDiscountAmount
     {
         get

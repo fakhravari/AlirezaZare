@@ -50,9 +50,10 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         if (!User.IsInRole("system.full-access")) return Denied();
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)) return Validation("فیلتر صفحه معتبر نیست.");
         var query = db.InventoryItems.AsNoTracking().Where(item => item.IsActive && (item.IdVariant.HasValue ? item.ProductVariant!.IsActive : !db.ProductVariants.Any(variant => variant.IdProduct == item.IdProduct && variant.IsActive)));
-        if (paging.Search.Length > 0) query = query.Where(item => item.Product.NameFa.Contains(paging.Search) || item.Product.ProductKey.Contains(paging.Search));
+        if (paging.Search.Length > 0) query = query.WhereSearch(item => item.Product.NameFa.Contains(paging.Search) || item.Product.ProductKey.Contains(paging.Search));
         if (productIds is { Length: > 0 }) query = query.Where(item => productIds.Contains(item.IdProduct));
         var availablePlans = PurchaseLimitSalesPlans();
+        var salesWarehouseId = await db.StoreSiteIdentities.AsNoTracking().Where(identity => identity.Id == 1 && identity.IdWarehouse.HasValue && db.Warehouses.Any(warehouse => warehouse.Id == identity.IdWarehouse && warehouse.IsActive && warehouse.IsSalesWarehouse)).Select(identity => identity.IdWarehouse).SingleOrDefaultAsync(cancellationToken);
         if (salesPlanId.HasValue) query = query.Where(item => availablePlans.Any(plan => plan.Id == salesPlanId && (plan.IsRegular || db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && offer.IsEnabled)) && !db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && !offer.IsEnabled)) && (!item.IdVariant.HasValue || db.StoreProductVariantSalesPlanOffers.Any(offer => offer.IdVariant == item.IdVariant && offer.IdSalesPlan == salesPlanId && offer.IsEnabled)));
         var products = query.Select(item => new { item.IdProduct, item.Product.NameFa }).Distinct();
         int total = await products.CountAsync(cancellationToken);
@@ -62,10 +63,10 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             var productPage = await products.OrderBy(item => item.NameFa).ThenBy(item => item.IdProduct).Skip(paging.Offset).Take(paging.PageSize).Select(item => item.IdProduct).ToArrayAsync(cancellationToken);
             pageItems = query.Where(item => productPage.Contains(item.IdProduct));
         }
-        var items = await pageItems.OrderBy(item => item.Product.NameFa).ThenBy(item => item.IdProduct).ThenBy(item => item.Id).Select(item => new { item.Id, ProductId = item.IdProduct, item.Product.ProductKey, item.Product.NameFa, VariantName = item.ProductVariant == null ? null : item.ProductVariant.VariantName.Name, MinimumRemainingQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MinimumRemainingQuantity, MaxPurchaseQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity }).ToListAsync(cancellationToken);
+        var items = await pageItems.OrderBy(item => item.Product.NameFa).ThenBy(item => item.IdProduct).ThenBy(item => item.Id).Select(item => new { item.Id, ProductId = item.IdProduct, item.Product.ProductKey, item.Product.NameFa, VariantName = item.ProductVariant == null ? null : item.ProductVariant.VariantName.Name, StockQuantity = salesWarehouseId == null ? (decimal?)null : db.StockBalances.Where(balance => balance.IdInventoryItem == item.Id && balance.IdWarehouse == salesWarehouseId && (!salesPlanId.HasValue || balance.IdSalesPlanReference == salesPlanId) && availablePlans.Any(plan => plan.Id == balance.IdSalesPlanReference)).Sum(balance => (decimal?)balance.Quantity) ?? 0m, MinimumRemainingQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MinimumRemainingQuantity, MaxPurchaseQuantity = item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity }).ToListAsync(cancellationToken);
         var itemPlans = await pageItems.SelectMany(item => availablePlans.Where(plan => (plan.IsRegular || db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && offer.IsEnabled)) && !db.StoreProductSalesPlanOffers.Any(offer => offer.IdProduct == item.IdProduct && offer.IdSalesPlan == plan.Id && !offer.IsEnabled) && (!item.IdVariant.HasValue || db.StoreProductVariantSalesPlanOffers.Any(offer => offer.IdVariant == item.IdVariant && offer.IdSalesPlan == plan.Id && offer.IsEnabled))), (item, plan) => new { ItemId = item.Id, Name = plan.DisplayName }).OrderBy(plan => plan.Name).ToListAsync(cancellationToken);
         var plansByItem = itemPlans.ToLookup(plan => plan.ItemId, plan => plan.Name);
-        var result = items.Select(item => new { item.Id, item.ProductId, item.ProductKey, item.NameFa, item.VariantName, item.MinimumRemainingQuantity, item.MaxPurchaseQuantity, Plans = plansByItem[item.Id].ToArray() }).ToArray();
+        var result = items.Select(item => new { item.Id, item.ProductId, item.ProductKey, item.NameFa, item.VariantName, item.StockQuantity, item.MinimumRemainingQuantity, item.MaxPurchaseQuantity, Plans = plansByItem[item.Id].ToArray() }).ToArray();
         return Success(AdminListQuery.CreateResult(result, total, paging));
     }
 
@@ -1074,7 +1075,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             });
         string query = paging.Search;
         if (query.Length > 0)
-            draftRows = draftRows.Where(x => x.Code.Contains(query) || x.Name.Contains(query) ||
+            draftRows = draftRows.WhereSearch(x => x.Code.Contains(query) || x.Name.Contains(query) ||
                                        (x.BrandName != null && x.BrandName.Contains(query)) ||
                                        (x.CategoryName != null && x.CategoryName.Contains(query)));
         int total = await draftRows.CountAsync(cancellationToken);
@@ -1708,7 +1709,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             var attributes = db.StoreAttributeDefinitions.AsNoTracking();
             string attributeQuery = paging.Search;
             if (attributeQuery.Length > 0)
-                attributes = attributes.Where(x =>
+                attributes = attributes.WhereSearch(x =>
                     x.AttributeKey.Contains(attributeQuery) || x.Label.Contains(attributeQuery) ||
                     (x.SourceKey != null && x.SourceKey.Contains(attributeQuery)) ||
                     (x.FilterKey != null && x.FilterKey.Contains(attributeQuery)));
@@ -1726,7 +1727,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             var source = db.StoreCategories.AsNoTracking();
             string categoryQuery = paging.Search;
             if (categoryQuery.Length > 0)
-                source = source.Where(x =>
+                source = source.WhereSearch(x =>
                     x.CategoryKey.Contains(categoryQuery) || x.NameFa.Contains(categoryQuery) ||
                     x.NameEn.Contains(categoryQuery));
             int total = await source.CountAsync(cancellationToken);
@@ -1759,7 +1760,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
             var brands = db.StoreBrands.AsNoTracking();
             string brandQuery = paging.Search;
             if (brandQuery.Length > 0)
-                brands = brands.Where(x =>
+                brands = brands.WhereSearch(x =>
                     x.BrandKey.Contains(brandQuery) || x.NameFa.Contains(brandQuery) || x.NameEn.Contains(brandQuery));
             int total = await brands.CountAsync(cancellationToken);
             var rows = await brands
@@ -1821,7 +1822,7 @@ public sealed class StoreCatalogAdminData(ShopDbContext db,
         string selectedBrandKey = brandKey?.Trim() ?? "";
         if (selectedBrandKey.Length > 0) productSource = productSource.Where(x => x.brand.BrandKey == selectedBrandKey);
         if (query.Length > 0)
-            productSource = productSource.Where(x =>
+            productSource = productSource.WhereSearch(x =>
                 x.product.ProductKey.Contains(query) || x.product.NameFa.Contains(query) ||
                 (x.product.NameEn != null && x.product.NameEn.Contains(query)) ||
                 x.brand.NameFa.Contains(query) ||

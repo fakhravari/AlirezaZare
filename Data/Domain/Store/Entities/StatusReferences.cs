@@ -48,12 +48,10 @@ public static class StoreOrderStatusNames
     }
 }
 
-public sealed class PaymentAttemptStatusReference
+public static class OrderPaymentStatus
 {
-    public int Id { get; set; }
-    public string Code { get; set; } = "";
-    public string NameFa { get; set; } = "";
-    public string NameEn { get; set; } = "";
+    public const int Paid = 4;
+    public const int Created = 5;
 }
 
 public sealed class ContactMessageStatusReference

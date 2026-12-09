@@ -76,7 +76,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         if (from.HasValue) query = query.Where(x => x.document.VoucherDate >= from.Value);
         if (to.HasValue) query = query.Where(x => x.document.VoucherDate <= to.Value);
         if (paging.Search.Length > 0)
-            query = query.Where(x => (x.document.ExternalReference ?? "").Contains(paging.Search)
+            query = query.WhereSearch(x => (x.document.ExternalReference ?? "").Contains(paging.Search)
                                      || (x.document.CustomerOrderKey ?? "").Contains(paging.Search)
                                      || x.warehouse.Name.Contains(paging.Search) ||
                                      x.warehouse.Code.Contains(paging.Search)

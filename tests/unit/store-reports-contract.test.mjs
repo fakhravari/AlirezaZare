@@ -43,8 +43,8 @@ test("store reports cover four views and restrict inventory to allowed warehouse
     assert.match(data, /fullAccess \|\| allowedWarehouseIds\.Contains\(x\.IdWarehouse\)/);
     assert.match(data, /fullAccess \|\| allowedWarehouseIds\.Contains\(movementDetails\.movement\.IdWarehouse\)/);
     assert.match(data, /SalesStatuses\.Contains\(order\.StatusReference\.NameEn\)/);
-    assert.match(data, /PaidOrders\(\)[\s\S]*?SalesStatuses\.Contains\(order\.StatusReference\.NameEn\)[\s\S]*?payment\.StatusReference\.Code == "verified"[\s\S]*?payment\.Amount == order\.TotalAmount/);
-    assert.match(data, /payment\.StatusReference\.Code == "verified"/);
+    assert.match(data, /PaidOrders\(\)[\s\S]*?SalesStatuses\.Contains\(order\.StatusReference\.NameEn\)[\s\S]*?payment\.IdStatus == OrderPaymentStatus\.Paid[\s\S]*?payment\.Amount == order\.TotalAmount/);
+    assert.match(data, /payment\.IdStatus == OrderPaymentStatus\.Paid/);
 });
 
 test("site settings are the sole source of the store warehouse", async () => {

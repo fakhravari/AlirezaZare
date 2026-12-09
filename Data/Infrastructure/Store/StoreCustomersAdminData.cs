@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Microsoft.Data.SqlClient;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Account.Entities;
@@ -11,7 +12,7 @@ public sealed class StoreCustomersAdminData(ShopDbContext db) : IStoreCustomersA
 {
     public async Task<CustomerAdminPage> ReadAsync(string search, int offset, int pageSize, CancellationToken ct)
     {
-        var query = db.AccountProfiles.AsNoTracking().Where(p => search == "" ||
+        var query = db.AccountProfiles.AsNoTracking().WhereSearch(p => search == "" ||
             (p.FirstName + " " + p.LastName).Contains(search) || p.Email.Contains(search) || (p.Phone ?? "").Contains(search));
         int total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(p => p.Id).Skip(offset).Take(pageSize).Select(p =>

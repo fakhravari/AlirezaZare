@@ -68,8 +68,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Attempt["Store.PaymentAttempt"] -->|IdOrder| Order["Store.Order"]
-    Attempt -->|IdStatus| PayStatus["Store.PaymentAttemptStatus"]
+    Attempt["Store.OrderPayment"] -->|IdOrder| Order["Store.Order"]
+    Attempt -->|IdStatus| OrderStatus
     Order -->|IdStatus| OrderStatus["Store.OrderStatus"]
     Attempt -->|IdBank| Bank["Store.Bank"]
     Order -->|IdCoupon| Coupon["Store.Coupon"]
@@ -78,7 +78,7 @@ flowchart LR
     Coupon -->|IdProfile| Profile["Account.Profile"]
 ```
 
-وضعیت سفارش و وضعیت تلاش پرداخت دو مرجع جدا هستند. `PaymentAttempt` به سفارش مربوط است و `CouponUsage` مصرف کد را به سفارش و کد مرتبط می‌کند. نمودار به معنی موفق بودن پرداخت یا وجود دادهٔ نمونه در محیط فعلی نیست؛ قرارداد رفتار در [پرداخت](../store/payment.md) توضیح داده شده است.
+وضعیت کلی سفارش و وضعیت پرداخت در دو رکورد مستقل ثبت می‌شوند و هر دو از مرجع `Store.OrderStatus` استفاده می‌کنند. `OrderPayment` به سفارش مربوط است و `CouponUsage` مصرف کد را به سفارش و کد مرتبط می‌کند. نمودار به معنی موفق بودن پرداخت یا وجود دادهٔ نمونه در محیط فعلی نیست؛ قرارداد رفتار در [پرداخت](../store/payment.md) توضیح داده شده است.
 
 ## ۴. کالا و کاتالوگ
 
@@ -185,7 +185,7 @@ flowchart LR
 ۱. مشتری در `Account.Profile` شناخته می‌شود و سبد او در `Account.Cart` قرار می‌گیرد.
 ۲. `Account.CartItem` کالا، تنوع و طرح فروش انتخاب‌شده را به سبد وصل می‌کند.
 ۳. در مسیر ثبت سفارش، `Store.Order` و ردیف‌های `Store.OrderItem` استفاده می‌شوند؛ ردیف سفارش به `Store.PriceVersion` اشاره می‌کند.
-۴. نتیجهٔ هر تلاش پرداخت در `Store.PaymentAttempt` و وضعیت‌های مرجع مربوط پیگیری می‌شود.
+۴. نتیجهٔ هر تلاش پرداخت در `Store.OrderPayment` با وضعیت ۵ یا ۴ پیگیری می‌شود.
 ۵. در مسیر ارسال سفارش پرداخت‌شده، ارتباط سند انبار و عملیات موجودی از سرویس‌های انبار دنبال می‌شود؛ وجود یک رابطهٔ مدل به‌تنهایی وقوع موفق عملیات را اثبات نمی‌کند.
 
 نقاط شروع بررسی کد: `Data/Infrastructure/Account/AccountCheckoutData.cs`، `Data/Infrastructure/Payments/PaymentService.cs`، `Data/Infrastructure/Warehouse/StorePaidOrderDispatchData.cs` و `Data/Infrastructure/Warehouse/WarehouseStockLedger.cs`. برای بررسی فیزیکی، schema و migrationهای اعمال‌شده روی همان پایگاه را با مدل تطبیق دهید.

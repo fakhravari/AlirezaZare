@@ -496,7 +496,7 @@ public sealed class AccountCheckoutData(
         }
 
         decimal total = subtotal - couponDiscountAmount;
-        if (total > 9999999999999999999m)
+        if (total <= 0 || total > 9999999999999999999m)
             return CheckoutResult.Conflict(new { code = "order-amount-out-of-range" });
 
         int count = priced.Sum(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) x) { return x.Line.Quantity; });
@@ -516,7 +516,7 @@ public sealed class AccountCheckoutData(
 
         int pendingPaymentStatusId = await db.OrderStatuses
             .AsNoTracking()
-            .Where(x => x.NameEn == StoreOrderStatusNames.PendingPayment)
+            .Where(x => x.Id == OrderPaymentStatus.Created && x.NameEn == StoreOrderStatusNames.PendingPayment)
             .Select(x => x.Id)
             .SingleAsync(ct);
         var order = new StoreCustomerOrderReference
@@ -549,6 +549,8 @@ public sealed class AccountCheckoutData(
         await db.AccountCartItems
             .Where(item => item.IdCart == cart.Id)
             .ExecuteDeleteAsync(ct);
+        await db.SaveChangesAsync(ct);
+        db.StoreOrderPayments.Add(new StoreOrderPayment { IdOrder = order.Id, IdBank = paymentBank.Id, IdStatus = OrderPaymentStatus.Created, Amount = total, CreatedAtUtc = order.CreatedAtUtc, UpdatedAtUtc = order.CreatedAtUtc });
         await db.SaveChangesAsync(ct);
 
         var orderAccessories = priced.SelectMany(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) item)

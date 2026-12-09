@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Application.Store.Models;
 using Shop.Data.Domain.Store.Entities;
@@ -145,7 +146,7 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
         if (fromUtc.HasValue) query = query.Where(row => row.feedback.CreatedAtUtc >= fromUtc.Value);
         if (untilUtc.HasValue) query = query.Where(row => row.feedback.CreatedAtUtc < untilUtc.Value);
         if (search.Length > 0)
-            query = query.Where(row => row.product.ProductKey.Contains(search) || row.product.NameFa.Contains(search) ||
+            query = query.WhereSearch(row => row.product.ProductKey.Contains(search) || row.product.NameFa.Contains(search) ||
                                        row.feedback.DisplayName.Contains(search) || row.feedback.FeedbackText.Contains(search));
         int total = await query.CountAsync(cancellationToken);
         var items = await query.OrderByDescending(row => row.feedback.CreatedAtUtc).ThenByDescending(row => row.feedback.Id)

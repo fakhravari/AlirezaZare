@@ -356,12 +356,12 @@
     }
     addButton("بعدی", current + 1, current >= pages);
   }
-  const normalizeSearchText = (value) => String(value ?? "")
-    .normalize("NFKC")
+  const normalizeSearchText = (value) => toEnglishDigits(String(value ?? "").normalize("NFKC"))
     .toLocaleLowerCase("fa-IR")
     .replace(/[يى]/g, "ی")
     .replace(/ك/g, "ک")
-    .replace(/[\u200c\u200f\u202a-\u202e]/g, "")
+    .replace(/[\u0600-\u08ff]/gu, character => /[\p{M}\p{Cf}\u0640]/u.test(character) ? "" : character)
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
     .replace(/\s+/g, " ")
     .trim();
   const escapeHtml = (value) =>

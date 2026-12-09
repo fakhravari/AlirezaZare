@@ -71,7 +71,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
         "coupon-unavailable": "کد تخفیف منقضی، غیرفعال یا ناشناخته است.",
         "coupon-limit-reached": "ظرفیت استفاده از این کد تخفیف تکمیل شده است.",
         "coupon-no-eligible-items": "کد تخفیف روی کالاهای فعلی سبد قابل اعمال نیست.",
-        "order-amount-out-of-range": "مبلغ سفارش از سقف مجاز بیشتر است؛ تعداد کالاها را کاهش دهید.",
+        "order-amount-out-of-range": "مبلغ نهایی سفارش خارج از بازهٔ مجاز است؛ اقلام یا تخفیف را بررسی کنید.",
         "address-not-owned": "نشانی انتخاب‌شده در حساب شما ثبت نشده است؛ نشانی دیگری انتخاب کنید.",
         "payment-method-unavailable": "روش پرداخت در حال حاضر در دسترس نیست؛ بعداً دوباره تلاش کنید.",
         "invalid-checkout": "نشانی یا روش پرداخت معتبر نیست؛ اطلاعات تسویه‌حساب را بازبینی کنید.",
@@ -155,7 +155,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
         payment.disabled = checkoutPending || !savedOrder || savedOrder.status !== "pending-payment";
     }
 
-    function renderPaymentMethod(bankName = "") {
+    function renderPaymentMethod(bankName = savedOrder?.paymentBankName || "") {
         document.querySelectorAll('[name="paymentMethod"]').forEach((radio) => {
             radio.checked = radio.value === selectedPaymentMethod;
         });
@@ -175,10 +175,10 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                 logo.height = 48;
                 logo.decoding = "async";
                 const label = document.createElement("span");
-                label.textContent = `پرداخت از طریق ${paymentMethods[selectedPaymentMethod]}`;
+                label.textContent = `پرداخت از طریق ${bankName || paymentMethods[selectedPaymentMethod]}`;
                 checkoutMethod.append(logo, label);
             } else {
-                checkoutMethod.textContent = "روش پرداختی انتخاب نشده است؛ به سبد خرید بازگردید.";
+                checkoutMethod.textContent = savedOrder ? "بانکی برای این سفارش ثبت نشده است." : "روش پرداختی انتخاب نشده است؛ به سبد خرید بازگردید.";
             }
         }
     }
@@ -472,6 +472,12 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                         image.alt = item.name || "";
                         image.loading = "lazy";
                         identity.append(image);
+                    } else {
+                        const placeholder = document.createElement("span");
+                        placeholder.className = "checkout-order-image-placeholder";
+                        placeholder.innerHTML = '<i class="bi bi-box-seam" aria-hidden="true"></i>';
+                        placeholder.setAttribute("aria-hidden", "true");
+                        identity.append(placeholder);
                     }
                     const copy = document.createElement("div");
                     copy.className = "cart-product-copy";
@@ -485,12 +491,15 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                     unitAmount.textContent = amount(item.unitAmount);
                     unitPrice.append(unitLabel, unitAmount);
                     copy.append(name);
+                    const metadata = document.createElement("div");
+                    metadata.className = "checkout-order-metadata";
                     if (item.variantName) {
-                        const variant = document.createElement("p"); variant.className = "checkout-order-meta"; variant.textContent = `تنوع انتخاب‌شده: ${item.variantName}`; copy.append(variant);
+                        const variant = document.createElement("span"); variant.className = "checkout-order-meta"; variant.textContent = `تنوع: ${item.variantName}`; metadata.append(variant);
                     }
                     if (item.salesPlanName || item.salesPlanId) {
-                        const plan = document.createElement("p"); plan.className = "checkout-order-meta"; plan.textContent = `طرح فروش: ${item.salesPlanName || item.salesPlanId}`; copy.append(plan);
+                        const plan = document.createElement("span"); plan.className = "checkout-order-meta"; plan.textContent = `طرح فروش: ${item.salesPlanName || item.salesPlanId}`; metadata.append(plan);
                     }
+                    if (metadata.childElementCount) copy.append(metadata);
                     copy.append(unitPrice);
                     identity.append(copy);
                     header.append(identity);
@@ -547,6 +556,8 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                 else checkoutPreview.textContent = "نشانی ثبت‌شده در دسترس نیست.";
                 selectedPaymentMethod = savedOrder.paymentMethod;
                 renderPaymentMethod(savedOrder.paymentBankName);
+                const recordedPaymentStatus = document.querySelector("#checkoutRecordedPaymentStatus");
+                if (recordedPaymentStatus) recordedPaymentStatus.textContent = savedOrder.paymentStatusId === 4 ? "پرداخت تأییدشده" : savedOrder.paymentStatusId === 5 ? "در انتظار پرداخت" : "رکورد پرداخت ثبت نشده است";
                 if (savedOrder.status !== "pending-payment") ui.setMessage(document.querySelector("#paymentStatus"), "این سفارش در وضعیت انتظار پرداخت نیست.", "warning");
                 syncPayment();
             } catch (error) {

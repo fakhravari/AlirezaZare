@@ -6,13 +6,20 @@
 
     const selector = "select:not([data-native-select]):not(.dt-input)";
     const longOptionLength = 36;
-    const defaultMatcher = $.fn.select2.defaults.defaults.matcher;
 
     function visibleOptions(data) {
         if (data.element?.hidden) return null;
         if (!data.children) return data;
         const children = data.children.map(visibleOptions).filter(Boolean);
         return children.length ? { ...data, children } : null;
+    }
+
+    function matchOption(data, term) {
+        if (data.children) {
+            const children = data.children.map(child => matchOption(child, term)).filter(Boolean);
+            if (children.length) return { ...data, children };
+        }
+        return window.AdminUI.normalizeSearchText(data.text).includes(term) ? data : null;
     }
 
     function prepareModalWidth(select) {
@@ -129,7 +136,8 @@
                 } : {}),
                 matcher: (params, data) => {
                     const visible = visibleOptions(data);
-                    return visible ? defaultMatcher(params, visible) : null;
+                    const term = params.term ? window.AdminUI.normalizeSearchText(params.term) : "";
+                    return visible ? (term ? matchOption(visible, term) : visible) : null;
                 },
                 dropdownParent: modal ? $(modal) : $(document.body)
             });

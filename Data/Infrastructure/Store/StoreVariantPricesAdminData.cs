@@ -30,7 +30,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         if (search.Length > 0)
         {
             var productIds = db.Products.AsNoTracking()
-                .Where(x => x.NameFa.Contains(search) || x.ProductKey.Contains(search)).Select(x => x.Id);
+                .WhereSearch(x => x.NameFa.Contains(search) || x.ProductKey.Contains(search)).Select(x => x.Id);
             plans = plans.Where(plan =>
                 db.StoreProductSalesPlanOffers.Any(offer =>
                     offer.IdSalesPlan == plan.Id && productIds.Contains(offer.IdProduct)) ||
@@ -75,7 +75,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             return Validation("عبارت جست‌وجو یا صفحه معتبر نیست.");
         const int size = 30;
         var products = db.Products.AsNoTracking()
-            .Where(x => search == "" || x.NameFa.Contains(search) || x.ProductKey.Contains(search));
+            .WhereSearch(x => search == "" || x.NameFa.Contains(search) || x.ProductKey.Contains(search));
         var items = await products.OrderBy(x => x.NameFa).ThenBy(x => x.Id).Skip((page - 1) * size).Take(size + 1)
             .Select(x => new { x.Id, Name = x.NameFa, Code = x.ProductKey }).ToListAsync(cancellationToken);
         return Success(new { items = items.Take(size), more = items.Count > size });
@@ -96,7 +96,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         if (start.HasValue) query = query.Where(x => x.CreatedAtUtc >= start.Value);
         if (end.HasValue) query = query.Where(x => x.CreatedAtUtc < end.Value);
         if (search.Length > 0)
-            query = query.Where(x => db.Products.Any(product =>
+            query = query.WhereSearch(x => db.Products.Any(product =>
                 product.Id == x.IdProduct && (product.NameFa.Contains(search) || product.ProductKey.Contains(search))));
         if (productId.HasValue) query = query.Where(x => x.IdProduct == productId.Value);
         if (productIds is { Length: > 0 }) query = query.Where(x => productIds.Contains(x.IdProduct));
@@ -331,7 +331,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                     variantProductOffers.variantProductPlan.plan,
                     offer
                 })
-            .Where(variantProductPlanOffer =>
+            .WhereSearch(variantProductPlanOffer =>
                 variantProductPlanOffer.variant.IsActive && variantProductPlanOffer.product.IsStoreEnabled &&
                 (query == "" || variantProductPlanOffer.product.NameFa.Contains(query) ||
                  variantProductPlanOffer.product.ProductKey.Contains(query) ||
@@ -518,7 +518,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                     productPlanOffers.productPlan.plan,
                     offer
                 })
-            .Where(productPlanOffer =>
+            .WhereSearch(productPlanOffer =>
                 productPlanOffer.product.IsStoreEnabled && !productPlanOffer.plan.IsRegular &&
                 (query == "" || productPlanOffer.product.NameFa.Contains(query) ||
                  productPlanOffer.product.ProductKey.Contains(query) || productPlanOffer.plan.DisplayName.Contains(query)));

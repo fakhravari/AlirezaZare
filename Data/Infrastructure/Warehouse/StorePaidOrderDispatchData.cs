@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Warehouse.Contracts;
 using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Domain.Warehouse.Entities;
@@ -23,19 +24,25 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                 (order, profile) => new { order, profile })
             .Where(x => x.order.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                 x.order.IdVoucher == null &&
-                db.StorePaymentAttempts.Any(payment => payment.IdOrder == x.order.Id &&
-                    payment.StatusReference.Code == "verified" && payment.Amount == x.order.TotalAmount &&
+                db.StoreOrderPayments.Any(payment => payment.IdOrder == x.order.Id &&
+                    payment.IdStatus == OrderPaymentStatus.Paid && payment.Amount == x.order.TotalAmount &&
                     payment.PaidAtUtc != null) && db.StoreCustomerOrderItems.Any(item => item.IdOrder == x.order.Id));
-        decimal? orderIdSearch = decimal.TryParse(search, System.Globalization.NumberStyles.None,
+        char[] orderNumberChars = search.ToCharArray();
+        for (int index = 0; index < orderNumberChars.Length; index++)
+        {
+            if (orderNumberChars[index] >= '۰' && orderNumberChars[index] <= '۹') orderNumberChars[index] = (char)('0' + orderNumberChars[index] - '۰');
+            else if (orderNumberChars[index] >= '٠' && orderNumberChars[index] <= '٩') orderNumberChars[index] = (char)('0' + orderNumberChars[index] - '٠');
+        }
+        decimal? orderIdSearch = decimal.TryParse(new string(orderNumberChars), System.Globalization.NumberStyles.None,
             System.Globalization.CultureInfo.InvariantCulture, out decimal parsedOrderId) ? parsedOrderId : null;
-        if (search.Length > 0) eligible = eligible.Where(x => (orderIdSearch.HasValue &&
+        if (search.Length > 0) eligible = eligible.WhereSearch(x => (orderIdSearch.HasValue &&
             x.order.Id == orderIdSearch.Value) || (x.profile.FirstName + " " + x.profile.LastName).Contains(search));
         int total = await eligible.CountAsync(ct);
         var rawRows = await eligible.Select(x => new
             {
                 x.order, x.profile,
-                PaidAtUtc = db.StorePaymentAttempts.AsNoTracking().Where(payment => payment.IdOrder == x.order.Id &&
-                    payment.StatusReference.Code == "verified" && payment.Amount == x.order.TotalAmount &&
+                PaidAtUtc = db.StoreOrderPayments.AsNoTracking().Where(payment => payment.IdOrder == x.order.Id &&
+                    payment.IdStatus == OrderPaymentStatus.Paid && payment.Amount == x.order.TotalAmount &&
                     payment.PaidAtUtc != null).OrderBy(payment => payment.PaidAtUtc)
                     .Select(payment => payment.PaidAtUtc).FirstOrDefault() ?? x.order.CreatedAtUtc
             }).OrderBy(x => x.PaidAtUtc).ThenBy(x => x.order.Id).Skip((page - 1) * pageSize).Take(pageSize)
@@ -62,8 +69,8 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                 .Include(x => x.StatusReference).Where(x => ids.Contains(x.Id)).ToListAsync(ct);
             if (orders.Count != ids.Length) return Fail("orders-changed");
             var orderIds = orders.Select(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference x) { return x.Id; }).ToArray();
-            var payments = await db.StorePaymentAttempts.Where(x => orderIds.Contains(x.IdOrder) &&
-                x.StatusReference.Code == "verified" && x.PaidAtUtc != null).ToListAsync(ct);
+            var payments = await db.StoreOrderPayments.Where(x => orderIds.Contains(x.IdOrder) &&
+                x.IdStatus == OrderPaymentStatus.Paid && x.PaidAtUtc != null).ToListAsync(ct);
             var orderItems = await db.StoreCustomerOrderItems.AsNoTracking().Where(x => orderIds.Contains(x.IdOrder))
                 .ToListAsync(ct);
             if (orders.Any(delegate (global::Shop.Data.Domain.Account.Entities.StoreCustomerOrderReference order)

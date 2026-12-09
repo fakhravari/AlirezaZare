@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Infrastructure.Persistence;
 
@@ -26,7 +27,7 @@ public sealed class StoreContactMessageAdminData(ShopDbContext db) : IStoreConta
         if (fromUtc.HasValue) query = query.Where(item => item.CreatedAtUtc >= fromUtc.Value);
         if (untilUtc.HasValue) query = query.Where(item => item.CreatedAtUtc < untilUtc.Value);
         if (search.Length > 0)
-            query = query.Where(item => item.Name.Contains(search) || item.Phone.Contains(search) ||
+            query = query.WhereSearch(item => item.Name.Contains(search) || item.Phone.Contains(search) ||
                 item.Email != null && item.Email.Contains(search) || item.Message.Contains(search));
         int total = await query.CountAsync(cancellationToken);
         var items = await query.OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.Id)

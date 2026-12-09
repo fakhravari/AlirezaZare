@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Infrastructure.Persistence;
 
@@ -11,7 +12,7 @@ public sealed class StoreNewsletterAdminData(ShopDbContext db) : IStoreNewslette
     {
         var query = db.StoreNewsletterSubscribers.AsNoTracking();
         if (!includeUnsubscribed) query = query.Where(item => item.UnsubscribedAtUtc == null);
-        if (search.Length > 0) query = query.Where(item => item.Email.Contains(search));
+        if (search.Length > 0) query = query.WhereSearch(item => item.Email.Contains(search));
         return query;
     }
 
