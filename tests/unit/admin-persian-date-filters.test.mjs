@@ -91,4 +91,14 @@ test('datetime picker inside a modal allows editing the time', {skip: !existsSyn
   await time.press('Tab');
   await page.waitForFunction(() => document.querySelector('#paid-at').value.includes('T13:42'));
   assert.match(await page.locator('#paid-at').inputValue(), /T13:42/);
+  await page.evaluate(() => { window.dateChanges = 0; document.querySelector('#paid-at').addEventListener('change', () => window.dateChanges++); });
+  const before = await page.evaluate(() => Date.now());
+  await page.locator('#payment-modal [data-mds-dtp-go-today]').click();
+  const selected = await page.locator('#paid-at').inputValue();
+  const timestamp = await page.evaluate(value => new Date(value).getTime(), selected);
+  const after = await page.evaluate(() => Date.now());
+  assert.ok(timestamp >= before - 1000 && timestamp <= after, selected);
+  assert.equal(await page.evaluate(() => window.dateChanges), 1);
+  assert.match(await page.locator('#paid-at-persian').inputValue(), /[۰-۹]/);
+  await page.locator('#payment-modal [data-mds-dtp]').waitFor({state: 'detached'});
 });

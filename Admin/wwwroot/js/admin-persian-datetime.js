@@ -15,6 +15,19 @@
         else state.dismissWhenShown = true;
     }, true);
 
+    document.addEventListener("click", event => {
+        const state = activePopover;
+        if (!state || !(event.target instanceof Element) || !event.target.closest("[data-mds-dtp-go-today]")) return;
+        const popover = document.getElementById(state.textInput.getAttribute("aria-describedby"));
+        if (!popover?.contains(event.target)) return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        const now = new Date();
+        const localNow = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString();
+        setValue(state.input, localNow.slice(0, state.kind === "datetime-local" ? 19 : 10));
+        state.input.dispatchEvent(new Event("change", { bubbles: true }));
+        state.picker.hide();
+    }, true);
+
     function parseValue(value, kind) {
         if (!value) return null;
         const parts = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:T| )(\d{2}):(\d{2})(?::(\d{2}))?$/);
@@ -77,7 +90,7 @@
             modalMode: false
         });
 
-        const popoverState = { picker, textInput, shown: false, dismissWhenShown: false };
+        const popoverState = { picker, textInput, input, kind, shown: false, dismissWhenShown: false };
         textInput.addEventListener("inserted.bs.popover", () => {
             const modal = textInput.closest(".modal");
             const popover = document.getElementById(textInput.getAttribute("aria-describedby"));

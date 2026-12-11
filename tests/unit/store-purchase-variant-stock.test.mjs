@@ -67,9 +67,11 @@ test('checkout displays the saved order and starts payment for that order', {ski
   const page = await browser.newPage();
   await page.route('https://example.test/Checkout?orderId=77', route => route.fulfill({body: '<main class="invoice-page"><div id="checkoutAddressPreview"></div><div id="checkoutPaymentMethod"></div><div id="savedOrderItems"></div><div id="savedOrderSummary"></div><button id="finalPayment" disabled>پرداخت</button><p id="paymentStatus"></p></main>', contentType: 'text/html'}));
   await page.goto('https://example.test/Checkout?orderId=77');
+  await page.addScriptTag({path: 'Shop/wwwroot/shop/js/store/cart.js'});
   await page.evaluate(() => {
-    const order = {id: 77, number: 'INV-77', status: 'pending-payment', paymentMethod: 'zarinpal', subtotalAmount: 8001, couponCode: 'OFF', couponDiscountAmount: 500, totalAmount: 7500, items: [{name: 'کالا', variantName: 'آبی', salesPlanName: 'طرح ویژه', quantity: 2, unitAmount: 4000, priceReferences: [{component: 'variant', calculatedUnitAmount: 3700, priceBeforeDiscountAmount: 4000, discountPercent: 7.5}, {component: 'accessory', name: 'متعلقه', calculatedUnitAmount: 300}]}]};
-    window.HNUI = {ready: callback => callback(), mount: (_name, _root, callback) => callback(), storage: {get: () => '', hydrate() {}}, cart: {read: () => []}, auth: {isLoggedIn: () => true}, formatNumber: String, setMessage: (node, message) => {if (node) node.textContent = message;}, api: {request: async () => ({ok: true, json: async () => ({orders: [order], addresses: []})})}, payment: {start: async id => {window.paidOrderId = id; throw new Error('درگاه در دسترس نیست');}}};
+    const order = {id: 77, number: 'INV-77', status: 'pending-payment', paymentMethod: 'zarinpal', subtotalAmount: 8001, couponCode: 'OFF', couponDiscountAmount: 500, totalAmount: 7500, items: [{name: 'کالا', variantName: 'آبی', salesPlanId: 'special', salesPlanName: 'طرح ویژه', quantity: 2, unitAmount: 4000, priceReferences: [{component: 'variant', calculatedUnitAmount: 3700, priceBeforeDiscountAmount: 4000, discountPercent: 7.5}, {component: 'accessory', name: 'متعلقه', calculatedUnitAmount: 300}]}, {name: 'کالای عادی', salesPlanId: 'regular', salesPlanName: 'فروش عادی', quantity: 1, unitAmount: 100}, {name: 'کالای ویژه دوم', salesPlanId: 'special', salesPlanName: 'طرح ویژه', quantity: 1, unitAmount: 200}]};
+    const cart = window.HNCartModel.create({document, emit() {}, requireLogin: () => true, formatNumber: String, escapeHtml: String});
+    window.HNUI = {ready: callback => callback(), mount: (_name, _root, callback) => callback(), storage: {get: () => '', hydrate() {}}, cart, auth: {isLoggedIn: () => true}, formatNumber: String, setMessage: (node, message) => {if (node) node.textContent = message;}, api: {request: async () => ({ok: true, json: async () => ({orders: [order], addresses: []})})}, payment: {start: async id => {window.paidOrderId = id; throw new Error('درگاه در دسترس نیست');}}};
   });
   await page.addScriptTag({path: 'Shop/wwwroot/shop/js/store/order-price-components.js'});
   await page.addScriptTag({path: 'Shop/wwwroot/shop/js/pages/checkout.js'});
@@ -80,6 +82,8 @@ test('checkout displays the saved order and starts payment for that order', {ski
   assert.match(await page.locator('#savedOrderSummary').innerText(), /جمع جزئیات این سفارش با مبلغ ثبت‌شده اختلاف دارد/);
   assert.match(await page.locator('#savedOrderItems').innerText(), /متعلقه/);
   assert.match(await page.locator('#savedOrderItems').innerText(), /طرح ویژه/);
+  assert.deepEqual(await page.locator('#savedOrderItems .cart-plan-group').evaluateAll(groups => groups.map(group => ({id: group.dataset.salesPlanId, count: group.querySelectorAll('.cart-product-row').length}))), [{id: 'regular', count: 1}, {id: 'special', count: 2}]);
+  assert.deepEqual(await page.locator('#savedOrderItems .cart-plan-group-count').allTextContents(), ['1 قلم', '2 قلم']);
   assert.match(await page.locator('#savedOrderItems').innerText(), /پیش از تخفیف: 4000 تومان/);
   assert.match(await page.locator('#savedOrderItems').innerText(), /تخفیف 7.5٪: 300 تومان/);
   assert.match(await page.locator('#savedOrderItems').innerText(), /300 تومان × 2 = 600 تومان/);
@@ -96,9 +100,11 @@ test('checkout does not offer another payment when a receipt awaits review', {sk
   const page = await browser.newPage();
   await page.route('https://example.test/Checkout?orderId=77', route => route.fulfill({body: '<main class="invoice-page"><div id="checkoutAddressPreview"></div><div id="checkoutPaymentMethod"></div><div id="savedOrderItems"></div><div id="savedOrderSummary"></div><button id="finalPayment" disabled>پرداخت</button><p id="paymentStatus"></p></main>', contentType: 'text/html'}));
   await page.goto('https://example.test/Checkout?orderId=77');
+  await page.addScriptTag({path: 'Shop/wwwroot/shop/js/store/cart.js'});
   await page.evaluate(() => {
     const order = {id: 77, number: '77', status: 'pending-payment', paymentStatusId: 4, paymentMethod: 'zarinpal', subtotalAmount: 100, totalAmount: 100, items: []};
-    window.HNUI = {ready: callback => callback(), mount: (_name, _root, callback) => callback(), storage: {get: () => '', hydrate() {}}, cart: {read: () => []}, auth: {isLoggedIn: () => true}, formatNumber: String, setMessage: (node, message) => {if (node) node.textContent = message;}, api: {request: async () => ({ok: true, json: async () => ({orders: [order], addresses: []})})}};
+    const cart = window.HNCartModel.create({document, emit() {}, requireLogin: () => true, formatNumber: String, escapeHtml: String});
+    window.HNUI = {ready: callback => callback(), mount: (_name, _root, callback) => callback(), storage: {get: () => '', hydrate() {}}, cart, auth: {isLoggedIn: () => true}, formatNumber: String, setMessage: (node, message) => {if (node) node.textContent = message;}, api: {request: async () => ({ok: true, json: async () => ({orders: [order], addresses: []})})}};
   });
   await page.addScriptTag({path: 'Shop/wwwroot/shop/js/store/order-price-components.js'});
   await page.addScriptTag({path: 'Shop/wwwroot/shop/js/pages/checkout.js'});

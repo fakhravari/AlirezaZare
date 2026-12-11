@@ -781,6 +781,45 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 .modal-title {
     color: #202a33;
     font-weight: 700;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.modal .admin-modal-subtitle {
+    margin: .2rem 0 0;
+    color: #597180;
+    font-size: .85rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.modal .admin-modal-context {
+    display: flex;
+    align-items: baseline;
+    gap: .65rem;
+    min-width: 0;
+    margin: 0 0 1rem;
+    padding: .8rem 1rem;
+    border: 1px solid #d8e5ed;
+    border-radius: .7rem;
+    background: #f2f7fa;
+    color: #24445a;
+    font-size: .9rem;
+    font-weight: 600;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.modal .admin-modal-context::before {
+    content: "";
+    flex: 0 0 .4rem;
+    height: .4rem;
+    border-radius: 50%;
+    background: #27818a;
+}
+
+.modal .admin-modal-context:empty {
+    display: none;
 }
 
 .modal-header > .btn-close {
@@ -873,8 +912,9 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 }
 
 .admin-accessory-context {
-    border-inline-start: 4px solid #348bd4;
-    background: #eef6fd;
+    border-color: #d8e5ed;
+    border-inline-start: 4px solid #27818a;
+    background: #f2f7fa;
 }
 
 .admin-accessory-context-label {

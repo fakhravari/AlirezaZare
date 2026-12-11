@@ -459,72 +459,85 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                 items.replaceChildren();
                 const itemList = document.createElement("div");
                 itemList.className = "cart-items-list";
-                for (const item of savedOrder.items || []) {
-                    const row = document.createElement("article");
-                    row.className = "flow-row cart-product-row";
-                    const header = document.createElement("div");
-                    header.className = "cart-product-header";
-                    const identity = document.createElement("div");
-                    identity.className = "cart-product-identity";
-                    if (item.image) {
-                        const image = document.createElement("img");
-                        image.src = item.image;
-                        image.alt = item.name || "";
-                        image.loading = "lazy";
-                        identity.append(image);
-                    } else {
-                        const placeholder = document.createElement("span");
-                        placeholder.className = "checkout-order-image-placeholder";
-                        placeholder.innerHTML = '<i class="bi bi-box-seam" aria-hidden="true"></i>';
-                        placeholder.setAttribute("aria-hidden", "true");
-                        identity.append(placeholder);
-                    }
-                    const copy = document.createElement("div");
-                    copy.className = "cart-product-copy";
-                    const name = document.createElement("strong");
-                    name.textContent = item.name || "کالا";
-                    const unitPrice = document.createElement("p");
-                    unitPrice.className = "cart-product-unit-price";
-                    const unitLabel = document.createElement("span");
-                    unitLabel.textContent = "مبلغ واحد";
-                    const unitAmount = document.createElement("strong");
-                    unitAmount.textContent = amount(item.unitAmount);
-                    unitPrice.append(unitLabel, unitAmount);
-                    copy.append(name);
-                    const metadata = document.createElement("div");
-                    metadata.className = "checkout-order-metadata";
-                    if (item.variantName) {
-                        const variant = document.createElement("span"); variant.className = "checkout-order-meta"; variant.textContent = `تنوع: ${item.variantName}`; metadata.append(variant);
-                    }
-                    if (item.salesPlanName || item.salesPlanId) {
-                        const plan = document.createElement("span"); plan.className = "checkout-order-meta"; plan.textContent = `طرح فروش: ${item.salesPlanName || item.salesPlanId}`; metadata.append(plan);
-                    }
-                    if (metadata.childElementCount) copy.append(metadata);
-                    copy.append(unitPrice);
-                    identity.append(copy);
-                    header.append(identity);
+                const groups = ui.cart.groupBySalesPlan(savedOrder.items || [], item => item.salesPlanId || "regular", item => item.salesPlanName || "");
+                const groupList = document.createElement("div");
+                groupList.className = "cart-plan-groups";
+                for (const group of groups) {
+                    const section = document.createElement("section");
+                    section.className = "cart-plan-group"; section.dataset.salesPlanId = group.id;
+                    const heading = document.createElement("header"); heading.className = "cart-plan-group-heading";
+                    const title = document.createElement("h3");
+                    const icon = document.createElement("i"); icon.className = `bi ${group.id === "regular" ? "bi-bag-check" : "bi-lightning-charge"}`; icon.setAttribute("aria-hidden", "true");
+                    const titleText = document.createElement("span"); titleText.textContent = group.name;
+                    const count = document.createElement("span"); count.className = "cart-plan-group-count"; count.textContent = `${ui.formatNumber(group.items.length)} قلم`;
+                    title.append(icon, titleText); heading.append(title, count);
+                    const groupItems = document.createElement("div"); groupItems.className = "cart-plan-group-items";
+                    for (const item of group.items) {
+                        const row = document.createElement("article");
+                        row.className = "flow-row cart-product-row";
+                        const header = document.createElement("div");
+                        header.className = "cart-product-header";
+                        const identity = document.createElement("div");
+                        identity.className = "cart-product-identity";
+                        if (item.image) {
+                            const image = document.createElement("img");
+                            image.src = item.image;
+                            image.alt = item.name || "";
+                            image.loading = "lazy";
+                            identity.append(image);
+                        } else {
+                            const placeholder = document.createElement("span");
+                            placeholder.className = "checkout-order-image-placeholder";
+                            placeholder.innerHTML = '<i class="bi bi-box-seam" aria-hidden="true"></i>';
+                            placeholder.setAttribute("aria-hidden", "true");
+                            identity.append(placeholder);
+                        }
+                        const copy = document.createElement("div");
+                        copy.className = "cart-product-copy";
+                        const name = document.createElement("strong");
+                        name.textContent = item.name || "کالا";
+                        const unitPrice = document.createElement("p");
+                        unitPrice.className = "cart-product-unit-price";
+                        const unitLabel = document.createElement("span");
+                        unitLabel.textContent = "مبلغ واحد";
+                        const unitAmount = document.createElement("strong");
+                        unitAmount.textContent = amount(item.unitAmount);
+                        unitPrice.append(unitLabel, unitAmount);
+                        copy.append(name);
+                        const metadata = document.createElement("div");
+                        metadata.className = "checkout-order-metadata";
+                        if (item.variantName) {
+                            const variant = document.createElement("span"); variant.className = "checkout-order-meta"; variant.textContent = `تنوع: ${item.variantName}`; metadata.append(variant);
+                        }
+                        if (metadata.childElementCount) copy.append(metadata);
+                        copy.append(unitPrice);
+                        identity.append(copy);
+                        header.append(identity);
 
-                    const toolbar = document.createElement("div");
-                    toolbar.className = "cart-product-toolbar";
-                    const lineTotal = document.createElement("p");
-                    lineTotal.className = "cart-product-line-total";
-                    const lineLabel = document.createElement("span");
-                    lineLabel.textContent = "جمع ردیف";
-                    const lineAmount = document.createElement("strong");
-                    lineAmount.textContent = amount(Number(item.unitAmount) * Number(item.quantity));
-                    lineTotal.append(lineLabel, lineAmount);
-                    const quantity = document.createElement("span");
-                    quantity.className = "invoice-item-quantity";
-                    quantity.textContent = `تعداد: ${ui.formatNumber(item.quantity)}`;
-                    toolbar.append(lineTotal, quantity);
+                        const toolbar = document.createElement("div");
+                        toolbar.className = "cart-product-toolbar";
+                        const lineTotal = document.createElement("p");
+                        lineTotal.className = "cart-product-line-total";
+                        const lineLabel = document.createElement("span");
+                        lineLabel.textContent = "جمع ردیف";
+                        const lineAmount = document.createElement("strong");
+                        lineAmount.textContent = amount(Number(item.unitAmount) * Number(item.quantity));
+                        lineTotal.append(lineLabel, lineAmount);
+                        const quantity = document.createElement("span");
+                        quantity.className = "invoice-item-quantity";
+                        quantity.textContent = `تعداد: ${ui.formatNumber(item.quantity)}`;
+                        toolbar.append(lineTotal, quantity);
 
-                    const details = document.createElement("div");
-                    details.className = "cart-product-copy cart-product-details";
-                    const components = window.HNOrderPriceComponents.render(item, ui);
-                    if (components) details.append(components);
-                    row.append(header, toolbar, details);
-                    itemList.append(row);
+                        const details = document.createElement("div");
+                        details.className = "cart-product-copy cart-product-details";
+                        const components = window.HNOrderPriceComponents.render(item, ui);
+                        if (components) details.append(components);
+                        row.append(header, toolbar, details);
+                        groupItems.append(row);
+                    }
+                    section.append(heading, groupItems); groupList.append(section);
                 }
+                if (groupList.childElementCount) itemList.append(groupList);
                 if (itemList.childElementCount) items.append(itemList);
                 else items.innerHTML = "<p>اقلام سفارش در دسترس نیست.</p>";
                 const summary = document.querySelector("#savedOrderSummary");

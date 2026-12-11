@@ -1,9 +1,48 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
 const browserPath = [chromium.executablePath(), 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
+
+test('modal record context remains readable on desktop and mobile', {skip: !browserPath}, async t => {
+  const browser = await chromium.launch({headless: true, executablePath: browserPath});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<div class="modal" dir="rtl"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h2 class="modal-title">ثبت دستی پرداخت</h2></div><div class="modal-body"><p class="admin-modal-context">سفارش 20331، مبلغ قابل پرداخت ۱۰۶٬۰۴۰٬۰۰۰ تومان و شناسهٔ طولانی 12345678901234567890123456789012345678901234567890</p></div></div></div></div>');
+  await page.addStyleTag({path: 'Admin/wwwroot/css/admin-ui.css'});
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({width, height: 800});
+    const context = await page.locator('.admin-modal-context').evaluate(element => ({width: element.getBoundingClientRect().width, scroll: element.scrollWidth, client: element.clientWidth, color: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor}));
+    assert.ok(context.width > 0 && context.width <= width);
+    assert.ok(context.scroll <= context.client);
+    assert.notEqual(context.color, context.background);
+  }
+});
+
+test('manual payment asks for confirmation before submitting', {skip: !browserPath}, async t => {
+  const browser = await chromium.launch({headless: true, executablePath: browserPath});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const view = readFileSync('Admin/Areas/Store/Views/Features/Orders.cshtml', 'utf8');
+  const form = view.match(/<form data-manual-payment-form[\s\S]*?<\/form>/)[0];
+  await page.setContent(form);
+  await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/sweetalert/dist/sweetalert.min.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
+  await page.evaluate(() => {
+    const form = document.querySelector('[data-manual-payment-form]');
+    form.elements.idBank.add(new Option('بانک', '1')); form.elements.idBank.value = '1';
+    form.elements.idRef.value = '123'; form.elements.idTransaction.value = '456'; form.elements.amount.value = '100'; form.elements.paidAt.value = '2026-12-11T12:00';
+    window.submissions = 0; form.addEventListener('submit', event => { event.preventDefault(); window.submissions++; });
+  });
+  await page.locator('[data-manual-payment-form] button[type="submit"]').click();
+  assert.match(await page.locator('.swal-text').textContent(), /پرداخت این سفارش/);
+  await page.locator('.swal-button--cancel').click();
+  assert.equal(await page.evaluate(() => window.submissions), 0);
+  await page.locator('[data-manual-payment-form] button[type="submit"]').click();
+  await page.locator('.swal-button--confirm').click();
+  await page.waitForFunction(() => window.submissions === 1);
+});
 
 test('admin confirmations use Persian SweetAlert and preserve cancel and submit behavior', {skip: !browserPath}, async t => {
   const browser = await chromium.launch({headless: true, executablePath: browserPath});

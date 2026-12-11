@@ -2850,6 +2850,7 @@
             const form = modal?.querySelector("[data-manual-payment-form]");
             if (!item || !form || item.status !== "pending-payment") return;
             form.reset(); form.dataset.orderId = String(item.id); form.dataset.amount = String(item.totalAmount);
+            form.elements.amount.value = ui.formatNumber(item.totalAmount);
             form.querySelector("[data-manual-payment-order]").textContent = `سفارش ${item.orderNumber}، مبلغ قابل پرداخت ${ui.formatNumber(item.totalAmount)} تومان`;
             form.querySelector("[data-manual-payment-error]").textContent = "";
             const bankSelect = form.elements.idBank;
@@ -3135,11 +3136,12 @@
             const save = manualPaymentForm.querySelector('[type="submit"]');
             const error = manualPaymentForm.querySelector("[data-manual-payment-error]");
             const paidAt = new Date(manualPaymentForm.elements.paidAt.value);
+            const amount = Number(manualPaymentForm.dataset.amount);
             if (!page || save.disabled) return;
-            if (!Number.isFinite(paidAt.getTime()) || Number(manualPaymentForm.elements.amount.value) !== Number(manualPaymentForm.dataset.amount)) { error.textContent = "مبلغ واریزی باید برابر مبلغ سفارش باشد و تاریخ واریز معتبر باشد."; return; }
+            if (!Number.isFinite(paidAt.getTime()) || !Number.isFinite(amount) || amount <= 0) { error.textContent = "مبلغ سفارش و تاریخ واریز باید معتبر باشند."; return; }
             error.textContent = ""; save.disabled = true;
             const token = page.querySelector('[name="__RequestVerificationToken"]')?.value || "";
-            const body = { idBank: Number(manualPaymentForm.elements.idBank.value), idRef: manualPaymentForm.elements.idRef.value.trim(), idTransaction: manualPaymentForm.elements.idTransaction.value.trim(), amount: Number(manualPaymentForm.elements.amount.value), paidAt: paidAt.toISOString() };
+            const body = { idBank: Number(manualPaymentForm.elements.idBank.value), idRef: manualPaymentForm.elements.idRef.value.trim(), idTransaction: manualPaymentForm.elements.idTransaction.value.trim(), amount, paidAt: paidAt.toISOString() };
             void ui.getJson(`${page.dataset.adminApi}/${encodeURIComponent(manualPaymentForm.dataset.orderId)}/manual-payment`, { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
                 .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("manual-payment-modal"))?.hide(); return loadOrders(page, Number(page.dataset.adminPageNumber || 1)); })
                 .catch(failure => { error.textContent = failure.message || "ثبت پرداخت ناموفق بود."; })

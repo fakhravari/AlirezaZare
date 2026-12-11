@@ -1,7 +1,50 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
+
+test('manual payment displays the order amount and submits its numeric value', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('https://example.test/', route => route.fulfill({contentType: 'text/html', body: ''}));
+  await page.goto('https://example.test/');
+  const view = readFileSync('Admin/Areas/Store/Views/Features/Orders.cshtml', 'utf8');
+  const form = view.match(/<form data-manual-payment-form[\s\S]*?<\/form>/)[0];
+  await page.setContent(`<div data-admin-page="orders" data-admin-api="/api/admin/store/orders"><input name="__RequestVerificationToken" value="token"><form data-admin-filter><select name="status"><option value="">همه</option></select></form><div data-admin-status></div><div data-admin-count></div><table data-admin-datatable><tbody data-admin-results></tbody></table><div data-admin-empty></div><div data-admin-pagination></div></div><div id="manual-payment-modal">${form}</div>`);
+  await page.evaluate(() => {
+    window.requests = []; window.confirmPayment = false;
+    window.swal = () => new Promise(resolve => setTimeout(() => resolve(window.confirmPayment), 10));
+    window.bootstrap = {Modal: {getOrCreateInstance: () => ({show() {}}), getInstance: () => ({hide() {}})}};
+    window.fetch = async (url, options = {}) => {
+      const path = String(url);
+      if (options.method === 'POST') { window.requests.push({path, body: JSON.parse(options.body)}); return new Response(JSON.stringify({message: 'ok'}), {status: 200, headers: {'Content-Type': 'application/json'}}); }
+      const data = path.endsWith('/statuses') ? [] : path.endsWith('/payment-banks') ? [{id: 1, nameFa: 'بانک'}] : {items: [{id: 10, orderNumber: '10', status: 'pending-payment', statusName: 'در انتظار', customerName: 'کاربر', itemCount: 1, totalAmount: 12345678, createdAtUtc: '2026-12-09T00:00:00Z'}], total: 1, page: 1, pageSize: 50};
+      return new Response(JSON.stringify(data), {status: 200, headers: {'Content-Type': 'application/json'}});
+    };
+  });
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-ui.js'});
+  await page.addScriptTag({path: 'Admin/wwwroot/js/admin-data.js'});
+  await page.evaluate(() => AdminPages.initialize(document));
+  await page.locator('[data-manual-payment]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-manual-payment-form] button[type="submit"]').disabled);
+  assert.equal(await page.locator('#manual-payment-amount').isDisabled(), true);
+  assert.equal(await page.locator('#manual-payment-amount').inputValue(), new Intl.NumberFormat('fa-IR').format(12345678));
+  await page.selectOption('#manual-payment-bank', '1');
+  await page.fill('#manual-payment-reference', 'REF-123');
+  await page.fill('#manual-payment-transaction', 'TX-456');
+  await page.fill('#manual-payment-date', '2026-12-11T12:00');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelector('[data-manual-payment-form]').elements].filter(element => !element.checkValidity()).map(element => [element.name, element.validationMessage])), []);
+  await page.locator('[data-manual-payment-form] button[type="submit"]').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => window.requests.length), 0);
+  await page.evaluate(() => { window.confirmPayment = true; });
+  await page.locator('[data-manual-payment-form] button[type="submit"]').click();
+  await page.waitForFunction(() => window.requests.length === 1);
+  const request = await page.evaluate(() => window.requests[0]);
+  assert.equal(request.path, '/api/admin/store/orders/10/manual-payment');
+  assert.equal(request.body.amount, 12345678);
+});
 
 test('payment rejection requires confirmation and updates the order list', {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
