@@ -410,15 +410,15 @@ try
         var regularOwner = stockOwners.RootElement.EnumerateArray().Single(owner => owner.GetProperty("Id").GetInt64() == 14);
         if (stockOwnersResult.Status != AdminOperationStatus.Success || regularOwner.GetProperty("WarehouseLabel").GetString() != "Company / Warehouse 1، Company / Warehouse 2" || regularOwner.GetProperty("CanDelete").GetBoolean()) throw new InvalidOperationException("Stock owner warehouse labels or delete protection changed.");
         command.CommandText = """
-            ALTER TABLE Warehouse.Voucher ADD IdVoucherType bigint NOT NULL DEFAULT 1, VoucherNumber bigint NOT NULL DEFAULT 9, VoucherDate date NOT NULL DEFAULT '2026-01-01', IdVoucherStatus int NOT NULL DEFAULT 1, Reason nvarchar(500) NULL, CreatedByUserKey nvarchar(100) NOT NULL DEFAULT N'user';
+            ALTER TABLE Warehouse.Voucher ADD IdVoucherType bigint NOT NULL DEFAULT 1, VoucherDate date NOT NULL DEFAULT '2026-01-01', IdVoucherStatus int NOT NULL DEFAULT 1, Reason nvarchar(500) NULL, CreatedByUserKey nvarchar(100) NOT NULL DEFAULT N'user';
             ALTER TABLE Warehouse.VoucherLine ADD Id bigint IDENTITY(1,1) NOT NULL, Quantity decimal(18,3) NOT NULL DEFAULT 1, ConversionFactor decimal(18,6) NOT NULL DEFAULT 1, BaseQuantity decimal(18,3) NOT NULL DEFAULT 1, ProductNameSnapshot nvarchar(200) NOT NULL DEFAULT N'Product', VariantNameSnapshot nvarchar(200) NULL, UnitNameSnapshot nvarchar(100) NOT NULL DEFAULT N'Unit';
-            CREATE TABLE Warehouse.VoucherType (Id bigint PRIMARY KEY, Name nvarchar(100) NOT NULL, Direction nvarchar(5) NOT NULL, AffectsStock bit NOT NULL);
+            CREATE TABLE Warehouse.VoucherType (Id bigint PRIMARY KEY, Name nvarchar(100) NOT NULL, Direction nvarchar(5) NOT NULL, AffectsStock bit NOT NULL, IsSystemSalesDispatch bit NOT NULL DEFAULT 0);
             CREATE TABLE Warehouse.VoucherStatus (Id int PRIMARY KEY, Code nvarchar(50) NOT NULL, NameFa nvarchar(100) NOT NULL);
-            INSERT Warehouse.VoucherType VALUES (1,N'Receipt',N'R',1); INSERT Warehouse.VoucherStatus VALUES (1,N'posted',N'Posted');
+            INSERT Warehouse.VoucherType (Id,Name,Direction,AffectsStock) VALUES (1,N'Receipt',N'R',1); INSERT Warehouse.VoucherStatus VALUES (1,N'posted',N'Posted');
             ALTER TABLE Warehouse.Voucher ADD IdParty bigint NOT NULL DEFAULT 1, ExternalReference nvarchar(200) NULL, CustomerOrderKey nvarchar(200) NULL, CreatedAtUtc datetime2 NOT NULL DEFAULT '2026-01-01';
             ALTER TABLE Warehouse.Party ADD Name nvarchar(200) NOT NULL DEFAULT N'Party', PartyType nvarchar(50) NOT NULL DEFAULT N'other', IsActive bit NOT NULL DEFAULT 1;
             INSERT Warehouse.Party (Id,IdWarehouse) VALUES (1,1);
-            EXEC('INSERT Warehouse.Voucher (Id,IdWarehouse,IdSalesPlanReference,VoucherNumber,VoucherDate) VALUES (10,1,14,10,''2026-01-02'')');
+            EXEC('INSERT Warehouse.Voucher (Id,IdWarehouse,IdSalesPlanReference,VoucherDate) VALUES (10,1,14,''2026-01-02'')');
             INSERT Warehouse.VoucherLine (IdVoucher,IdSalesPlanReference,IdInventoryItem) VALUES (10,14,1);
             INSERT Warehouse.StockMovement VALUES (4,1,1,14,10,2,3,'2026-01-02');
             """;
@@ -461,9 +461,9 @@ try
         var voucherData = new WarehouseVouchersAdminData(db, null!, receiptUser);
         var voucherList = await voucherData.List(null, null, null, null, null, cancellationToken: CancellationToken.None);
         using var voucherListJson = JsonDocument.Parse(JsonSerializer.Serialize(voucherList.Body));
-        if (voucherList.Status != AdminOperationStatus.Success || voucherListJson.RootElement.GetProperty("Total").GetInt32() != 1 || voucherListJson.RootElement.GetProperty("Items")[0].GetProperty("Id").GetDecimal() != 10) throw new InvalidOperationException("Voucher list access or relations changed.");
+        if (voucherList.Status != AdminOperationStatus.Success || voucherListJson.RootElement.GetProperty("Total").GetInt32() != 1 || voucherListJson.RootElement.GetProperty("Items")[0].GetProperty("Id").GetDecimal() != 10 || voucherListJson.RootElement.GetProperty("Items")[0].GetProperty("VoucherNumber").GetDecimal() != 10) throw new InvalidOperationException("Voucher list access, number or relations changed.");
         if ((await voucherData.List(2, null, null, null, null, cancellationToken: CancellationToken.None)).Status != AdminOperationStatus.Denied || (await voucherData.List(null, null, null, null, null, direction: "I", cancellationToken: CancellationToken.None)).Status != AdminOperationStatus.Denied) throw new InvalidOperationException("Voucher list warehouse or direction authorization changed.");
-        command.CommandText = "ALTER TABLE Warehouse.VoucherType ADD IsActive bit NOT NULL DEFAULT 1, IsSystemSalesDispatch bit NOT NULL DEFAULT 0; ALTER TABLE Warehouse.VoucherStatus ADD NameEn nvarchar(100) NOT NULL DEFAULT N'Posted'; ALTER TABLE Warehouse.WarehouseStockOwner ADD Id numeric(30,0) IDENTITY(1,1) NOT NULL;";
+        command.CommandText = "ALTER TABLE Warehouse.VoucherType ADD IsActive bit NOT NULL DEFAULT 1; ALTER TABLE Warehouse.VoucherStatus ADD NameEn nvarchar(100) NOT NULL DEFAULT N'Posted'; ALTER TABLE Warehouse.WarehouseStockOwner ADD Id numeric(30,0) IDENTITY(1,1) NOT NULL;";
         await command.ExecuteNonQueryAsync();
         var voucherLookups = await voucherData.Lookups(CancellationToken.None);
         using var voucherLookupsJson = JsonDocument.Parse(JsonSerializer.Serialize(voucherLookups.Body));
