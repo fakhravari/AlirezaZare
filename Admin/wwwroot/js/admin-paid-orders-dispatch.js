@@ -101,6 +101,8 @@
                 const result = await window.AdminUI.getJson(api, { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: form.querySelector('[name="__RequestVerificationToken"]').value }, body: JSON.stringify({ orderIds }) });
                 selectedIds.clear(); await load(1);
                 status.textContent = `حواله شماره ${format.format(result.voucherNumber)} صادر شد.`;
+                if (typeof window.swal === "function") await window.swal({ title: "حواله صادر شد", text: status.textContent, icon: "success", className: "admin-sweetalert", closeOnClickOutside: false, closeOnEsc: false, button: { text: "تأیید", className: "admin-sweetalert-primary" } });
+                else window.alert(status.textContent);
             } catch (error) { status.textContent = error.message; }
             finally { saving = false; count(); }
         });

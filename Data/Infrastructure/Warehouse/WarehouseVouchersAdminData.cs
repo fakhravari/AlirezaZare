@@ -4,6 +4,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Warehouse.Contracts;
 using Shop.Data.Domain.Warehouse.Entities;
+using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Infrastructure.Persistence;
 using Shop.Data.Helpers;
 using Shop.Data.Application.Admin.Contracts;
@@ -16,6 +17,8 @@ public sealed class WarehouseVouchersAdminData(
     IWarehouseStockLedger stockLedger,
     System.Security.Claims.ClaimsPrincipal User) : IWarehouseVouchersAdminData
 {
+    private const int CancellableOrderStatusId = 7;
+
     public async Task<AdminOperationResult> List(long? warehouseId, string? status,
         string? q, DateOnly? from, DateOnly? to,
         int page = 1, int pageSize = AdminListQuery.DefaultPageSize, string? direction = null,
@@ -59,13 +62,17 @@ public sealed class WarehouseVouchersAdminData(
                                            x.plan.DisplayName.Contains(paging.Search));
         int total = await query.CountAsync(cancellationToken);
         var items = await query.OrderByDescending(x => x.document.VoucherDate)
-            .ThenByDescending(x => x.document.VoucherNumber).Skip(paging.Offset).Take(paging.PageSize).Select(x =>
+            .ThenByDescending(x => x.document.Id).Skip(paging.Offset).Take(paging.PageSize).Select(x =>
                 new VoucherListItem(x.document.Id, x.document.IdWarehouse, x.document.IdVoucherType,
-                    x.document.IdParty, x.document.IdSalesPlanReference, x.document.VoucherNumber,
+                    x.document.IdParty, x.document.IdSalesPlanReference, x.document.Id,
                     x.document.VoucherDate, x.document.CreatedAtUtc,
                     x.document.StatusReference.Code, x.document.StatusReference.NameFa,
                     x.warehouse.Company.Name + " / " + x.warehouse.Name + " (" + x.warehouse.Code + ")",
-                    x.type.Name, x.type.Direction, x.type.AffectsStock,
+                    x.type.Name, x.type.Direction, x.type.AffectsStock, x.type.IsSystemSalesDispatch,
+                    x.type.IsSystemSalesDispatch &&
+                    db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id) == db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id && order.IdStatus == CancellableOrderStatusId) &&
+                    !db.StoreCustomerOrders.Any(order => order.IdVoucher == x.document.Id && (
+                        !db.StoreOrderPayments.Any(payment => payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid && payment.Amount == order.TotalAmount && payment.PaidAtUtc != null))),
                     x.party.Name, x.plan.DisplayName, x.document.Reason, x.document.ExternalReference,
                     x.document.CustomerOrderKey)).ToListAsync(cancellationToken);
 
@@ -192,7 +199,7 @@ public sealed class WarehouseVouchersAdminData(
             !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
 
         return Success(new VoucherDetail(document.Id, document.IdWarehouse, document.IdVoucherType, document.IdParty,
-            document.IdSalesPlanReference, document.VoucherNumber, document.VoucherDate, document.StatusReference.Code,
+            document.IdSalesPlanReference, document.Id, document.VoucherDate, document.StatusReference.Code,
             document.Reason, document.ExternalReference, document.CustomerOrderKey, document.CreatedByUserKey,
             document.CreatedAtUtc,
             document.UpdatedByUserKey, document.UpdatedAtUtc,
@@ -258,7 +265,7 @@ public sealed class WarehouseVouchersAdminData(
             db.VoucherAudits.Add(new VoucherAudit
             {
                 VoucherId = checked((long)document.Id),
-                VoucherNumber = document.VoucherNumber,
+                VoucherNumber = checked((long)document.Id),
                 WarehouseId = document.IdWarehouse,
                 Action = "Created",
                 ActorUserKey = CurrentActorKey(),
@@ -270,7 +277,7 @@ public sealed class WarehouseVouchersAdminData(
 
             await transaction.CommitAsync(cancellationToken);
 
-            return Success(new { document.Id, document.VoucherNumber, message = "سند انبار ثبت شد." });
+            return Success(new { document.Id, VoucherNumber = document.Id, message = "سند انبار ثبت شد." });
         }
         catch (InsufficientWarehouseStockException)
         {
@@ -303,6 +310,9 @@ public sealed class WarehouseVouchersAdminData(
         if (!await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken) ||
             !await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken)
             || !await CanAccessWarehouseAsync(input.WarehouseId, cancellationToken)) return Denied();
+
+        if (await db.VoucherTypes.AnyAsync(x => x.Id == document.IdVoucherType && x.IsSystemSalesDispatch, cancellationToken))
+            return Conflict(new { detail = "حوالهٔ فروش قابل ویرایش نیست." });
 
         AdminOperationResult? lineFailure = ValidateLines(input.Lines);
         if (lineFailure is not null) return lineFailure;
@@ -345,7 +355,7 @@ public sealed class WarehouseVouchersAdminData(
             db.VoucherAudits.Add(new VoucherAudit
             {
                 VoucherId = checked((long)document.Id),
-                VoucherNumber = document.VoucherNumber,
+                VoucherNumber = checked((long)document.Id),
                 WarehouseId = document.IdWarehouse,
                 Action = "Updated",
                 ActorUserKey = CurrentActorKey(),
@@ -359,7 +369,7 @@ public sealed class WarehouseVouchersAdminData(
             await transaction.CommitAsync(cancellationToken);
 
             return Success(new
-                { document.Id, document.VoucherNumber, message = "سند و گردش موجودی باهم به‌روزرسانی شدند." });
+                { document.Id, VoucherNumber = document.Id, message = "سند و گردش موجودی باهم به‌روزرسانی شدند." });
         }
         catch (InsufficientWarehouseStockException)
         {
@@ -390,21 +400,36 @@ public sealed class WarehouseVouchersAdminData(
         if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken) ||
             !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
 
-        if (!await db.VoucherStatuses.AnyAsync(x => x.Id == document.IdVoucherStatus && x.Code == "D",
-                cancellationToken))
-            return Conflict(new { detail = "برای حذف سند، ابتدا وضعیت آن را به موقت تغییر دهید." });
-
-        if (await IsPaidOrderLinkedAsync(id, cancellationToken))
-            return Conflict(new { detail = "سند متصل به سفارش از مسیر مدیریت سفارش تغییر می‌کند." });
+        bool salesDispatch = await db.VoucherTypes.AnyAsync(x => x.Id == document.IdVoucherType && x.IsSystemSalesDispatch, cancellationToken);
+        var orders = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [IdVoucher] = {id}").OrderBy(x => x.Id).ToListAsync(cancellationToken);
+        if (salesDispatch)
+        {
+            if (orders.Count != orders.Count(order => order.IdStatus == CancellableOrderStatusId))
+                return Conflict(new { detail = "حذف حواله فقط وقتی مجاز است که همهٔ سفارش‌های مرتبط در وضعیت ۷ باشند." });
+            decimal[] orderIds = orders.Select(order => order.Id).ToArray();
+            var payments = await db.StoreOrderPayments.Where(payment => orderIds.Contains(payment.IdOrder) && payment.IdStatus == OrderPaymentStatus.Paid && payment.PaidAtUtc != null).ToListAsync(cancellationToken);
+            if (orders.Any(order => !payments.Any(payment => payment.IdOrder == order.Id && payment.Amount == order.TotalAmount)))
+                return Conflict(new { detail = "پرداخت تأییدشده و هم‌مبلغ برای همهٔ سفارش‌های حواله لازم است." });
+            if (!await db.OrderStatuses.AnyAsync(status => status.Id == OrderPaymentStatus.Paid && status.NameEn == StoreOrderStatusNames.PaymentConfirmed, cancellationToken))
+                return Conflict(new { detail = "وضعیت پرداخت تأییدشده معتبر نیست." });
+        }
+        else
+        {
+            if (!await db.VoucherStatuses.AnyAsync(x => x.Id == document.IdVoucherStatus && x.Code == "D", cancellationToken))
+                return Conflict(new { detail = "برای حذف سند، ابتدا وضعیت آن را به موقت تغییر دهید." });
+            if (orders.Count != 0) return Conflict(new { detail = "سند متصل به سفارش از مسیر مدیریت سفارش تغییر می‌کند." });
+        }
 
         try
         {
-            string before = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken);
+            string before = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken, salesDispatch ? orders.Select(order => order.Id).ToArray() : null);
             await ReverseMovementsAndClearLinesAsync(id, cancellationToken);
+            foreach (var order in orders) { order.IdVoucher = null; order.IdStatus = OrderPaymentStatus.Paid; }
+            if (salesDispatch) await db.SaveChangesAsync(cancellationToken);
             db.VoucherAudits.Add(new VoucherAudit
             {
                 VoucherId = checked((long)document.Id),
-                VoucherNumber = document.VoucherNumber,
+                VoucherNumber = checked((long)document.Id),
                 WarehouseId = document.IdWarehouse,
                 Action = "Deleted",
                 ActorUserKey = CurrentActorKey(),
@@ -661,7 +686,7 @@ public sealed class WarehouseVouchersAdminData(
         long VoucherTypeId,
         long PartyId,
         long SalesPlanId,
-        long VoucherNumber,
+        decimal VoucherNumber,
         DateOnly VoucherDate,
         DateTime CreatedAtUtc,
         string Status,
@@ -670,6 +695,8 @@ public sealed class WarehouseVouchersAdminData(
         string VoucherType,
         string Direction,
         bool AffectsStock,
+        bool IsSystemSalesDispatch,
+        bool CanCancelSalesDispatch,
         string Party,
         string SalesPlan,
         string? Reason,
@@ -682,7 +709,7 @@ public sealed class WarehouseVouchersAdminData(
         long VoucherTypeId,
         long PartyId,
         long SalesPlanId,
-        long VoucherNumber,
+        decimal VoucherNumber,
         DateOnly VoucherDate,
         string Status,
         string? Reason,

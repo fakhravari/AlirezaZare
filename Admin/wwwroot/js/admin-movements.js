@@ -4,7 +4,7 @@
     if (!ui) return;
     const auditLabels = { Created: "ایجاد", Updated: "ویرایش", Deleted: "حذف" };
     const snapshotLabels = {
-        Id: "شناسهٔ سند", VoucherNumber: "شمارهٔ سند", IdWarehouse: "انبار", IdVoucherType: "نوع سند",
+        Id: "شناسهٔ سند", VoucherNumber: "شمارهٔ قدیمی سند", IdWarehouse: "انبار", IdVoucherType: "نوع سند",
         IdParty: "طرف حساب", IdSalesPlanReference: "طرح فروش", VoucherDate: "تاریخ سند", Status: "وضعیت",
         CustomerOrderKey: "سفارش مرتبط", ExternalReference: "شمارهٔ مرجع", Reason: "دلیل",
         CreatedByUserKey: "ایجادکننده", CreatedAtUtc: "زمان ایجاد", UpdatedByUserKey: "آخرین ویرایشگر",
@@ -21,57 +21,47 @@
         if (!json) return {};
         try { return JSON.parse(json); } catch { return { "محتوای ثبت‌شده": json }; }
     }
-    function displaySnapshotValue(value) {
+    function displaySnapshotValue(value, path) {
         if (value === null || value === undefined || value === "") return "—";
         if (typeof value === "boolean") return value ? "بله" : "خیر";
+        if (typeof value === "number") return factor.format(value);
         if (typeof value === "object") return JSON.stringify(value);
+        if (path.endsWith("وضعیت") && value === "D") return "موقت";
+        if (path.endsWith("وضعیت") && value === "F") return "قطعی";
+        if (path.endsWith("تاریخ سند") && /^\d{4}-\d{2}-\d{2}$/.test(value)) return ui.formatDateTime(value);
         return String(value);
     }
     function collectChanges(before, after, path = "", changes = []) {
         if (before === after) return changes;
-        if (before && after && typeof before === "object" && typeof after === "object") {
+        const beforeObject = before !== null && typeof before === "object", afterObject = after !== null && typeof after === "object";
+        if ((beforeObject || before == null) && (afterObject || after == null) && (beforeObject || afterObject)) {
             const beforeArray = Array.isArray(before), afterArray = Array.isArray(after);
-            if (beforeArray !== afterArray) {
+            if (beforeObject && afterObject && beforeArray !== afterArray) {
                 changes.push({ path, before, after });
                 return changes;
             }
-            const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+            const keys = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
             for (const key of keys) {
                 if (snapshotMetadata.has(key)) continue;
                 const label = snapshotLabels[key] || key;
-                const childPath = beforeArray ? `${path} / ردیف ${number.format(Number(key) + 1)}` : path ? `${path} / ${label}` : label;
-                collectChanges(before[key], after[key], childPath, changes);
+                const childPath = beforeArray || afterArray ? `${path} / ردیف ${number.format(Number(key) + 1)}` : path ? `${path} / ${label}` : label;
+                collectChanges(before?.[key], after?.[key], childPath, changes);
             }
             return changes;
         }
         changes.push({ path, before, after });
         return changes;
     }
-    function renderAuditChanges(beforeJson, afterJson) {
-        const before = parseSnapshot(beforeJson), after = parseSnapshot(afterJson);
+    function showAuditChanges(item) {
+        const before = parseSnapshot(item.beforeJson), after = parseSnapshot(item.afterJson);
         const changes = collectChanges(before, after);
-        const panel = el("div"); panel.className = "mt-2 border rounded p-2 bg-light";
-        if (!changes.length) {
-            panel.append(el("p", "در این تغییر، فیلد قابل‌نمایشی عوض نشده است."));
-            return panel;
-        }
-        const table = document.createElement("table"); table.className = "table table-sm table-bordered align-middle mb-0 bg-white";
-        const head = document.createElement("thead"), header = document.createElement("tr");
-        ["فیلد تغییرکرده", "قبل", "بعد"].forEach((title, index) => {
-            const th = el("th", title); th.scope = "col";
-            if (index === 1) th.className = "text-danger";
-            if (index === 2) th.className = "text-success";
-            header.append(th);
-        });
-        head.append(header); table.append(head);
-        const body = document.createElement("tbody");
-        for (const change of changes) {
-            const row = document.createElement("tr");
-            row.append(el("th", change.path || "مقدار"), el("td", displaySnapshotValue(change.before)), el("td", displaySnapshotValue(change.after)));
-            body.append(row);
-        }
-        table.append(body); panel.append(table);
-        return panel;
+        const record = {
+            "شمارهٔ سند": number.format(item.voucherNumber), "نوع تغییر": auditLabels[item.action] || item.action,
+            "زمان": ui.formatDateTime(item.occurredAtUtc), "انبار": item.warehouse, "کاربر سیستم": item.actorUserKey,
+            "دلیل": item.reason || "—", "تعداد تغییرات": number.format(changes.length),
+            "جزئیات تغییرات": changes.length ? changes.map(change => ({ "فیلد": change.path || "مقدار", "قبل": displaySnapshotValue(change.before, change.path), "بعد": displaySnapshotValue(change.after, change.path) })) : "در این رویداد، فیلد قابل‌نمایشی تغییر نکرده است."
+        };
+        ui.showRecord(`تاریخچهٔ سند ${number.format(item.voucherNumber)}`, record, { layout: "order", groups: [{ title: "اطلاعات رویداد", keys: ["شمارهٔ سند", "نوع تغییر", "زمان", "انبار", "کاربر سیستم", "دلیل", "تعداد تغییرات"] }, { title: "مقایسهٔ قبل و بعد", keys: ["جزئیات تغییرات"] }] });
     }
     function render(page, rows) {
         const body = page.querySelector("[data-movement-rows]"); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
@@ -93,10 +83,10 @@
             row.append(el("td", number.format((Number(page.dataset.page || 1) - 1) * 50 + index + 1)));
             [ui.formatDateTime(item.occurredAtUtc), number.format(item.voucherNumber),
                 auditLabels[item.action] || item.action, item.warehouse, item.actorUserKey, item.reason || "—"].forEach(value => row.append(el("td", value)));
-            const detailsCell = el("td"), details = document.createElement("details"), summary = el("summary", "نمایش قبل و بعد");
-            details.append(summary);
-            details.append(renderAuditChanges(item.beforeJson, item.afterJson));
-            detailsCell.append(details); row.prepend(detailsCell); body.append(row);
+            const detailsCell = el("td"), button = el("button", "نمایش تغییرات");
+            button.type = "button"; button.className = "btn btn-sm btn-default text-nowrap";
+            button.addEventListener("click", () => showAuditChanges(item));
+            detailsCell.append(button); row.prepend(detailsCell); body.append(row);
         }
         ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
     }
@@ -144,6 +134,9 @@
     }
     async function initialize(root) {
         const page = root.querySelector?.("[data-admin-movements]"); if (!page || initialized.has(page)) return; initialized.add(page);
+        page.dataset.page = "1";
+        page.querySelector("[data-movement-filter]").addEventListener("submit", event => { event.preventDefault(); page.dataset.page = "1"; void load(page); });
+        page.querySelector("[data-movement-filter]").addEventListener("reset", () => { page.dataset.page = "1"; setTimeout(() => void load(page), 0); });
         try {
             const [warehouses, plans] = await Promise.all([
                 get("/api/admin/warehouse/warehouses"),
@@ -155,7 +148,6 @@
             for (const plan of plans) { const option = el("option", `${plan.name} (${plan.id})${plan.isActive === false ? " — غیرفعال" : ""}`); option.value = plan.id; salesPlan.append(option); }
             salesPlan.dispatchEvent(new Event("change", { bubbles: true }));
             if (!["stock", "summary", "audit"].includes(page.dataset.mode)) page.dataset.mode = "stock";
-            page.dataset.page = "1";
             page.querySelector("[name=productId]").disabled = false;
             if (salesPlan) salesPlan.disabled = false;
             page.querySelector("[data-movement-head]").innerHTML = page.dataset.mode === "audit"
@@ -164,8 +156,6 @@
                     ? "<tr><th>ردیف</th><th>انبار</th><th>کد کالا</th><th>کالا / تنوع</th><th>طرح</th><th>واحد اصلی</th><th>اول دوره</th><th>ورودی</th><th>خروجی</th><th>پایان دوره</th></tr>"
                 : "<tr><th>ردیف</th><th>تاریخ</th><th>شماره</th><th>نوع سند</th><th>انبار</th><th>طرح</th><th>کالا / تنوع</th><th>مقدار سند</th><th>مقدار گردش</th><th>مانده به واحد اصلی</th><th>وضعیت</th><th>دلیل</th></tr>";
 
-            page.querySelector("[data-movement-filter]").addEventListener("submit", event => { event.preventDefault(); page.dataset.page = "1"; void load(page); });
-            page.querySelector("[data-movement-filter]").addEventListener("reset", () => { page.dataset.page = "1"; setTimeout(() => void load(page), 0); });
             await load(page);
         } catch (error) { status(page, error.message || "بارگذاری فیلترها ناموفق بود.", true); }
     }

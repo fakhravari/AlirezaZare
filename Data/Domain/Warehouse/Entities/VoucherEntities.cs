@@ -23,7 +23,6 @@ public sealed class Voucher
     public long IdVoucherType { get; set; }
     public long IdParty { get; set; }
     public long IdSalesPlanReference { get; set; }
-    public long VoucherNumber { get; set; }
     public DateOnly VoucherDate { get; set; }
     public int IdVoucherStatus { get; set; }
     public VoucherStatus StatusReference { get; set; } = null!;

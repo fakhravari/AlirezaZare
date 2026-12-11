@@ -4155,10 +4155,6 @@ public partial class ShopDbContext : DbContext
                     .HasMaxLength(128);
                 entity.Property(e => e.VoucherDate)
                     .HasColumnType("date");
-                entity.Property(e => e.VoucherNumber)
-                    .HasColumnType("bigint")
-                    .ValueGeneratedOnAdd()
-                    .HasDefaultValueSql("(NEXT VALUE FOR [Warehouse].[VoucherNumberSequence])");
 
                 entity.HasIndex(e => e.IdParty)
                     .HasDatabaseName("IX_Voucher_IdParty");
@@ -4174,10 +4170,6 @@ public partial class ShopDbContext : DbContext
 
                 entity.HasIndex(e => e.IdWarehouse)
                     .HasDatabaseName("IX_Voucher_IdWarehouse");
-
-                entity.HasIndex(e => e.VoucherNumber)
-                    .HasDatabaseName("UQ_Warehouse_WarehouseDocument_DocumentNumber")
-                    .IsUnique();
 
                 entity.HasIndex(e => new { e.CustomerOrderKey, e.IdSalesPlanReference })
                     .HasDatabaseName("UX_Warehouse_WarehouseDocument_Order_Plan")

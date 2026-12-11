@@ -144,9 +144,9 @@
             edit.addEventListener("click", () => void openEditor(page, item.id).catch(error => { status(page, error.message || "بازکردن سند ناموفق بود.", true); ui.notify(error.message || "بازکردن سند ناموفق بود.", "danger"); }));
             const remove = node("button", "حذف", "btn btn-sm btn-outline-danger");
             remove.type = "button";
-            remove.disabled = item.status !== "D";
-            if (remove.disabled) remove.title = "برای حذف، ابتدا وضعیت سند را به موقت تغییر دهید.";
-            remove.dataset.adminConfirm = `سند شمارهٔ ${format.format(item.voucherNumber)} حذف شود؟`;
+            remove.disabled = item.isSystemSalesDispatch ? !item.canCancelSalesDispatch : item.status !== "D";
+            if (remove.disabled) remove.title = item.isSystemSalesDispatch ? "همهٔ سفارش‌های مرتبط باید در وضعیت ۷ باشند و پرداخت تأییدشده داشته باشند." : "برای حذف، ابتدا وضعیت سند را به موقت تغییر دهید.";
+            remove.dataset.adminConfirm = item.isSystemSalesDispatch ? `حوالهٔ فروش شمارهٔ ${format.format(item.voucherNumber)} حذف و موجودی برگردانده شود؟ پرداخت سفارش‌ها تأییدشده می‌ماند.` : `سند شمارهٔ ${format.format(item.voucherNumber)} حذف شود؟`;
             remove.addEventListener("click", async () => {
                 if (remove.disabled) return;
                 remove.disabled = true;
@@ -157,7 +157,7 @@
                 } catch (error) { ui.notify(error.message, "danger"); }
                 finally { remove.disabled = false; }
             });
-            if (page.dataset.canEdit === "true") actions.append(edit);
+            if (page.dataset.canEdit === "true" && !item.isSystemSalesDispatch) actions.append(edit);
             if (page.dataset.canDelete === "true") {
                 actions.append(remove);
             }

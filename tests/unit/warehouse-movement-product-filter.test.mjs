@@ -33,3 +33,22 @@ for (const mode of ['stock', 'summary', 'audit']) test(`movement ${mode} page ap
   await page.waitForFunction(() => document.querySelector('[name=productId]').value === '');
   assert.ok(searches.includes('AZ-42'));
 });
+
+for (const mode of ['stock', 'summary', 'audit']) test(`movement ${mode} filter does not navigate while options are loading or unavailable`, {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true}); t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('https://example.test/**', route => route.fulfill({contentType: 'text/html', body: ''}));
+  await page.goto('https://example.test/Warehouse/Features?feature=movements');
+  await page.setContent(`<div data-admin-movements data-mode="${mode}" data-api="/api/movements"><form data-movement-filter><select name="productId"><option value="">همه</option></select><select name="warehouseId"></select><select name="salesPlan"></select><button type="submit">جست‌وجو</button></form><div data-movement-status></div><table data-admin-datatable><thead data-movement-head></thead><tbody data-movement-rows></tbody></table><div data-movement-pagination></div></div>`);
+  await page.evaluate(() => { window.requests = []; window.AdminUI = {destroyDataTable(){}, refreshDataTable(){}, renderNumberedPagination(){}, async getJson(url){ window.requests.push(url); if (url.endsWith('/warehouses')) return new Promise((_, reject) => { window.failOptions = reject; }); if (url.endsWith('/movements/plans')) return []; return {items: [], total: 0, pageSize: 50}; }}; });
+  await page.addScriptTag({path:'Admin/wwwroot/js/admin-movements.js'});
+  await page.evaluate(() => { void window.AdminMovements.initialize(document); });
+  await page.getByRole('button', {name:'جست‌وجو'}).click();
+  await page.waitForFunction(() => window.requests.some(url => url.startsWith('/api/movements?')));
+  assert.equal(new URL(page.url()).searchParams.get('feature'), 'movements');
+  await page.evaluate(() => window.failOptions(new Error('خطای دریافت انبارها')));
+  await page.waitForFunction(() => document.querySelector('[data-movement-status]').textContent.includes('خطای دریافت انبارها'));
+  await page.getByRole('button', {name:'جست‌وجو'}).click();
+  await page.waitForFunction(() => window.requests.filter(url => url.startsWith('/api/movements?')).length === 2);
+  assert.equal(new URL(page.url()).searchParams.get('feature'), 'movements');
+});

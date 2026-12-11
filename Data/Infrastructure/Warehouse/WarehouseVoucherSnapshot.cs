@@ -16,7 +16,6 @@ internal static class WarehouseVoucherSnapshot
         var snapshot = new
         {
             document.Id,
-            document.VoucherNumber,
             document.IdWarehouse,
             document.IdVoucherType,
             document.IdParty,

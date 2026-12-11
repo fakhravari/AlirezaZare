@@ -26,7 +26,8 @@
 
 <main class="flow-main container invoice-page" data-address-id="@ViewData["CheckoutAddressId"]" data-payment-method="@ViewData["CheckoutPaymentMethod"]">
     <div class="flow-grid" id="checkoutPanel">
-        <section class="flow-card">
+        <div class="cart-primary-column">
+            <div class="cart-address-slot"><section class="cart-address-section">
             <div class="invoice-section-title">
                 <i class="bi bi-geo-alt"></i>
                 <div>
@@ -35,13 +36,8 @@
                 </div>
             </div>
             <div id="checkoutAddressPreview" class="address-preview checkout-address-preview" aria-live="polite"></div>
-            <div class="invoice-section-title invoice-payment-title">
-                <div>
-                    <h2>نحوه پرداخت</h2>
-                    <p id="checkoutPaymentMethod">در حال دریافت اطلاعات پرداخت…</p>
-                    <p id="checkoutRecordedPaymentStatus"></p>
-                </div>
-            </div>
+            </section></div>
+            <section class="flow-card cart-products-panel">
             <div class="invoice-section-title invoice-products-title">
                 <i class="bi bi-bag-check"></i>
                 <h2>اقلام سفارش</h2>
@@ -51,7 +47,19 @@
                     <p class="flow-empty">در حال دریافت سفارش...</p>
                 </div>
             </div>
-        </section>
+            </section>
+        </div>
+        <div class="cart-summary-column">
+            <section class="cart-payment-section">
+                <div class="invoice-section-title">
+                    <i class="bi bi-credit-card" aria-hidden="true"></i>
+                    <div>
+                        <h2>نحوه پرداخت</h2>
+                        <p id="checkoutPaymentMethod">در حال دریافت اطلاعات پرداخت…</p>
+                        <p id="checkoutRecordedPaymentStatus"></p>
+                    </div>
+                </div>
+            </section>
         <aside class="flow-card cart-summary">
             <div id="savedOrderSummary">
                 <div class="cart-summary-heading">
@@ -63,6 +71,7 @@
             <p class="invoice-demo-note">در صورت در دسترس نبودن درگاه، سفارش در حساب شما در انتظار پرداخت باقی می‌ماند.</p>
             <p id="paymentStatus" role="status"></p>
         </aside>
+        </div>
     </div>
 
 </main>

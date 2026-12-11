@@ -1,5 +1,5 @@
 .invoice-page > .flow-grid {
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
 }
 .invoice-page > .flow-grid > .flow-card {
   border: 1px solid color-mix(in srgb, var(--industrial-yellow) 19%, white);
@@ -986,10 +986,10 @@ body .selected-address-card-heading > strong {
 }
 
 /* Unified luxury framing for the cart panels. */
-#cartView .cart-address-section,
-#cartView .cart-payment-section,
-#cartView .cart-products-panel,
-#cartView .cart-summary {
+:is(#cartView, #checkoutPanel) .cart-address-section,
+:is(#cartView, #checkoutPanel) .cart-payment-section,
+:is(#cartView, #checkoutPanel) .cart-products-panel,
+:is(#cartView, #checkoutPanel) .cart-summary {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--industrial-yellow);
@@ -1002,14 +1002,13 @@ body .selected-address-card-heading > strong {
     0 4px 12px rgba(15, 39, 70, 0.045),
     inset 0 1px rgba(255, 255, 255, 0.9);
 }
-#cartView .cart-address-section {
+:is(#cartView, #checkoutPanel) .cart-address-section {
   overflow: visible;
   z-index: 2;
 }
-#cartView .cart-address-section::before,
-#cartView .cart-payment-section::before,
-#cartView .cart-products-panel::before,
-#cartView .cart-summary::before {
+:is(#cartView, #checkoutPanel) .cart-address-section::before,
+:is(#cartView, #checkoutPanel) .cart-payment-section::before,+:is(#cartView, #checkoutPanel) .cart-products-panel::before,
+:is(#cartView, #checkoutPanel) .cart-summary::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -1027,7 +1026,7 @@ body .selected-address-card-heading > strong {
   opacity: 0.85;
   pointer-events: none;
 }
-#cartView .cart-summary-column .cart-payment-section {
+:is(#cartView, #checkoutPanel) .cart-summary-column .cart-payment-section {
   border-radius: 20px;
   box-shadow:
     0 16px 36px -24px rgba(15, 39, 70, 0.42),
@@ -1056,10 +1055,10 @@ body .selected-address-card-heading > strong {
   border-radius: 12px;
 }
 @media (max-width: 575px) {
-  #cartView .cart-address-section,
-  #cartView .cart-payment-section,
-  #cartView .cart-products-panel,
-  #cartView .cart-summary {
+  :is(#cartView, #checkoutPanel) .cart-address-section,
+  :is(#cartView, #checkoutPanel) .cart-payment-section,
+  :is(#cartView, #checkoutPanel) .cart-products-panel,
+  :is(#cartView, #checkoutPanel) .cart-summary {
     border-radius: 17px;
   }
 }
@@ -1307,7 +1306,7 @@ body .selected-address-card-heading > strong {
     var(--industrial-bg)
   );
 }
-.invoice-page .invoice-payment-title #checkoutPaymentMethod {
+.invoice-page #checkoutPaymentMethod {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -1325,9 +1324,8 @@ body .selected-address-card-heading > strong {
   box-shadow: 0 5px 12px -9px var(--industrial-navy);
 }
 .invoice-page .invoice-products-title {
-  margin-top: 20px;
-  padding: 18px 0 12px;
-  border-top: 1px solid color-mix(in srgb, var(--industrial-yellow) 14%, white);
+  margin-top: 0;
+  padding: 0 0 12px;
 }
 .invoice-page #savedOrderItems .cart-product-row.flow-row {
   overflow: hidden;

@@ -92,7 +92,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
                 (lineDetailsMovements, movement) => new
                 {
                     lineDetailsMovements.lineDetails.line.Id,
-                    lineDetailsMovements.lineDetails.document.VoucherNumber,
+                    VoucherNumber = lineDetailsMovements.lineDetails.document.Id,
                     lineDetailsMovements.lineDetails.document.VoucherDate,
                     Status = lineDetailsMovements.lineDetails.document.StatusReference.Code,
                     StatusName = lineDetailsMovements.lineDetails.document.StatusReference.NameFa,
@@ -127,12 +127,12 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
                              lineDetailsMovements.lineDetails.document.VoucherDate ||
                              (priorDetails.priorDocument.VoucherDate ==
                               lineDetailsMovements.lineDetails.document.VoucherDate &&
-                              priorDetails.priorDocument.VoucherNumber <
-                              lineDetailsMovements.lineDetails.document.VoucherNumber) ||
+                              priorDetails.priorDocument.Id <
+                              lineDetailsMovements.lineDetails.document.Id) ||
                              (priorDetails.priorDocument.VoucherDate ==
                               lineDetailsMovements.lineDetails.document.VoucherDate &&
-                              priorDetails.priorDocument.VoucherNumber ==
-                              lineDetailsMovements.lineDetails.document.VoucherNumber &&
+                              priorDetails.priorDocument.Id ==
+                              lineDetailsMovements.lineDetails.document.Id &&
                               priorDetails.prior.IdVoucherLine <= lineDetailsMovements.lineDetails.line.Id)))
                         .Select(priorDetails => (decimal?)priorDetails.prior.QuantityDelta)
                         .Sum() ?? 0m,
@@ -158,12 +158,9 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         {
             if (!User.IsInRole("system.full-access"))
             {
-                long userId = long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
-                    out long parsed)
-                    ? parsed
-                    : 0;
-                if (!await db.AdminSystemUserWarehouses.AnyAsync(
-                        x => x.IdUser == userId && x.IdWarehouse == warehouseId, cancellationToken)) return Denied();
+                long userId = long.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out long parsed) ? parsed : 0;
+                if (!await db.AdminSystemUserWarehouses.AnyAsync(x => x.IdUser == userId && x.IdWarehouse == warehouseId, cancellationToken)) 
+                    return Denied();
             }
 
             query = query.Where(x => x.WarehouseId == warehouseId);
@@ -432,7 +429,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
             {
                 x.audit.Id,
                 x.audit.VoucherId,
-                x.audit.VoucherNumber,
+                VoucherNumber = x.audit.VoucherId,
                 x.audit.Action,
                 x.audit.ActorUserKey,
                 x.audit.OccurredAtUtc,

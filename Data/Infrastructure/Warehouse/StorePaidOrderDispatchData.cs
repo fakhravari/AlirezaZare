@@ -214,7 +214,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             db.VoucherAudits.Add(new VoucherAudit
             {
                 VoucherId = checked((long)document.Id),
-                VoucherNumber = document.VoucherNumber,
+                VoucherNumber = checked((long)document.Id),
                 WarehouseId = warehouse.Id,
                 Action = "Created",
                 ActorUserKey = actor,
@@ -224,7 +224,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             });
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
-            return new StoreDispatchResult(true, null, document.Id, document.VoucherNumber);
+            return new StoreDispatchResult(true, null, document.Id, document.Id);
         }
         catch (InsufficientWarehouseStockException)
         {

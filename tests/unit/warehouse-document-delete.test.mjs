@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
 test('warehouse document deletion is available only for drafts', {skip: !existsSync(chromium.executablePath())}, async t => {
@@ -13,7 +13,10 @@ test('warehouse document deletion is available only for drafts', {skip: !existsS
     window.bootstrap = {Modal: {getOrCreateInstance: () => ({show(){}, hide(){}})}};
     const items = [
       {id: 1, voucherNumber: 101, voucherDate: '2026-11-01', createdAtUtc: '2026-11-02T10:30:00', voucherType: 'رسید', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true},
-      {id: 2, voucherNumber: 102, voucherDate: '2026-11-02', voucherType: 'رسید', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'D', affectsStock: true}
+      {id: 2, voucherNumber: 102, voucherDate: '2026-11-02', voucherType: 'رسید', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'D', affectsStock: true},
+      {id: 3, voucherNumber: 103, voucherDate: '2026-11-02', voucherType: 'حواله فروش', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true, isSystemSalesDispatch: true, canCancelSalesDispatch: true},
+      {id: 4, voucherNumber: 104, voucherDate: '2026-11-02', voucherType: 'حواله فروش', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true, isSystemSalesDispatch: true, canCancelSalesDispatch: false},
+      {id: 5, voucherNumber: 105, voucherDate: '2026-11-02', voucherType: 'حواله فروش بدون سفارش', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true, isSystemSalesDispatch: true, canCancelSalesDispatch: true}
     ];
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, renderNumberedPagination() {}, notify() {}, formatDateTime(value) {return value;}, async getJson(url, options) {
       if (options.method === 'DELETE') { window.deleted.push(url); return {deleted: true}; }
@@ -30,7 +33,27 @@ test('warehouse document deletion is available only for drafts', {skip: !existsS
   assert.equal(await rows.nth(0).getByRole('button', {name: 'حذف'}).isDisabled(), true);
   assert.doesNotMatch(await rows.nth(0).innerText(), /ابتدا سند را موقت کنید/);
   assert.equal(await rows.nth(1).getByRole('button', {name: 'حذف'}).isEnabled(), true);
+  assert.equal(await rows.nth(2).getByRole('button', {name: 'ویرایش'}).count(), 0);
+  assert.equal(await rows.nth(2).getByRole('button', {name: 'حذف'}).isEnabled(), true);
+  assert.match(await rows.nth(2).getByRole('button', {name: 'حذف'}).getAttribute('data-admin-confirm'), /پرداخت سفارش‌ها تأییدشده می‌ماند/);
+  assert.equal(await rows.nth(3).getByRole('button', {name: 'حذف'}).isDisabled(), true);
+  assert.equal(await rows.nth(4).getByRole('button', {name: 'حذف'}).isEnabled(), true);
   await rows.nth(1).getByRole('button', {name: 'حذف'}).click();
   await page.waitForFunction(() => window.deleted.length === 1);
   assert.deepEqual(await page.evaluate(() => window.deleted), ['/vouchers/2']);
+});
+
+test('sales dispatch cancellation guards every linked order and reverses stock atomically', () => {
+  const source = readFileSync('Data/Infrastructure/Warehouse/WarehouseVouchersAdminData.cs', 'utf8');
+  const deletion = source.slice(source.indexOf('private async Task<AdminOperationResult> DeleteCore'), source.indexOf('private static async Task<AdminOperationResult> ExecuteWithDeadlockHandlingAsync'));
+  assert.match(deletion, /IsolationLevel\.Serializable/);
+  assert.match(deletion, /UPDLOCK, HOLDLOCK/);
+  assert.match(source, /const int CancellableOrderStatusId = 7/);
+  assert.match(deletion, /orders\.Count != orders\.Count\(order => order\.IdStatus == CancellableOrderStatusId\)/);
+  assert.doesNotMatch(deletion, /orders\.Count == 0/);
+  assert.match(deletion, /payment\.IdStatus == OrderPaymentStatus\.Paid && payment\.PaidAtUtc != null/);
+  assert.match(deletion, /payment\.Amount == order\.TotalAmount/);
+  assert.match(deletion, /CaptureAsync\(db, id, cancellationToken, salesDispatch \? orders\.Select/);
+  assert.match(deletion, /ReverseMovementsAndClearLinesAsync[\s\S]*order\.IdVoucher = null; order\.IdStatus = OrderPaymentStatus\.Paid;[\s\S]*db\.Vouchers\.Remove\(document\)[\s\S]*CommitAsync/);
+  assert.doesNotMatch(deletion, /payment\.IdStatus\s*=(?!=)/);
 });
