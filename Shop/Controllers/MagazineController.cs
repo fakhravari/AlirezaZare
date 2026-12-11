@@ -37,7 +37,8 @@ public sealed class MagazineController : PageController
             string siteOrigin = SeoUrlBuilder.SiteOrigin(_seoOptions.SiteUrl, Request);
             string siteRoot = SeoUrlBuilder.SiteRoot(_seoOptions.SiteUrl, Request);
             string articleUrl = SeoUrlBuilder.AbsolutePageUrl(siteRoot, $"/magazine/{relatedArticle.Slug}");
-            string articleImage = SeoUrlBuilder.AbsoluteAssetUrl(siteOrigin, Url.Content($"~/{relatedArticle.ContentImage}"));
+            string articleImage =
+                SeoUrlBuilder.AbsoluteAssetUrl(siteOrigin, Url.Content($"~/{relatedArticle.ContentImage}"));
             var articleData = new Dictionary<string, object?>
             {
                 ["@type"] = "Article",

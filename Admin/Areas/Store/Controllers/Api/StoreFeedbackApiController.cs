@@ -70,7 +70,7 @@ public sealed class StoreFeedbackApiController(IProductFeedbackRepository feedba
             : null;
         var (total, items) = await feedbackData.ReadAdminAsync(type, statusId, paging.Search, fromUtc, untilUtc,
             paging.Offset, paging.PageSize, cancellationToken);
-        var result = items.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductFeedbackAdminItem item)
+        var result = items.Select(item =>
         {
             return new
             {

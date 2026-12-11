@@ -15,11 +15,11 @@ test("order search sends the query and filters to the server", async () => {
 test("order search handles email, localized order digits and Persian letter variants", async () => {
   const source = await readFile("Data/Infrastructure/Store/StoreOrdersAdminData.cs", "utf8");
   const search = source.slice(source.indexOf("public async Task<OrderListData> ReadOrdersAsync"), source.indexOf("public async Task<OrderDetailsData?>"));
-  assert.match(search, /x\.profile\.Email\.Contains\(search\)/);
-  assert.match(search, /x\.order\.Id == orderIdSearch\.Value/);
+  assert.match(search, /x\.Profile\.Email\.Contains\(search\)/);
+  assert.match(search, /x\.Id == orderIdSearch\.Value/);
   assert.match(search, /orderNumberChars\[index\] >= '۰' && orderNumberChars\[index\] <= '۹'/);
   assert.match(search, /orderNumberChars\[index\] >= '٠' && orderNumberChars\[index\] <= '٩'/);
   assert.match(search, /\.WhereSearch\(/);
-  assert.match(search, /\(x\.profile\.FirstName \+ " " \+ x\.profile\.LastName\)\.Contains\(search\)/);
-  assert.match(search, /statusName == null \|\| x\.order\.StatusReference\.NameEn == statusName/);
+  assert.match(search, /\(x\.Profile\.FirstName \+ " " \+ x\.Profile\.LastName\)\.Contains\(search\)/);
+  assert.match(search, /statusName == null \|\| x\.StatusReference\.NameEn == statusName/);
 });

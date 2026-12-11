@@ -1,3 +1,7 @@
+using Shop.Data.Domain.Warehouse.Entities;
+
+using System.Text.Json.Serialization;
+
 using Shop.Data.Domain.Store.Entities;
 
 namespace Shop.Data.Domain.Account.Entities;
@@ -29,6 +33,9 @@ public sealed class AccountGender
 
 public sealed class AccountCart
 {
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdProfile { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
@@ -37,6 +44,18 @@ public sealed class AccountCart
 
 public sealed class AccountCartItem
 {
+    [JsonIgnore]
+    public AccountCart Cart { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public SalesPlanReference SalesPlan { get; set; } = null!;
+
+    [JsonIgnore]
+    public ProductVariant? Variant { get; set; }
+
     public decimal Id { get; set; }
     public decimal IdCart { get; set; }
     public decimal IdProduct { get; set; }
@@ -48,6 +67,18 @@ public sealed class AccountCartItem
 
 public sealed class AccountCartAccessory
 {
+    [JsonIgnore]
+    public AccountCart Cart { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public StoreProductAccessory ProductAccessory { get; set; } = null!;
+
+    [JsonIgnore]
+    public SalesPlanReference SalesPlan { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdCart { get; set; }
     public decimal IdProduct { get; set; }
@@ -57,6 +88,18 @@ public sealed class AccountCartAccessory
 
 public sealed class AccountAddress
 {
+    [JsonIgnore]
+    public GeoCity City { get; set; } = null!;
+
+    [JsonIgnore]
+    public GeoCountry Country { get; set; } = null!;
+
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
+    [JsonIgnore]
+    public GeoProvince Province { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdProfile { get; set; }
     public string Title { get; set; } = "";
@@ -73,6 +116,12 @@ public sealed class AccountAddress
 
 public sealed class AccountFavorite
 {
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
     public long Id { get; set; }
     public decimal IdProfile { get; set; }
     public decimal IdProduct { get; set; }
@@ -81,6 +130,12 @@ public sealed class AccountFavorite
 
 public sealed class AccountCompareItem
 {
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdProfile { get; set; }
     public decimal IdProduct { get; set; }
@@ -89,6 +144,12 @@ public sealed class AccountCompareItem
 
 public sealed class AccountPriceAlert
 {
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
     public long Id { get; set; }
     public decimal IdProfile { get; set; }
     public decimal IdProduct { get; set; }
@@ -102,6 +163,12 @@ public sealed class AccountPriceAlert
 
 public sealed class AccountArticleFeedback
 {
+    [JsonIgnore]
+    public MagazineArticle MagazineArticle { get; set; } = null!;
+
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdProfile { get; set; }
     public decimal IdMagazineArticle { get; set; }
@@ -115,6 +182,15 @@ public sealed class AccountArticleFeedback
 
 public sealed class StoreCustomerOrderReference
 {
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
+    [JsonIgnore]
+    public AccountCoupon? Coupon { get; set; }
+
+    [JsonIgnore]
+    public Voucher? Voucher { get; set; }
+
     public decimal Id { get; set; }
     public Guid? IdRequest { get; set; }
     public decimal IdProfile { get; set; }
@@ -133,6 +209,18 @@ public sealed class StoreCustomerOrderReference
 
 public sealed class StoreCustomerOrderItem
 {
+    [JsonIgnore]
+    public StoreCustomerOrderReference Order { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public ProductVariant? Variant { get; set; }
+
+    [JsonIgnore]
+    public SalesPlanReference SalesPlan { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdOrder { get; set; }
     public decimal IdProduct { get; set; }
@@ -146,14 +234,18 @@ public sealed class StoreCustomerOrderItem
 
 public sealed class StoreOrderPayment
 {
+    [JsonIgnore]
+    public StoreCustomerOrderReference Order { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdOrder { get; set; }
     public decimal Amount { get; set; }
     public int IdStatus { get; set; }
     public OrderStatusReference StatusReference { get; set; } = null!;
-    public bool GatewayRequestPending { get; set; }
+    public Guid IdRequest { get; set; }
     public string? IdTransaction { get; set; }
     public string? IdRef { get; set; }
+    public string? VerificationFailureReason { get; set; }
     public long IdBank { get; set; }
     public StoreBank Bank { get; set; } = null!;
     public DateTime? PaidAtUtc { get; set; }
@@ -163,6 +255,9 @@ public sealed class StoreOrderPayment
 
 public sealed class AccountCoupon
 {
+    [JsonIgnore]
+    public AccountProfile? Profile { get; set; }
+
     public decimal Id { get; set; }
     public decimal? IdProfile { get; set; }
     public string CouponKey { get; set; } = "";
@@ -171,11 +266,4 @@ public sealed class AccountCoupon
     public int UsageLimit { get; set; }
     public bool Enabled { get; set; }
     public DateOnly ExpiresOn { get; set; }
-}
-
-public sealed class StoreCouponUsage
-{
-    public decimal Id { get; set; }
-    public decimal IdCoupon { get; set; }
-    public decimal IdCustomerOrder { get; set; }
 }

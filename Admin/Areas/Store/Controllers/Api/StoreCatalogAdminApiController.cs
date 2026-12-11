@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Store.Contracts;
@@ -15,7 +16,10 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
         => Respond(await data.ProductBrandOptions(cancellationToken));
 
     [HttpGet("purchase-limits")]
-    public async Task<IActionResult> PurchaseLimits([FromQuery] string? q, [FromQuery] decimal[]? productId, [FromQuery] long? salesPlanId, [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize, [FromQuery] bool all = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> PurchaseLimits([FromQuery] string? q, [FromQuery] decimal[]? productId,
+        [FromQuery] long? salesPlanId, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AdminListQuery.DefaultPageSize, [FromQuery] bool all = false,
+        CancellationToken cancellationToken = default)
         => Respond(await data.PurchaseLimits(q, productId, salesPlanId, page, pageSize, all, cancellationToken));
 
     [HttpGet("purchase-limits/plans")]
@@ -24,12 +28,14 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
 
     [HttpPut("purchase-limits/{id:long}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdatePurchaseLimits(long id, [FromBody] ProductPurchaseLimitsInput input, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdatePurchaseLimits(long id, [FromBody] ProductPurchaseLimitsInput input,
+        CancellationToken cancellationToken)
         => Respond(await data.UpdatePurchaseLimits(id, input, cancellationToken));
 
     [HttpPut("purchase-limits/bulk")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdatePurchaseLimitsBulk([FromBody] ProductPurchaseLimitsBulkItem[] items, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdatePurchaseLimitsBulk([FromBody] ProductPurchaseLimitsBulkItem[] items,
+        CancellationToken cancellationToken)
         => Respond(await data.UpdatePurchaseLimitsBulk(items, cancellationToken));
 
     [HttpGet("products/manage/{id:long}/accessories")]
@@ -165,7 +171,8 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
 
     [HttpPut("brands/manage/{key}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateBrand(string key, [FromBody] BrandInput input, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateBrand(string key, [FromBody] BrandInput input,
+        CancellationToken cancellationToken)
     {
         return Respond(await data.UpdateBrand(key, input, cancellationToken));
     }
@@ -239,7 +246,8 @@ public sealed class StoreCatalogAdminApiController(IStoreCatalogAdminData data) 
 
     [HttpPost("brands/manage/{key}/visibility")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetBrandVisibility(string key, [FromBody] BrandVisibilityInput input, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetBrandVisibility(string key, [FromBody] BrandVisibilityInput input,
+        CancellationToken cancellationToken)
     {
         return Respond(await data.SetBrandVisibility(key, input, cancellationToken));
     }

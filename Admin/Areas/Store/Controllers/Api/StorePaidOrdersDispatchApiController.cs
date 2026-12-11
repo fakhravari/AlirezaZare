@@ -45,7 +45,8 @@ public sealed class StorePaidOrdersDispatchApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromBody] DispatchInput input, CancellationToken cancellationToken)
     {
-        if (input.OrderIds is null || input.OrderIds.Length is < 1 or > 200 || input.OrderIds.Any(delegate (decimal id) { return id <= 0; }) ||
+        if (input.OrderIds is null || input.OrderIds.Length is < 1 or > 200 ||
+            input.OrderIds.Any(id => { return id <= 0; }) ||
             input.OrderIds.Distinct().Count() != input.OrderIds.Length)
             return BadRequest(new { detail = "سفارش‌های انتخاب‌شده معتبر نیستند." });
         string actor = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "system";
@@ -54,7 +55,8 @@ public sealed class StorePaidOrdersDispatchApiController(
         if (result.Success) return Ok(new { result.VoucherId, result.VoucherNumber });
         string detail = result.Error switch
         {
-            "orders-changed" => "وضعیت یکی از سفارش‌ها یا وابستگی‌های انبار تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.",
+            "orders-changed" =>
+                "وضعیت یکی از سفارش‌ها یا وابستگی‌های انبار تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.",
             "dispatch-config" => "انبار فروش، نوع حواله یا مرجع آن تنظیم نشده است.",
             "warehouse-plan" => "طرح یکی از اقلام به انبار فروش متصل نیست.",
             "inventory-mapping" => "برای یکی از اقلام سفارش، کالا یا واحد انبار متناظر یکتا پیدا نشد.",
@@ -63,5 +65,6 @@ public sealed class StorePaidOrdersDispatchApiController(
         };
         return Conflict(new { detail });
     }
+
     public sealed record DispatchInput(decimal[]? OrderIds);
 }

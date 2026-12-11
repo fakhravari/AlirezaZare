@@ -80,9 +80,9 @@ test("order components use the saved accessory amount", async () => {
   assert.doesNotMatch(accessory, /AccessoryNameSnapshot|UnitAmountSnapshot/);
   const databaseGuide = await readFile("docs/architecture/database.md", "utf8");
   assert.match(databaseGuide, /176-order-accessory-price-relation\.sql/);
-  assert.match(account, /PriceAmount = referenceVersion\.version\.FinalPriceAmount/);
-  assert.match(account, /AccessoryName = referenceVersion\.reference\.Accessory\.Name/);
-  assert.match(admin, /x\.version\.FinalPriceAmount[\s\S]*?x\.x\.Accessory\.Name/);
-  assert.match(account, /AccessoryName = referenceVersion\.reference\.Accessory\.Name/);
-  assert.match(account, /PriceAmount = referenceVersion\.version\.FinalPriceAmount/);
+  assert.match(account, /PriceAmount = reference\.PriceVersion\.FinalPriceAmount/);
+  assert.match(account, /AccessoryName = reference\.Accessory\.Name/);
+  assert.match(admin, /x\.PriceVersion\.FinalPriceAmount[\s\S]*?x\.Accessory\.Name/);
+  assert.match(account, /AccessoryName = reference\.Accessory\.Name/);
+  assert.match(account, /PriceAmount = reference\.PriceVersion\.FinalPriceAmount/);
 });

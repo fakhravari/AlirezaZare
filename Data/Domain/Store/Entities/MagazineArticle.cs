@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class MagazineArticle
@@ -55,6 +57,9 @@ public sealed class MagazineArticleArea
 
 public sealed class MagazineArticleSection
 {
+    [JsonIgnore]
+    public MagazineArticle MagazineArticle { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdMagazineArticle { get; set; }
     public string Heading { get; set; } = "";
@@ -64,6 +69,9 @@ public sealed class MagazineArticleSection
 
 public sealed class MagazineArticleSource
 {
+    [JsonIgnore]
+    public MagazineArticle MagazineArticle { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdMagazineArticle { get; set; }
     public string Title { get; set; } = "";
@@ -73,6 +81,9 @@ public sealed class MagazineArticleSource
 
 public sealed class MagazineArticleTag
 {
+    [JsonIgnore]
+    public MagazineArticle MagazineArticle { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdMagazineArticle { get; set; }
     public string Label { get; set; } = "";
@@ -82,6 +93,12 @@ public sealed class MagazineArticleTag
 
 public sealed class MagazineArticleRelated
 {
+    [JsonIgnore]
+    public MagazineArticle MagazineArticle { get; set; } = null!;
+
+    [JsonIgnore]
+    public MagazineArticle RelatedArticle { get; set; } = null!;
+
     public decimal Id { get; set; }
     public decimal IdMagazineArticle { get; set; }
     public decimal IdRelatedArticle { get; set; }
@@ -90,6 +107,9 @@ public sealed class MagazineArticleRelated
 
 public sealed class MagazineArticleMetric
 {
+    [JsonIgnore]
+    public MagazineArticle MagazineArticle { get; set; } = null!;
+
     public decimal IdMagazineArticle { get; set; }
     public int Views { get; set; }
     public int Likes { get; set; }

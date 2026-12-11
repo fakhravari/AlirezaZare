@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 namespace Shop.Data.Application.Store.Contracts;
 
 public interface IStoreRuntimeDatasetRepository
@@ -9,5 +10,3 @@ public interface IStoreRuntimeDatasetRepository
     Task<string> ReadGeographyJsonAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<StoreFaqRow>> ReadFaqAsync(CancellationToken cancellationToken);
 }
-
-public sealed record StoreFaqRow(string Question, string Answer, string? LinkText, string? LinkUrl, int SortOrder);

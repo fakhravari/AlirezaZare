@@ -152,7 +152,7 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                     : "ابتدا نحوه پرداخت را انتخاب کنید";
         }
         if (!payment) return;
-        payment.disabled = checkoutPending || !savedOrder || savedOrder.status !== "pending-payment";
+        payment.disabled = checkoutPending || !savedOrder || savedOrder.status !== "pending-payment" || savedOrder.paymentStatusId === 4;
     }
 
     function renderPaymentMethod(bankName = savedOrder?.paymentBankName || "") {
@@ -558,7 +558,8 @@ window.HNUI.ready(() => window.HNUI.mount("checkout", document, () => {
                 renderPaymentMethod(savedOrder.paymentBankName);
                 const recordedPaymentStatus = document.querySelector("#checkoutRecordedPaymentStatus");
                 if (recordedPaymentStatus) recordedPaymentStatus.textContent = savedOrder.paymentStatusId === 4 ? "پرداخت تأییدشده" : savedOrder.paymentStatusId === 5 ? "در انتظار پرداخت" : "رکورد پرداخت ثبت نشده است";
-                if (savedOrder.status !== "pending-payment") ui.setMessage(document.querySelector("#paymentStatus"), "این سفارش در وضعیت انتظار پرداخت نیست.", "warning");
+                if (savedOrder.status === "pending-payment" && savedOrder.paymentStatusId === 4) ui.setMessage(document.querySelector("#paymentStatus"), "پرداخت ثبت شده است؛ سفارش در انتظار بررسی است. لطفاً با پشتیبانی تماس بگیرید.", "warning");
+                else if (savedOrder.status !== "pending-payment") ui.setMessage(document.querySelector("#paymentStatus"), "این سفارش در وضعیت انتظار پرداخت نیست.", "warning");
                 syncPayment();
             } catch (error) {
                 ui.setMessage(document.querySelector("#paymentStatus"), error.message || "دریافت سفارش انجام نشد.", "error");

@@ -45,10 +45,7 @@ public sealed record FaqEntry(string Question, string Answer, string? LinkText =
 {
     public string StructuredAnswer
     {
-        get
-        {
-            return LinkText is null ? Answer : $"{Answer} {LinkText}";
-        }
+        get { return LinkText is null ? Answer : $"{Answer} {LinkText}"; }
     }
 }
 
@@ -72,7 +69,9 @@ public sealed record ProfileCouponViewModel(
     string Code,
     int DiscountPercent,
     int UsageLimit,
+    int UsageCount,
     bool Active,
+    string StateLabel,
     string ExpiresOn,
     IReadOnlyList<ProfileCouponUseViewModel> Uses);
 

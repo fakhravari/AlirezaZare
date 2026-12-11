@@ -1,3 +1,7 @@
+using Shop.Data.Domain.Warehouse.Entities;
+
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public static class StoreCatalogFeatureKinds
@@ -8,6 +12,9 @@ public static class StoreCatalogFeatureKinds
 
 public sealed class StoreCatalogFeature
 {
+    [JsonIgnore]
+    public StoreCatalogFeature? Parent { get; set; }
+
     public long Id { get; set; }
     public long? IdParent { get; set; }
     public string Name { get; set; } = "";
@@ -23,12 +30,24 @@ public sealed class StoreCatalogFeature
 
 public sealed class StoreCategoryCatalogFeature
 {
+    [JsonIgnore]
+    public StoreCategory Category { get; set; } = null!;
+
+    [JsonIgnore]
+    public StoreCatalogFeature Feature { get; set; } = null!;
+
     public long IdCategory { get; set; }
     public long IdFeature { get; set; }
 }
 
 public sealed class StoreCategoryFeatureFilterSetting
 {
+    [JsonIgnore]
+    public StoreCategory Category { get; set; } = null!;
+
+    [JsonIgnore]
+    public StoreCatalogFeature Feature { get; set; } = null!;
+
     public long IdCategory { get; set; }
     public long IdFeature { get; set; }
     public bool IsVisible { get; set; }
@@ -36,6 +55,15 @@ public sealed class StoreCategoryFeatureFilterSetting
 
 public sealed class StoreProductCatalogFeatureValue
 {
+    [JsonIgnore]
+    public StoreCatalogFeature Feature { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public StoreCatalogFeature FeatureValue { get; set; } = null!;
+
     public decimal IdProduct { get; set; }
     public long IdFeature { get; set; }
     public long IdFeatureValue { get; set; }
@@ -44,6 +72,15 @@ public sealed class StoreProductCatalogFeatureValue
 
 public sealed class StoreVariantCatalogFeatureValue
 {
+    [JsonIgnore]
+    public StoreCatalogFeature Feature { get; set; } = null!;
+
+    [JsonIgnore]
+    public StoreCatalogFeature FeatureValue { get; set; } = null!;
+
+    [JsonIgnore]
+    public ProductVariant ProductVariant { get; set; } = null!;
+
     public decimal Id { get; set; }
     public long IdProductVariant { get; set; }
     public long IdFeature { get; set; }

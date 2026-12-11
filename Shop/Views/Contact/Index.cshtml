@@ -161,7 +161,9 @@
                         @foreach (var contentSection in managedPage.Sections)
                         {
                             <article class="flow-card managed-service-section">
-                                <span class="contact-info-icon" aria-hidden="true"><i class="bi bi-chat-dots"></i></span>
+                                <span class="contact-info-icon" aria-hidden="true">
+                                    <i class="bi bi-chat-dots"></i>
+                                </span>
                                 <div class="contact-info-copy">
                                     @if (!string.IsNullOrWhiteSpace(contentSection.Heading))
                                     {

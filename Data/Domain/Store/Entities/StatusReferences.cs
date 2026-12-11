@@ -20,31 +20,31 @@ public static class StoreOrderStatusNames
     public static string CodeFromNameEn(string nameEn)
     {
         return nameEn switch
-    {
-        PendingPayment => "pending-payment",
-        PaymentConfirmed => "payment-confirmed",
-        WarehouseConfirmed => "warehouse-confirmed",
-        InTransit => "in-transit",
-        ShippedToPost => "shipped-to-post",
-        Delivered => "delivered",
-        Cancelled => "cancelled",
-        _ => "unknown"
-    };
+        {
+            PendingPayment => "pending-payment",
+            PaymentConfirmed => "payment-confirmed",
+            WarehouseConfirmed => "warehouse-confirmed",
+            InTransit => "in-transit",
+            ShippedToPost => "shipped-to-post",
+            Delivered => "delivered",
+            Cancelled => "cancelled",
+            _ => "unknown"
+        };
     }
 
     public static string? NameEnFromCode(string code)
     {
         return code switch
-    {
-        "pending-payment" => PendingPayment,
-        "payment-confirmed" => PaymentConfirmed,
-        "warehouse-confirmed" => WarehouseConfirmed,
-        "in-transit" => InTransit,
-        "shipped-to-post" => ShippedToPost,
-        "delivered" => Delivered,
-        "cancelled" => Cancelled,
-        _ => null
-    };
+        {
+            "pending-payment" => PendingPayment,
+            "payment-confirmed" => PaymentConfirmed,
+            "warehouse-confirmed" => WarehouseConfirmed,
+            "in-transit" => InTransit,
+            "shipped-to-post" => ShippedToPost,
+            "delivered" => Delivered,
+            "cancelled" => Cancelled,
+            _ => null
+        };
     }
 }
 

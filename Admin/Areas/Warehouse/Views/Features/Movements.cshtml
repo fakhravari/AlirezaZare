@@ -18,13 +18,19 @@
                 <label class="visually-hidden" for="movement-product">کالا</label>
                 <select class="form-select" id="movement-product" name="productId" data-remote-product-url="@ViewData["ApiUrl"]/products" @(((string?)ViewData["MovementSection"] == "audit") ? "multiple data-checkbox-filter" : null)>
                     <option value="">همهٔ کالاها</option>
-                </select>@if ((string?)ViewData["MovementSection"] is not ("summary" or "audit"))
+                </select>
+                @if ((string?)ViewData["MovementSection"] is not ("summary" or "audit"))
                 {
-                    <label class="visually-hidden" for="movement-search">جست‌وجوی متنی</label><input class="form-control" id="movement-search" name="search" placeholder="جست‌وجوی متنی"/>
-                }<label class="visually-hidden" for="movement-warehouse">انبار</label>
+                    <label class="visually-hidden" for="movement-search">جست‌وجوی متنی</label>
+                    <input class="form-control" id="movement-search" name="search" placeholder="جست‌وجوی متنی"/>
+                }
+                <label class="visually-hidden" for="movement-warehouse">انبار</label>
                 <select class="form-select" name="warehouseId" id="movement-warehouse">
                     <option value="">همهٔ انبارهای مجاز</option>
-                </select><label class="visually-hidden" for="movement-plan">طرح</label><select class="form-select" id="movement-plan" name="salesPlan"><option value="">همهٔ طرح‌ها</option></select><label class="visually-hidden" for="movement-from">از تاریخ</label><input class="form-control" type="date" name="from" id="movement-from"/><label class="visually-hidden" for="movement-to">تا تاریخ</label><input class="form-control" type="date" name="to" id="movement-to"/><button class="btn btn-primary" type="submit">جست‌وجو</button><button class="btn btn-default" type="reset" data-movement-reset>پاک‌کردن</button>
+                </select><label class="visually-hidden" for="movement-plan">طرح</label>
+                <select class="form-select" id="movement-plan" name="salesPlan">
+                    <option value="">همهٔ طرح‌ها</option>
+                </select><label class="visually-hidden" for="movement-from">از تاریخ</label><input class="form-control" type="date" name="from" id="movement-from"/><label class="visually-hidden" for="movement-to">تا تاریخ</label><input class="form-control" type="date" name="to" id="movement-to"/><button class="btn btn-primary" type="submit">جست‌وجو</button><button class="btn btn-default" type="reset" data-movement-reset>پاک‌کردن</button>
             </form>
             <div class="admin-data-status small text-muted" data-movement-status role="status" aria-live="polite">در حال بارگذاری…</div>
             <div class="table-responsive">

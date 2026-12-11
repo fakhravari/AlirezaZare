@@ -10,9 +10,6 @@ public abstract class AccountApiControllerBase(IAccountDataCommands accountData)
 
     protected long ProfileId
     {
-        get
-        {
-            return long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
-        }
+        get { return long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0; }
     }
 }

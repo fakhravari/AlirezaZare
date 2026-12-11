@@ -73,12 +73,10 @@ flowchart LR
     Order -->|IdStatus| OrderStatus["Store.OrderStatus"]
     Attempt -->|IdBank| Bank["Store.Bank"]
     Order -->|IdCoupon| Coupon["Store.Coupon"]
-    Usage["Store.CouponUsage"] -->|IdCoupon| Coupon
-    Usage -->|IdCustomerOrder| Order
     Coupon -->|IdProfile| Profile["Account.Profile"]
 ```
 
-وضعیت کلی سفارش و وضعیت پرداخت در دو رکورد مستقل ثبت می‌شوند و هر دو از مرجع `Store.OrderStatus` استفاده می‌کنند. `OrderPayment` به سفارش مربوط است و `CouponUsage` مصرف کد را به سفارش و کد مرتبط می‌کند. نمودار به معنی موفق بودن پرداخت یا وجود دادهٔ نمونه در محیط فعلی نیست؛ قرارداد رفتار در [پرداخت](../store/payment.md) توضیح داده شده است.
+وضعیت کلی سفارش و وضعیت پرداخت در دو رکورد مستقل ثبت می‌شوند و هر دو از مرجع `Store.OrderStatus` استفاده می‌کنند. `OrderPayment` به سفارش مربوط است و `Order.IdCoupon` رابطهٔ کد را نگه می‌دارد؛ مصرف از پرداخت تأییدشدهٔ سفارش محاسبه می‌شود. نمودار به معنی موفق بودن پرداخت یا وجود دادهٔ نمونه در محیط فعلی نیست؛ قرارداد رفتار در [پرداخت](../store/payment.md) توضیح داده شده است.
 
 ## ۴. کالا و کاتالوگ
 

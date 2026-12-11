@@ -26,7 +26,8 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         IReadOnlyCollection<long>? productIds = null)
 
     {
-        return await GetStockCoreAsync(warehouseId, null, salesPlanKey, search, lowStockOnly, page, pageSize, productIds, cancellationToken);
+        return await GetStockCoreAsync(warehouseId, null, salesPlanKey, search, lowStockOnly, page, pageSize,
+            productIds, cancellationToken);
     }
 
     public async Task<IReadOnlyList<WarehouseStockItem>> GetStockForWarehousesAsync(
@@ -39,7 +40,8 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
         CancellationToken cancellationToken,
         IReadOnlyCollection<long>? productIds = null)
     {
-        return await GetStockCoreAsync(null, warehouseIds, salesPlanKey, search, lowStockOnly, page, pageSize, productIds, cancellationToken);
+        return await GetStockCoreAsync(null, warehouseIds, salesPlanKey, search, lowStockOnly, page, pageSize,
+            productIds, cancellationToken);
     }
 
     private async Task<IReadOnlyList<WarehouseStockItem>> GetStockCoreAsync(
@@ -66,40 +68,22 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
                     warehouseInventory.inventoryItem,
                     plan
                 })
-            .Join(
-                dbContext.WarehouseProductUnits.AsNoTracking().Where(unitLink => unitLink.IsActive && unitLink.IsBaseUnit),
-                warehouseInventoryPlan => warehouseInventoryPlan.inventoryItem.IdProduct,
-                baseUnit => baseUnit.IdProduct,
-                (warehouseInventoryPlan, baseUnit) => new { warehouseInventoryPlan.warehouse,
-                    warehouseInventoryPlan.inventoryItem, warehouseInventoryPlan.plan, baseUnit })
-            .Join(
-                dbContext.WarehouseUnits.AsNoTracking(),
-                warehouseInventoryPlanUnit => warehouseInventoryPlanUnit.baseUnit.IdUnit,
-                unit => unit.Id,
-                (warehouseInventoryPlanUnit, unit) => new
+            .SelectMany(warehouseInventoryPlan => warehouseInventoryPlan.inventoryItem.Product.Units.Where(unitLink => unitLink.IsActive && unitLink.IsBaseUnit),
+                (warehouseInventoryPlan, baseUnit) => new
+                {
+                    warehouseInventoryPlan.warehouse,
+                    warehouseInventoryPlan.inventoryItem, warehouseInventoryPlan.plan, baseUnit
+                })
+            .Select(warehouseInventoryPlanUnit => new
                 {
                     warehouseInventoryPlanUnit.warehouse,
                     warehouseInventoryPlanUnit.inventoryItem,
                     warehouseInventoryPlanUnit.plan,
-                    unit
+                    unit = warehouseInventoryPlanUnit.baseUnit.Unit
                 })
-            .GroupJoin(
-                dbContext.StockBalances.AsNoTracking(),
-                warehouseInventoryPlanUnit => new
-                {
-                    IdWarehouse = warehouseInventoryPlanUnit.warehouse.Id,
-                    IdInventoryItem = warehouseInventoryPlanUnit.inventoryItem.Id,
-                    IdSalesPlanReference = warehouseInventoryPlanUnit.plan.Id
-                },
-                balance => new
-                {
-                    balance.IdWarehouse,
-                    balance.IdInventoryItem,
-                    balance.IdSalesPlanReference
-                },
-                (warehouseInventoryPlanUnit, balances) => new { warehouseInventoryPlanUnit, balances })
+            .Select(warehouseInventoryPlanUnit => new { warehouseInventoryPlanUnit })
             .SelectMany(
-                warehouseInventoryPlanBalances => warehouseInventoryPlanBalances.balances.DefaultIfEmpty(),
+                warehouseInventoryPlanBalances => warehouseInventoryPlanBalances.warehouseInventoryPlanUnit.warehouse.StockBalances.Where(balance => balance.IdInventoryItem == warehouseInventoryPlanBalances.warehouseInventoryPlanUnit.inventoryItem.Id && balance.IdSalesPlanReference == warehouseInventoryPlanBalances.warehouseInventoryPlanUnit.plan.Id).DefaultIfEmpty(),
                 (warehouseInventoryPlanBalances, balance) => new
                 {
                     warehouseInventoryPlanBalances.warehouseInventoryPlanUnit.warehouse,
@@ -118,14 +102,15 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
 
         if (warehouseId.HasValue) query = query.Where(x => x.warehouse.Id == warehouseId.Value);
         if (warehouseIds is not null) query = query.Where(x => warehouseIds.Contains(x.warehouse.Id));
-        if (productIds is { Count: > 0 }) query = query.Where(x => productIds.Contains((long)x.inventoryItem.Product.Id));
+        if (productIds is { Count: > 0 })
+            query = query.Where(x => productIds.Contains((long)x.inventoryItem.Product.Id));
         if (!string.IsNullOrWhiteSpace(salesPlanKey))
             query = query.Where(x => x.plan.StoreSalesPlanKey == salesPlanKey);
         if (!string.IsNullOrWhiteSpace(search))
             query = query.WhereSearch(x => x.inventoryItem.Product.NameFa.Contains(search)
-                                     || x.inventoryItem.Product.ProductKey.Contains(search)
-                                     || (x.inventoryItem.ProductVariant != null &&
-                                         x.inventoryItem.ProductVariant.VariantName.Name.Contains(search)));
+                                           || x.inventoryItem.Product.ProductKey.Contains(search)
+                                           || (x.inventoryItem.ProductVariant != null &&
+                                               x.inventoryItem.ProductVariant.VariantName.Name.Contains(search)));
         if (lowStockOnly)
             query = query.Where(x =>
                 x.balance != null && x.balance.MinimumQuantity > 0 &&
@@ -156,6 +141,8 @@ public sealed class WarehouseReadRepository(ShopDbContext dbContext) : IWarehous
                     x.balance != null ? x.balance.MinimumQuantity : 0m,
                     x.balance != null && x.balance.MinimumQuantity > 0 &&
                     x.balance.Quantity <= x.balance.MinimumQuantity,
-                    x.inventoryItem.StorePurchaseLimit == null ? 0 : x.inventoryItem.StorePurchaseLimit.MaxCartQuantity)).ToListAsync(cancellationToken);
+                    x.inventoryItem.StorePurchaseLimit == null
+                        ? 0
+                        : x.inventoryItem.StorePurchaseLimit.MaxCartQuantity)).ToListAsync(cancellationToken);
     }
 }

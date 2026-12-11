@@ -881,7 +881,7 @@
         if (!externallyPaged && rowCount > pageLength) topStart.push("pageLength");
         const columnDefs = [];
         if (catalogProductsGrid) {
-            const productColumnWidths = expectedColumns === 8 ? ["4rem", "7rem", "20rem", "12rem", "18rem", "10rem", "9rem", "6rem"] : ["4rem", "6rem", "7rem", "18rem", "12rem", "20rem"];
+            const productColumnWidths = expectedColumns === 8 ? ["7rem", "4rem", "20rem", "12rem", "18rem", "10rem", "9rem", "6rem"] : ["6rem", "4rem", "7rem", "18rem", "12rem", "20rem"];
             columnDefs.push(...productColumnWidths.map((width, target) => ({ targets: target, width })));
         }
         if (hasActions) columnDefs.push({ targets: actionColumnIndex, orderable: false, searchable: false, className: "admin-datatable-actions" });

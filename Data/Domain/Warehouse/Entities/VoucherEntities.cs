@@ -1,9 +1,23 @@
+using System.Text.Json.Serialization;
+
 using Shop.Data.Domain.Store.Entities;
 
 namespace Shop.Data.Domain.Warehouse.Entities;
 
 public sealed class Voucher
 {
+    [JsonIgnore]
+    public VoucherType VoucherType { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseParty Party { get; set; } = null!;
+
+    [JsonIgnore]
+    public SalesPlanReference SalesPlanReference { get; set; } = null!;
+
+    [JsonIgnore]
+    public Warehouse Warehouse { get; set; } = null!;
+
     public decimal Id { get; set; }
     public long IdWarehouse { get; set; }
     public long IdVoucherType { get; set; }
@@ -25,6 +39,18 @@ public sealed class Voucher
 
 public sealed class VoucherLine
 {
+    [JsonIgnore]
+    public SalesPlanReference? SalesPlanReference { get; set; }
+
+    [JsonIgnore]
+    public Voucher Voucher { get; set; } = null!;
+
+    [JsonIgnore]
+    public InventoryItem InventoryItem { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseUnit Unit { get; set; } = null!;
+
     public long Id { get; set; }
     public decimal IdVoucher { get; set; }
     public decimal IdInventoryItem { get; set; }
@@ -36,10 +62,27 @@ public sealed class VoucherLine
     public string ProductNameSnapshot { get; set; } = string.Empty;
     public string? VariantNameSnapshot { get; set; }
     public string UnitNameSnapshot { get; set; } = string.Empty;
+    [JsonIgnore]
+    public ICollection<WarehouseStockMovement> StockMovements { get; set; } = new List<WarehouseStockMovement>();
 }
 
 public sealed class WarehouseStockMovement
 {
+    [JsonIgnore]
+    public Voucher Voucher { get; set; } = null!;
+
+    [JsonIgnore]
+    public VoucherLine VoucherLine { get; set; } = null!;
+
+    [JsonIgnore]
+    public InventoryItem InventoryItem { get; set; } = null!;
+
+    [JsonIgnore]
+    public SalesPlanReference SalesPlanReference { get; set; } = null!;
+
+    [JsonIgnore]
+    public Warehouse Warehouse { get; set; } = null!;
+
     public decimal Id { get; set; }
     public long IdWarehouse { get; set; }
     public decimal IdInventoryItem { get; set; }

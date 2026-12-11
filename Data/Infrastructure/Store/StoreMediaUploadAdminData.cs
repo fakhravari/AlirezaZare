@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Store.Entities;
@@ -11,14 +12,17 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
     {
         return db.GeoCountries.AnyAsync(x => x.CountryCode == code, ct);
     }
+
     public Task<bool> ArticleExistsAsync(string key, CancellationToken ct)
     {
         return db.MagazineArticles.AnyAsync(x => x.ArticleKey == key, ct);
     }
+
     public Task<bool> BrandExistsAsync(string key, CancellationToken ct)
     {
         return db.StoreBrands.AnyAsync(x => x.BrandKey == key, ct);
     }
+
     public Task<bool> BankExistsAsync(string code, CancellationToken ct)
     {
         return db.StoreBanks.AnyAsync(x => x.Code == code, ct);
@@ -42,10 +46,12 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
         {
             decimal productId = registration.ProductId!.Value;
             bool hasImage = await db.StoreProductAssets.AnyAsync(x => x.IdProduct == productId &&
-                x.IdMediaType == ProductMediaTypes.Image && x.IsDefault, ct);
+                                                                      x.IdMediaType == ProductMediaTypes.Image &&
+                                                                      x.IsDefault, ct);
             if (!hasImage) return false;
             int order = (await db.StoreProductAssets.Where(x => x.IdProduct == productId &&
-                x.IdMediaType == ProductMediaTypes.Video).MaxAsync(x => (int?)x.SortOrder, ct) ?? 0) + 1;
+                                                                x.IdMediaType == ProductMediaTypes.Video)
+                .MaxAsync(x => (int?)x.SortOrder, ct) ?? 0) + 1;
             db.StoreProductAssets.Add(new StoreProductAsset
             {
                 IdProduct = productId, IdMediaType = ProductMediaTypes.Video, Path = registration.Path,
@@ -60,13 +66,15 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
         }
         else if (registration.Kind == "country")
         {
-            var country = await db.GeoCountries.SingleOrDefaultAsync(x => x.CountryCode == registration.CountryCode, ct);
+            var country =
+                await db.GeoCountries.SingleOrDefaultAsync(x => x.CountryCode == registration.CountryCode, ct);
             if (country is null) return false;
             country.FlagPath = registration.Path;
         }
         else if (registration.Kind == "article")
         {
-            var article = await db.MagazineArticles.SingleOrDefaultAsync(x => x.ArticleKey == registration.ArticleKey, ct);
+            var article =
+                await db.MagazineArticles.SingleOrDefaultAsync(x => x.ArticleKey == registration.ArticleKey, ct);
             if (article is null) return false;
             article.HeroImagePath = registration.Path;
             article.ContentImagePath = registration.Path;
@@ -87,7 +95,8 @@ public sealed class StoreMediaUploadAdminData(ShopDbContext db) : IStoreMediaUpl
     public async Task<IReadOnlyList<StoreSliderData>> ReadSlidersAsync(CancellationToken ct)
     {
         return await db.StoreSliders.AsNoTracking().OrderBy(x => x.Id)
-            .Select(x => new StoreSliderData(x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive))
+            .Select(x =>
+                new StoreSliderData(x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive))
             .ToListAsync(ct);
     }
 

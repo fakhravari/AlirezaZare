@@ -127,8 +127,9 @@
         const body = page.querySelector("[data-voucher-rows]");
         ui.destroyDataTable(page.querySelector("[data-admin-datatable]"));
         body.replaceChildren();
-        for (const item of items) {
+        for (const [index, item] of items.entries()) {
             const row = document.createElement("tr");
+            row.append(node("td", format.format((pageNumber - 1) * 50 + index + 1)));
             const createdAt = item.createdAtUtc ? new Date(item.createdAtUtc.replace(/(?<!Z|[+-]\d{2}:\d{2})$/i, "Z")) : null;
             const date = node("td", ui.formatDateTime(item.voucherDate));
             date.append(node("small", createdAt && Number.isFinite(createdAt.getTime()) ? `ساعت ثبت: ${formatTime.format(createdAt)}` : "ساعت ثبت: —", "d-block text-muted"));
@@ -160,7 +161,7 @@
             if (page.dataset.canDelete === "true") {
                 actions.append(remove);
             }
-            row.append(actions);
+            row.prepend(actions);
             body.append(row);
         }
         ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));

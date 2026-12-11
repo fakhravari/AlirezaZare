@@ -42,7 +42,8 @@ public sealed class StoreContactMessagesAdminApiController(
 
         DateTime? fromUtc = from.HasValue ? AdminDateRange.StartOfDayUtc(from.Value) : null;
         DateTime? untilUtc = to.HasValue ? AdminDateRange.StartOfDayUtc(to.Value.AddDays(1)) : null;
-        var (total, items) = await data.ReadMessagesAsync(status, paging.Search, fromUtc, untilUtc, paging.Offset, paging.PageSize, cancellationToken);
+        var (total, items) = await data.ReadMessagesAsync(status, paging.Search, fromUtc, untilUtc, paging.Offset,
+            paging.PageSize, cancellationToken);
 
         return Ok(AdminListQuery.CreateResult(items, total, paging));
     }
@@ -71,7 +72,8 @@ public sealed class StoreContactMessagesAdminApiController(
         if (item is null) return NotFound();
 
         if (string.IsNullOrWhiteSpace(item.Email) || !MailAddress.TryCreate(item.Email, out var recipient))
-            return Ok(new { saved = true, emailSent = false, message = "پاسخ ثبت شد؛ برای این پیام ایمیل مشتری ثبت نشده است." });
+            return Ok(new
+                { saved = true, emailSent = false, message = "پاسخ ثبت شد؛ برای این پیام ایمیل مشتری ثبت نشده است." });
 
         try
         {
@@ -96,8 +98,12 @@ public sealed class StoreContactMessagesAdminApiController(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(ex, "Contact reply email was sent but its status could not be recorded for {ContactMessageId}", id);
-            return Ok(new { saved = true, emailSent = true, message = "پاسخ ثبت و ایمیل ارسال شد، اما ثبت وضعیت ارسال ناموفق بود." });
+            logger.LogWarning(ex,
+                "Contact reply email was sent but its status could not be recorded for {ContactMessageId}", id);
+            return Ok(new
+            {
+                saved = true, emailSent = true, message = "پاسخ ثبت و ایمیل ارسال شد، اما ثبت وضعیت ارسال ناموفق بود."
+            });
         }
 
         return Ok(new { saved = true, emailSent = true, message = "پاسخ ثبت و ایمیل ارسال شد." });

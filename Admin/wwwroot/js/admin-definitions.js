@@ -75,7 +75,7 @@
         head.replaceChildren(); body.replaceChildren();
         const tr = document.createElement("tr");
         for (const [, label] of config.columns) tr.append(element("th", label));
-        tr.append(element("th", "عملیات")); head.append(tr);
+        tr.prepend(element("th", "عملیات")); head.append(tr);
         for (const item of visibleRows) {
             const row = document.createElement("tr");
             if (page.dataset.definitionSection === "variants") row.dataset.adminGroupKey = String(item.idProduct);
@@ -266,11 +266,11 @@
                 }
                 appendAction(actions, remove);
             }
-            row.append(actions); body.append(row);
+            row.prepend(actions); body.append(row);
         }
         const table = page.querySelector("[data-admin-datatable]");
-        if (page.dataset.definitionSection === "voucher-types") { table.dataset.adminGroupColumn = "1"; table.dataset.adminOrderColumn = "2"; }
-        if (page.dataset.definitionSection === "variants") { table.dataset.adminGroupColumn = "0"; table.dataset.adminGroupsCollapsed = "true"; }
+        if (page.dataset.definitionSection === "voucher-types") { table.dataset.adminGroupColumn = "2"; table.dataset.adminOrderColumn = "3"; }
+        if (page.dataset.definitionSection === "variants") { table.dataset.adminGroupColumn = "1"; table.dataset.adminGroupsCollapsed = "true"; }
         ui.refreshDataTable(table);
         setStatus(page, visibleRows.length ? "" : (referenceType ? "مرجعی با این نوع پیدا نشد." : (productFilter.size || statusFilter) ? "تنوعی با این فیلترها پیدا نشد." : "موردی ثبت نشده است."));
     }
@@ -802,7 +802,7 @@
                     finally { remove.disabled = false; }
                 });
                 if (!link.isDefault) { const makeDefault = actionButton("پیش‌فرض‌کردن", "fa-star", "btn btn-sm btn-outline-primary me-2"); makeDefault.addEventListener("click", async () => { try { const result = await request(page, `${page.dataset.api}/sales-plan-mapping/${link.idWarehouse}/${link.idSalesPlan}/default`, "PUT", {}); ui.notify(result.message, "success"); await loadMapping(page); } catch (error) { ui.notify(error.message, "danger"); } }); actions.append(makeDefault); }
-                actions.append(remove); row.append(actions);
+                actions.append(remove); row.prepend(actions);
                 rows.append(row);
             }
             ui.refreshDataTable?.(table);

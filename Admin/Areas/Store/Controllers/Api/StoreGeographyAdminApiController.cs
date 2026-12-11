@@ -1,7 +1,9 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store;
 using Shop.Data.Application.Store.Contracts;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Store.Controllers.Api;
 
@@ -16,10 +18,15 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
         if (defaults && (countryId.HasValue || provinceId.HasValue)) return BadRequest();
         var geography = await data.ReadAsync(countryId, provinceId, defaults, ct);
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(ct);
-        var countryItems = geography.Countries.Select(delegate (global::Shop.Data.Application.Store.Contracts.GeographyCountryData x)
-        {
-            return new { x.Id, x.NameFa, x.NameEn, x.Code, x.FlagPath, FlagUrl = string.IsNullOrWhiteSpace(x.FlagPath) ? null : ContentCdn.ToUrl(x.FlagPath, cdnBaseUrl) };
-        }).ToArray();
+        var countryItems = geography.Countries.Select(
+            x =>
+            {
+                return new
+                {
+                    x.Id, x.NameFa, x.NameEn, x.Code, x.FlagPath,
+                    FlagUrl = string.IsNullOrWhiteSpace(x.FlagPath) ? null : ContentCdn.ToUrl(x.FlagPath, cdnBaseUrl)
+                };
+            }).ToArray();
         return Ok(new { countries = countryItems, provinces = geography.Provinces, cities = geography.Cities });
     }
 
@@ -62,24 +69,28 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
                 input.IsProvinceCenter, input.UpdateDetails), fa, en, code, flag, ct);
         return result.Result switch
         {
-            GeographySaveResult.Saved => Ok(new { message = "اطلاعات ذخیره شد.", id = result.Id }),
-            GeographySaveResult.NotFound => NotFound(new { title = "رکورد پیدا نشد." }),
-            GeographySaveResult.InvalidCountry => BadRequest(new { title = "کشور معتبر را انتخاب کنید." }),
-            GeographySaveResult.InvalidProvince => BadRequest(new { title = "استان و کشور معتبر را انتخاب کنید." }),
-            GeographySaveResult.IranCodeFixed => Conflict(new { title = "کد کشور ایران برای ثبت نشانی‌ها باید IR باقی بماند." }),
-            GeographySaveResult.ProvinceCenterExists => Conflict(new { title = "برای این استان، شهر دیگری به‌عنوان مرکز ثبت شده است. ابتدا مرکز فعلی را بردارید." }),
+            GeographySaveStatus.Saved => Ok(new { message = "اطلاعات ذخیره شد.", id = result.Id }),
+            GeographySaveStatus.NotFound => NotFound(new { title = "رکورد پیدا نشد." }),
+            GeographySaveStatus.InvalidCountry => BadRequest(new { title = "کشور معتبر را انتخاب کنید." }),
+            GeographySaveStatus.InvalidProvince => BadRequest(new { title = "استان و کشور معتبر را انتخاب کنید." }),
+            GeographySaveStatus.IranCodeFixed => Conflict(new
+                { title = "کد کشور ایران برای ثبت نشانی‌ها باید IR باقی بماند." }),
+            GeographySaveStatus.ProvinceCenterExists => Conflict(new
+                { title = "برای این استان، شهر دیگری به‌عنوان مرکز ثبت شده است. ابتدا مرکز فعلی را بردارید." }),
             _ => Conflict(new { title = "اطلاعات تکراری است یا وابستگی معتبر نیست." })
         };
     }
+
     [HttpDelete("{kind}/{id:long}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string kind, long id, CancellationToken ct)
     {
         var result = await data.DeleteAsync(kind, id, ct);
         return result switch
         {
-            GeographyDeleteResult.InvalidKind => BadRequest(),
-            GeographyDeleteResult.InUse => Conflict(new { title = "این مورد در داده‌های دیگر استفاده شده و قابل حذف نیست." }),
-            GeographyDeleteResult.NotFound => NotFound(new { title = "رکورد پیدا نشد." }),
+            GeographyDeleteStatus.InvalidKind => BadRequest(),
+            GeographyDeleteStatus.InUse => Conflict(new
+                { title = "این مورد در داده‌های دیگر استفاده شده و قابل حذف نیست." }),
+            GeographyDeleteStatus.NotFound => NotFound(new { title = "رکورد پیدا نشد." }),
             _ => Ok(new { message = "رکورد حذف شد." })
         };
     }
@@ -95,5 +106,4 @@ public sealed class StoreGeographyAdminApiController(IStoreGeographyAdminData da
         decimal? Longitude = null,
         bool? IsProvinceCenter = null,
         bool UpdateDetails = false);
-
 }

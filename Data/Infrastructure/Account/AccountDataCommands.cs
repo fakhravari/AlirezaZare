@@ -1,6 +1,8 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Account.Contracts;
+using Shop.Data.Application.Account.Models;
+using Shop.Data.Application.Account.Models.Enums;
 using Shop.Data.Domain.Account.Entities;
 using Shop.Data.Infrastructure.Persistence;
 
@@ -11,7 +13,9 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     public Task<bool> ProductVariantExistsAsync(decimal productId, long variantId, CancellationToken cancellationToken)
     {
         return db.ProductVariants.AsNoTracking().AnyAsync(variant => variant.Id == variantId &&
-            variant.IdProduct == productId && variant.IsActive && variant.Product.IsStoreEnabled, cancellationToken);
+                                                                     variant.IdProduct == productId &&
+                                                                     variant.IsActive && variant.Product.IsStoreEnabled,
+            cancellationToken);
     }
 
     public Task<bool> GenderExistsAsync(int genderId, CancellationToken cancellationToken)
@@ -36,7 +40,8 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
 
     public Task<string?> ReadPasswordAsync(decimal profileId, CancellationToken cancellationToken)
     {
-        return db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password).SingleOrDefaultAsync(cancellationToken);
+        return db.AccountProfiles.AsNoTracking().Where(item => item.Id == profileId).Select(item => item.Password)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<bool> SetPasswordAsync(decimal profileId, string password, CancellationToken cancellationToken)
@@ -53,9 +58,9 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         CancellationToken cancellationToken)
     {
         return db.GeoCities.AsNoTracking().AnyAsync(city =>
-        city.Id == cityId && city.IdProvince == provinceId && city.IdCountry == countryId &&
-        db.GeoProvinces.AsNoTracking().Any(province => province.Id == city.IdProvince &&
-            province.IdCountry == city.IdCountry), cancellationToken);
+            city.Id == cityId && city.IdProvince == provinceId && city.IdCountry == countryId &&
+            db.GeoProvinces.AsNoTracking().Any(province => province.Id == city.IdProvince &&
+                                                           province.IdCountry == city.IdCountry), cancellationToken);
     }
 
     public async Task<decimal> AddAddressAsync(decimal profileId, AccountAddressUpdate update,
@@ -72,27 +77,29 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         return address.Id;
     }
 
-    public async Task<AccountAddressDeleteResult> DeleteAddressAsync(decimal profileId, long addressId,
+    public async Task<AccountAddressDeleteStatus> DeleteAddressAsync(decimal profileId, long addressId,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
         var address = await db.AccountAddresses.SingleOrDefaultAsync(item => item.Id == addressId &&
-            item.IdProfile == profileId, cancellationToken);
-        if (address is null) return AccountAddressDeleteResult.NotFound;
+                                                                             item.IdProfile == profileId,
+            cancellationToken);
+        if (address is null) return AccountAddressDeleteStatus.NotFound;
         if (await db.StoreCustomerOrders.AsNoTracking().AnyAsync(order => order.IdAddress == addressId,
-                cancellationToken)) return AccountAddressDeleteResult.HasOrders;
+                cancellationToken)) return AccountAddressDeleteStatus.HasOrders;
         db.AccountAddresses.Remove(address);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return AccountAddressDeleteResult.Deleted;
+        return AccountAddressDeleteStatus.Deleted;
     }
 
     public async Task<bool> UpdateAddressAsync(decimal profileId, long addressId, AccountAddressUpdate update,
         CancellationToken cancellationToken)
     {
         var address = await db.AccountAddresses.SingleOrDefaultAsync(item => item.Id == addressId &&
-            item.IdProfile == profileId, cancellationToken);
+                                                                             item.IdProfile == profileId,
+            cancellationToken);
         if (address is null) return false;
         address.Title = update.Title;
         address.Recipient = update.Recipient;
@@ -110,17 +117,18 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         CancellationToken cancellationToken)
     {
         return await db.AccountMessages.AsNoTracking()
-        .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.CreatedAtUtc)
-        .ThenByDescending(item => item.Id)
-        .Select(item => new AccountMessageData(item.Id, item.Title, item.Category, item.Body, !item.IsRead,
-            item.CreatedAtUtc)).ToListAsync(cancellationToken);
+            .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.CreatedAtUtc)
+            .ThenByDescending(item => item.Id)
+            .Select(item => new AccountMessageData(item.Id, item.Title, item.Category, item.Body, !item.IsRead,
+                item.CreatedAtUtc)).ToListAsync(cancellationToken);
     }
 
     public async Task<bool> MarkMessageReadAsync(decimal profileId, long messageId,
         CancellationToken cancellationToken)
     {
         var message = await db.AccountMessages.SingleOrDefaultAsync(item => item.Id == messageId &&
-            item.IdProfile == profileId, cancellationToken);
+                                                                            item.IdProfile == profileId,
+            cancellationToken);
         if (message is null) return false;
         if (!message.IsRead)
         {
@@ -128,6 +136,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             message.ReadAtUtc = DateTime.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
         }
+
         return true;
     }
 
@@ -135,8 +144,8 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         CancellationToken cancellationToken)
     {
         return await db.AccountRecentSearches.AsNoTracking()
-        .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.SearchedAtUtc)
-        .ThenByDescending(item => item.Id).Select(item => item.SearchText).Take(6).ToListAsync(cancellationToken);
+            .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.SearchedAtUtc)
+            .ThenByDescending(item => item.Id).Select(item => item.SearchText).Take(6).ToListAsync(cancellationToken);
     }
 
     public async Task SaveRecentSearchAsync(decimal profileId, string searchText, string searchKey,
@@ -156,17 +165,20 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             existing.SearchText = searchText;
             existing.SearchedAtUtc = DateTime.UtcNow;
         }
+
         await db.SaveChangesAsync(cancellationToken);
         var keep = await db.AccountRecentSearches.AsNoTracking().Where(item => item.IdProfile == profileId)
             .OrderByDescending(item => item.SearchedAtUtc).ThenByDescending(item => item.Id)
             .Select(item => item.Id).Take(6).ToListAsync(cancellationToken);
-        await db.AccountRecentSearches.Where(item => item.IdProfile == profileId && !keep.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
+        await db.AccountRecentSearches.Where(item => item.IdProfile == profileId && !keep.Contains(item.Id))
+            .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
     public Task ClearRecentSearchesAsync(decimal profileId, CancellationToken cancellationToken)
     {
-        return db.AccountRecentSearches.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
+        return db.AccountRecentSearches.Where(item => item.IdProfile == profileId)
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task<bool?> ToggleListItemAsync(decimal profileId, string kind, long productId,
@@ -182,8 +194,9 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             var existing = await db.AccountFavorites.SingleOrDefaultAsync(item => item.IdProfile == profileId &&
                 item.IdProduct == productId, cancellationToken);
             changed = existing is null;
-            if (existing is null) db.AccountFavorites.Add(new AccountFavorite
-                { IdProfile = profileId, IdProduct = productId, CreatedAtUtc = DateTime.UtcNow });
+            if (existing is null)
+                db.AccountFavorites.Add(new AccountFavorite
+                    { IdProfile = profileId, IdProduct = productId, CreatedAtUtc = DateTime.UtcNow });
             else db.AccountFavorites.Remove(existing);
         }
         else
@@ -191,10 +204,12 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             var existing = await db.AccountCompareItems.SingleOrDefaultAsync(item => item.IdProfile == profileId &&
                 item.IdProduct == productId, cancellationToken);
             changed = existing is null;
-            if (existing is null) db.AccountCompareItems.Add(new AccountCompareItem
-                { IdProfile = profileId, IdProduct = productId, CreatedAtUtc = DateTime.UtcNow });
+            if (existing is null)
+                db.AccountCompareItems.Add(new AccountCompareItem
+                    { IdProfile = profileId, IdProduct = productId, CreatedAtUtc = DateTime.UtcNow });
             else db.AccountCompareItems.Remove(existing);
         }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return changed;
@@ -204,26 +219,30 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         CancellationToken cancellationToken)
     {
         int available = await db.Products.AsNoTracking().CountAsync(item => productIds.Contains(item.Id) &&
-            item.IsStoreEnabled, cancellationToken);
+                                                                            item.IsStoreEnabled, cancellationToken);
         if (available != productIds.Count) return false;
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
         if (kind == "favorites")
         {
             await db.AccountFavorites.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
-            db.AccountFavorites.AddRange(productIds.Select(delegate (decimal id)
+            db.AccountFavorites.AddRange(productIds.Select(id =>
             {
-                return new AccountFavorite { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
+                return new AccountFavorite
+                    { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
             }));
         }
         else
         {
-            await db.AccountCompareItems.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
-            db.AccountCompareItems.AddRange(productIds.Select(delegate (decimal id)
+            await db.AccountCompareItems.Where(item => item.IdProfile == profileId)
+                .ExecuteDeleteAsync(cancellationToken);
+            db.AccountCompareItems.AddRange(productIds.Select(id =>
             {
-                return new AccountCompareItem { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
+                return new AccountCompareItem
+                    { IdProfile = profileId, IdProduct = id, CreatedAtUtc = DateTime.UtcNow };
             }));
         }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
@@ -232,27 +251,29 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
     public async Task<bool> ReplacePriceAlertsAsync(decimal profileId, IReadOnlyList<AccountPriceAlertData> alerts,
         CancellationToken cancellationToken)
     {
-        decimal[] productIds = alerts.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountPriceAlertData item) { return (decimal)item.ProductId; }).Distinct().ToArray();
+        decimal[] productIds = alerts
+            .Select(item => { return (decimal)item.ProductId; }).Distinct().ToArray();
         int available = await db.Products.AsNoTracking().CountAsync(item => productIds.Contains(item.Id) &&
-            item.IsStoreEnabled, cancellationToken);
+                                                                            item.IsStoreEnabled, cancellationToken);
         if (available != productIds.Length) return false;
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
         await db.AccountPriceAlerts.Where(item => item.IdProfile == profileId).ExecuteDeleteAsync(cancellationToken);
-        db.AccountPriceAlerts.AddRange(alerts.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountPriceAlertData item)
-        {
-            return new AccountPriceAlert
+        db.AccountPriceAlerts.AddRange(alerts.Select(
+            item =>
             {
-                IdProfile = profileId,
-                IdProduct = item.ProductId,
-                Scope = item.Scope,
-                VariantSignature = item.VariantSignature,
-                VariantsJson = item.VariantsJson,
-                PriceAtRegistration = item.PriceAtRegistration,
-                StockAtRegistration = item.StockAtRegistration,
-                CreatedAtUtc = item.CreatedAtUtc
-            };
-        }));
+                return new AccountPriceAlert
+                {
+                    IdProfile = profileId,
+                    IdProduct = item.ProductId,
+                    Scope = item.Scope,
+                    VariantSignature = item.VariantSignature,
+                    VariantsJson = item.VariantsJson,
+                    PriceAtRegistration = item.PriceAtRegistration,
+                    StockAtRegistration = item.StockAtRegistration,
+                    CreatedAtUtc = item.CreatedAtUtc
+                };
+            }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
@@ -268,8 +289,9 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             cancellationToken);
         var existing = await db.AccountArticleInteractions.SingleOrDefaultAsync(item => item.IdProfile == profileId &&
             item.IdMagazineArticle == articleId.Value && item.InteractionType == type, cancellationToken);
-        if (existing is null) db.AccountArticleInteractions.Add(new AccountArticleInteraction
-            { IdProfile = profileId, IdMagazineArticle = articleId.Value, InteractionType = type });
+        if (existing is null)
+            db.AccountArticleInteractions.Add(new AccountArticleInteraction
+                { IdProfile = profileId, IdMagazineArticle = articleId.Value, InteractionType = type });
         else db.AccountArticleInteractions.Remove(existing);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -299,42 +321,56 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         CancellationToken cancellationToken)
     {
         return await db.StoreProductAccessories.AsNoTracking()
-        .Join(db.StoreAccessories.AsNoTracking(), link => link.IdAccessory, accessory => accessory.Id,
-            (link, accessory) => new { link, accessory })
-        .Where(row => row.link.IdProduct == productId && row.accessory.IsActive)
-        .Select(row => new AccountCartAccessoryData(row.link.Id, row.accessory.Id, row.link.IsRequired))
-        .ToListAsync(cancellationToken);
+            .Where(link => link.IdProduct == productId && link.Accessory.IsActive)
+            .Select(link => new AccountCartAccessoryData(link.Id, link.Accessory.Id, link.IsRequired))
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<AccountCartSaveResult> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
+    public async Task<AccountCartSaveStatus> SaveCartAsync(decimal profileId, IReadOnlyList<AccountCartLineData> lines,
         CancellationToken cancellationToken)
     {
-        decimal[] productIds = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line) { return line.ProductId; }).Distinct().ToArray();
-        string[] planKeys = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line) { return line.SalesPlanKey; }).Distinct(StringComparer.Ordinal).ToArray();
+        decimal[] productIds = lines
+            .Select(line => { return line.ProductId; }).Distinct().ToArray();
+        string[] planKeys = lines
+            .Select(line => { return line.SalesPlanKey; }).Distinct(StringComparer.Ordinal).ToArray();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
-        var cart = await db.AccountCarts.FromSqlInterpolated($"SELECT * FROM [Account].[Cart] WITH (UPDLOCK, HOLDLOCK) WHERE [IdProfile] = {profileId}").SingleOrDefaultAsync(cancellationToken);
+        var cart = await AccountCartLocks.ForUpdate(db, profileId).SingleOrDefaultAsync(cancellationToken);
         var availableProducts = await db.Products.AsNoTracking()
             .Where(product => productIds.Contains(product.Id) && product.IsStoreEnabled).Select(product => product.Id)
             .ToHashSetAsync(cancellationToken);
         var planIds = await db.SalesPlanReferences.AsNoTracking()
             .Where(plan => planKeys.Contains(plan.StoreSalesPlanKey) && plan.IsActive && plan.IdStockOwnerType == 1)
-            .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference plan) { return plan.StoreSalesPlanKey; }, delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference plan) { return plan.Id; }, cancellationToken);
-        if (availableProducts.Count != productIds.Length || planIds.Count != planKeys.Length) return AccountCartSaveResult.Unavailable;
+            .ToDictionaryAsync(
+                plan => { return plan.StoreSalesPlanKey; }, plan => { return plan.Id; },
+                cancellationToken);
+        if (availableProducts.Count != productIds.Length || planIds.Count != planKeys.Length)
+            return AccountCartSaveStatus.Unavailable;
 
-        foreach (var group in lines.GroupBy(line => new { line.ProductId, line.VariantId }).OrderBy(group => group.Key.ProductId).ThenBy(group => group.Key.VariantId))
+        foreach (var group in lines.GroupBy(line => new { line.ProductId, line.VariantId })
+                     .OrderBy(group => group.Key.ProductId).ThenBy(group => group.Key.VariantId))
         {
-            int? limit = await db.InventoryItems.AsNoTracking().Where(item => item.IdProduct == group.Key.ProductId && item.IdVariant == group.Key.VariantId && item.IsActive).Select(item => (int?)(item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity)).SingleOrDefaultAsync(cancellationToken);
-            if (!limit.HasValue) return AccountCartSaveResult.Unavailable;
-            if (limit.Value > 0 && group.Sum(line => (long)line.Quantity) > limit.Value) return AccountCartSaveResult.PurchaseLimit;
+            int? limit = await db.InventoryItems.AsNoTracking()
+                .Where(item => item.IdProduct == group.Key.ProductId && item.IdVariant == group.Key.VariantId &&
+                               item.IsActive)
+                .Select(item => (int?)(item.StorePurchaseLimit == null ? 0 : item.StorePurchaseLimit.MaxCartQuantity))
+                .SingleOrDefaultAsync(cancellationToken);
+            if (!limit.HasValue) return AccountCartSaveStatus.Unavailable;
+            if (limit.Value > 0 && group.Sum(line => (long)line.Quantity) > limit.Value)
+                return AccountCartSaveStatus.PurchaseLimit;
         }
 
         foreach (var line in lines)
         {
             var accessoryLinks = await ReadCartAccessoriesAsync(line.ProductId, cancellationToken);
-            if (line.AccessoryIds.Any(delegate (decimal id) { return accessoryLinks.All(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData link) { return link.ProductAccessoryId != id; }); }) ||
-                accessoryLinks.Any(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartAccessoryData link) { return link.Required && !line.AccessoryIds.Contains(link.ProductAccessoryId); }))
-                return AccountCartSaveResult.Unavailable;
+            if (line.AccessoryIds.Any(id =>
+                {
+                    return accessoryLinks.All(
+                        link => { return link.ProductAccessoryId != id; });
+                }) ||
+                accessoryLinks.Any(
+                    link => { return link.Required && !line.AccessoryIds.Contains(link.ProductAccessoryId); }))
+                return AccountCartSaveStatus.Unavailable;
         }
 
         if (cart is null)
@@ -343,10 +379,11 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             db.AccountCarts.Add(cart);
             await db.SaveChangesAsync(cancellationToken);
         }
+
         await db.AccountCartAccessories.Where(item => item.IdCart == cart.Id).ExecuteDeleteAsync(cancellationToken);
         await db.AccountCartItems.Where(item => item.IdCart == cart.Id).ExecuteDeleteAsync(cancellationToken);
         DateTime now = DateTime.UtcNow;
-        var savedItems = lines.Select(delegate (global::Shop.Data.Application.Account.Contracts.AccountCartLineData line)
+        var savedItems = lines.Select(line =>
         {
             return new AccountCartItem
             {
@@ -361,20 +398,27 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         db.AccountCartItems.AddRange(savedItems);
         await db.SaveChangesAsync(cancellationToken);
         var savedAccessories = new List<AccountCartAccessory>();
-        var savedAccessoryKeys = new HashSet<(decimal CartId, decimal ProductId, long SalesPlanId, decimal ProductAccessoryId)>();
+        var savedAccessoryKeys =
+            new HashSet<(decimal CartId, decimal ProductId, long SalesPlanId, decimal ProductAccessoryId)>();
         for (int index = 0; index < lines.Count; index++)
         {
             foreach (decimal accessoryId in lines[index].AccessoryIds)
             {
-                var accessoryKey = (CartId: cart.Id, ProductId: lines[index].ProductId, SalesPlanId: planIds[lines[index].SalesPlanKey], ProductAccessoryId: accessoryId);
+                var accessoryKey = (CartId: cart.Id, ProductId: lines[index].ProductId,
+                    SalesPlanId: planIds[lines[index].SalesPlanKey], ProductAccessoryId: accessoryId);
                 if (savedAccessoryKeys.Add(accessoryKey))
-                    savedAccessories.Add(new AccountCartAccessory { IdCart = accessoryKey.CartId, IdProduct = accessoryKey.ProductId, IdSalesPlan = accessoryKey.SalesPlanId, IdProductAccessory = accessoryKey.ProductAccessoryId });
+                    savedAccessories.Add(new AccountCartAccessory
+                    {
+                        IdCart = accessoryKey.CartId, IdProduct = accessoryKey.ProductId,
+                        IdSalesPlan = accessoryKey.SalesPlanId, IdProductAccessory = accessoryKey.ProductAccessoryId
+                    });
             }
         }
+
         db.AccountCartAccessories.AddRange(savedAccessories);
         cart.UpdatedAtUtc = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return AccountCartSaveResult.Saved;
+        return AccountCartSaveStatus.Saved;
     }
 }

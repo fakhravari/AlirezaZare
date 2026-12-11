@@ -23,7 +23,7 @@
                         <select id="categoryIds" name="categoryIds" class="form-select" multiple data-checkbox-filter aria-label="انتخاب چند دسته برای فیلتر">
                             @foreach (var category in Model.Categories.Where(category => !Model.Tabs.Any(tab => tab.CategoryId == category.Id)))
                             {
-                            <option value="@category.Id">@category.Name (@category.ProductCount کالا در کل شاخه)</option>
+                                <option value="@category.Id">@category.Name (@category.ProductCount کالا در کل شاخه)</option>
                             }
                         </select>
                     </div>
@@ -33,7 +33,7 @@
                     <table class="table table-striped align-middle" data-admin-datatable>
                         <thead>
                         <tr>
-                            <th>دسته</th><th>تنظیمات</th>
+                            <th>عملیات</th><th>دسته</th><th>تنظیمات</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -78,32 +78,33 @@
         <div class="panel-body">
             <p>نمایش کالا در فروشگاه به وضعیت فعال کالا، دسته و برند و شرایط فروش آن بستگی دارد.</p>
             <div class="admin-filter-group">
-            <div>
-                <label for="home-collection-category-filter" class="form-label">فیلتر سریع دسته</label>
-                <select id="home-collection-category-filter" class="form-select" data-home-collection-category-filter>
-                    <option value="">همهٔ دسته‌ها</option>
-                    @foreach (var category in Model.Products.Select(product => product.Category).Where(category => !string.IsNullOrWhiteSpace(category)).Distinct(StringComparer.Ordinal).OrderBy(category => category, StringComparer.CurrentCulture))
-                    {
-                        <option value="@category">@category</option>
-                    }
-                </select>
-            </div>
-            <form asp-area="Store" asp-controller="HomeCollection" asp-action="AddProducts" method="post" class="admin-filter-group__section d-flex flex-wrap gap-2 align-items-end" data-home-collection-form>
-                <div class="home-collection-product-picker">
-                    <label for="productIds" class="form-label">افزودن کالا به منتخب‌ها</label>
-                    <label class="d-flex align-items-center gap-2 mb-2"><input type="checkbox" data-select-all-products/> انتخاب همهٔ کالاهای قابل افزودن</label>
-                    <select id="productIds" name="productIds" class="form-select" multiple data-product-filter
-                            data-product-candidates-url="@Url.Action("Candidates", "HomeCollection", new { area = "Store" })"
-                            aria-label="جست‌وجو و انتخاب کالاها"></select>
+                <div>
+                    <label for="home-collection-category-filter" class="form-label">فیلتر سریع دسته</label>
+                    <select id="home-collection-category-filter" class="form-select" data-home-collection-category-filter>
+                        <option value="">همهٔ دسته‌ها</option>
+                        @foreach (var category in Model.Products.Select(product => product.Category).Where(category => !string.IsNullOrWhiteSpace(category)).Distinct(StringComparer.Ordinal).OrderBy(category => category, StringComparer.CurrentCulture))
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
                 </div>
-                <button type="submit" class="btn btn-primary" data-admin-confirm="کالاهای انتخاب‌شده به فهرست منتخب اضافه شوند؟">افزودن کالاهای انتخاب‌شده</button>
-            </form>
+                <form asp-area="Store" asp-controller="HomeCollection" asp-action="AddProducts" method="post" class="admin-filter-group__section d-flex flex-wrap gap-2 align-items-end" data-home-collection-form>
+                    <div class="home-collection-product-picker">
+                        <label for="productIds" class="form-label">افزودن کالا به منتخب‌ها</label>
+                        <label class="d-flex align-items-center gap-2 mb-2"><input type="checkbox" data-select-all-products/> انتخاب همهٔ کالاهای قابل افزودن</label>
+                        <select id="productIds" name="productIds" class="form-select" multiple data-product-filter
+                                data-product-candidates-url="@Url.Action("Candidates", "HomeCollection", new { area = "Store" })"
+                                aria-label="جست‌وجو و انتخاب کالاها">
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-admin-confirm="کالاهای انتخاب‌شده به فهرست منتخب اضافه شوند؟">افزودن کالاهای انتخاب‌شده</button>
+                </form>
             </div>
             <div class="table-responsive">
                 <table class="table table-striped align-middle" data-admin-datatable>
                     <thead>
                     <tr>
-                        <th>کالا</th><th>دسته</th><th>کد</th><th>ترتیب</th><th>عملیات</th>
+                        <th>کالا</th><th>دسته</th><th>کد</th><th>ترتیب</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -111,22 +112,23 @@
                     {
                         <tr data-home-collection-product-row data-category="@product.Category">
                             <td>
-                                @product.Name
-                                @if (!product.IsStoreEnabled)
-                                {
-                                    <span class="text-danger">(غیرفعال در فروشگاه)</span>
-                                }
-                            </td><td>@product.Category</td><td>@product.Code</td>
-                            <td>
-                                <input type="hidden" form="home-collection-product-order" name="itemIds" value="@product.Id"/>
-                                <input id="product-order-@product.Id" type="number" form="home-collection-product-order" name="sortOrders" min="0" value="@product.SortOrder" class="form-control w-auto" required/>
-                            </td>
-                            <td>
                                 <form asp-area="Store" asp-controller="HomeCollection" asp-action="Product" method="post" class="d-inline-flex" data-home-collection-form>
                                     <input type="hidden" name="id" value="@product.Id"/>
                                     <input type="hidden" name="sortOrder" value="@product.SortOrder"/>
                                     <button type="submit" name="operation" value="remove" class="btn btn-danger btn-sm" data-admin-confirm="این کالا از فهرست منتخب صفحهٔ اصلی حذف شود؟">حذف از منتخب</button>
                                 </form>
+                            </td>
+                            <td>
+                                @product.Name
+                                @if (!product.IsStoreEnabled)
+                                {
+                                    <span class="text-danger">(غیرفعال در فروشگاه)</span>
+                                }
+                            </td>
+                            <td>@product.Category</td><td>@product.Code</td>
+                            <td>
+                                <input type="hidden" form="home-collection-product-order" name="itemIds" value="@product.Id"/>
+                                <input id="product-order-@product.Id" type="number" form="home-collection-product-order" name="sortOrders" min="0" value="@product.SortOrder" class="form-control w-auto" required/>
                             </td>
                         </tr>
                     }

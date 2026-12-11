@@ -14,14 +14,17 @@ public sealed record AccountUseCaseResult(AccountUseCaseStatus Status, object? B
     {
         return new(AccountUseCaseStatus.Ok, body);
     }
+
     public static AccountUseCaseResult BadRequest(object? body)
     {
         return new(AccountUseCaseStatus.BadRequest, body);
     }
+
     public static AccountUseCaseResult NotFound(object? body)
     {
         return new(AccountUseCaseStatus.NotFound, body);
     }
+
     public static AccountUseCaseResult Conflict(object? body)
     {
         return new(AccountUseCaseStatus.Conflict, body);

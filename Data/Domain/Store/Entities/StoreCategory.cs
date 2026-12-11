@@ -1,7 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class StoreCategory
 {
+    [JsonIgnore]
+    public StoreCategory? ParentCategory { get; set; }
+
     public long Id { get; set; }
     public string CategoryKey { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;

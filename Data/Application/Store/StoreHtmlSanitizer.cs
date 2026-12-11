@@ -4,8 +4,7 @@ namespace Shop.Data.Application.Store;
 
 public static partial class StoreHtmlSanitizer
 {
-    private static readonly HashSet<string> AllowedTags = new(StringComparer.OrdinalIgnoreCase)
-        { "p", "br", "strong", "b", "em", "i", "u", "s", "h3", "h4", "blockquote", "ul", "ol", "li", "a" };
+    private static readonly HashSet<string> AllowedTags = new(StringComparer.OrdinalIgnoreCase) { "p", "br", "strong", "b", "em", "i", "u", "s", "h3", "h4", "blockquote", "ul", "ol", "li", "a" };
 
     public static string Sanitize(string? value)
     {
@@ -15,7 +14,7 @@ public static partial class StoreHtmlSanitizer
         html = ScriptOrStyle().Replace(html, string.Empty);
         html = Comments().Replace(html, string.Empty);
 
-        return Tags().Replace(html, delegate (global::System.Text.RegularExpressions.Match match) { return SanitizeTag(match.Value); });
+        return Tags().Replace(html, match => { return SanitizeTag(match.Value); });
     }
 
     private static string SanitizeTag(string tag)
@@ -39,8 +38,7 @@ public static partial class StoreHtmlSanitizer
         return safeHref ? $"<a href=\"{System.Net.WebUtility.HtmlEncode(href)}\" target=\"_blank\" rel=\"noopener noreferrer\">" : "<a>";
     }
 
-    [GeneratedRegex("<\\s*(script|style)\\b[^>]*>.*?<\\s*/\\s*\\1\\s*>",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    [GeneratedRegex("<\\s*(script|style)\\b[^>]*>.*?<\\s*/\\s*\\1\\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex ScriptOrStyle();
 
     [GeneratedRegex("<!--.*?-->", RegexOptions.Singleline)]

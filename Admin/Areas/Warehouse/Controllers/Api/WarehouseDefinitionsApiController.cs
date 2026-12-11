@@ -1,3 +1,4 @@
+using Shop.Data.Application.Warehouse.Models;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Warehouse.Contracts;
@@ -24,7 +25,8 @@ public sealed class WarehouseDefinitionsApiController(IWarehouseDefinitionsAdmin
 
     [HttpPost("variant-names")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateVariantName([FromBody] VariantNameInput input, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateVariantName([FromBody] VariantNameInput input,
+        CancellationToken cancellationToken)
     {
         return Respond(await data.CreateVariantName(input, cancellationToken));
     }

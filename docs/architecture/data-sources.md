@@ -15,6 +15,8 @@
 - `Data/Domain/`: entityها و قواعد دامنه.
 - `wwwroot/**/js/`: state و rendering مرورگر؛ snapshot سمت کاربر به‌خودی‌خود منبع قطعی قیمت/سفارش نیست.
 
+مدل‌های دادهٔ عمومی مربوط به قراردادهای Application در پوشهٔ `Models` همان حوزه و enumهای آن‌ها در زیرپوشه و namespace `Models.Enums` قرار دارند؛ interfaceها در `Contracts` باقی می‌مانند. این مدل‌ها دادهٔ قراردادند و لزوماً ViewModel صفحه نیستند. enumهای بیانگر وضعیت عملیات پسوند `Status` دارند. مصرف‌کننده‌های خارج از solution باید تغییر namespace و نام انواع عمومی را در ارجاع‌های خود اعمال و دوباره build شوند.
+
 ## مرز دسترسی صفحات به داده
 
 صفحه‌ها و controllerهای `Shop/` و `Admin/` نباید `ShopDbContext` را تزریق یا resolve کنند و نباید query، تغییر entity، ذخیره یا تراکنش EF را اجرا کنند. آن‌ها باید قراردادهای کاربردی `Data/Application/` را مصرف کنند؛ پیاده‌سازی SQL و جزئیات `ShopDbContext` در `Data/Infrastructure/` می‌ماند. برای تغییرات چندمرحله‌ای، use case داده باید تراکنش و قواعد یکپارچگی را در همان لایه نگه دارد و controller فقط ورودی HTTP را اعتبارسنجی و نتیجه را به پاسخ تبدیل کند.
@@ -29,7 +31,7 @@
 
 برای مسیر دقیق صفحه‌ها از [routing](routing.md)، schema و migration از [database](database.md)، و قابلیت قیمت از [محصول](../store/product.md) و [طرح‌های فروش](../store/sales-plans.md) شروع کنید.
 
-قرارداد خواندن طرح‌های فروش در `Data/Application/Store/Contracts/ICheckoutSalesPlans.cs` است و `Shop/Services/DatabaseSalesPlanSource.cs` آن را برای فروشگاه پیاده می‌کند. دادهٔ صفحهٔ پروفایل از `IProfilePageDataSource` می‌آید؛ این قرارداد مخصوص dataset صفحه است و با use caseهای نشست‌محور حساب در `Data/Application/Account/` یکی نیست.
+قرارداد خواندن طرح‌های فروش در `Data/Application/Store/Contracts/ICheckoutSalesPlans.cs` است و `Shop/Services/DatabaseSalesPlanSource.cs` آن را برای فروشگاه پیاده می‌کند. صفحهٔ پروفایل کوپن‌ها را از `IStorePublicPageData` با مصرف واقعی و فاکتورهای محدود به پروفایل نشست می‌خواند؛ جزئیات در [راهنمای حساب](../account/profile.md) است. state نشست‌محور حساب از قراردادهای `Data/Application/Account/` دریافت می‌شود.
 
 ارسال کد ورود و اعلان فرم تماس در Shop از `IEmailSender` مشترک Data استفاده می‌کند؛ پیام فرم تماس پیش از تلاش SMTP در `Store.ContactFormMessage` ذخیره می‌شود. `AddShopDatabase` همین فرستنده را در DI ادمین نیز ثبت می‌کند؛ در کد فعلی پنل فقط تنظیمات SMTP مدیریت می‌شود و ارسال ایمیل از Admin انجام نمی‌گیرد. خبرنامهٔ مهمان در `Store.NewsletterSubscriber` و خبرنامهٔ حساب‌دار در `Account.Profile.NewsletterEnabled` می‌رود. پیام مدیر به مشتری در `Account.Message` ذخیره و از endpointهای پروفایل بر اساس شناسهٔ نشست خوانده می‌شود.
 

@@ -78,7 +78,7 @@
                     });
                     actionGroup.append(edit);
                 }
-                actions.append(actionGroup); row.append(actions); body.append(row);
+                actions.append(actionGroup); row.prepend(actions); body.append(row);
             }
             ui.refreshDataTable?.(page.querySelector("[data-admin-datatable]"));
         }

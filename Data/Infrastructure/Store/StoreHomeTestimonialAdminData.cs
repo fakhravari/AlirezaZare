@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Store.Entities;
@@ -10,13 +11,11 @@ public sealed class StoreHomeTestimonialAdminData(ShopDbContext db) : IStoreHome
     public async Task<IReadOnlyList<HomeTestimonialAdminRow>> ReadAsync(CancellationToken ct)
     {
         return await db.StoreHomeTestimonials.AsNoTracking()
-            .Join(db.Products.AsNoTracking(), item => item.IdProduct, product => product.Id,
-                (item, product) => new { item, product })
-            .OrderByDescending(row => row.item.IsActive).ThenBy(row => row.item.SortOrder)
-            .ThenByDescending(row => row.item.CreatedAtUtc).ThenByDescending(row => row.item.Id)
-            .Select(row => new HomeTestimonialAdminRow(row.item.Id, row.item.IdProduct, row.item.DisplayName,
-                row.item.FeedbackText, row.item.Rating, row.item.CreatedAtUtc, row.product.NameFa, row.product.ProductKey,
-                row.item.IsActive, row.item.SortOrder, row.item.ImagePath)).ToListAsync(ct);
+            .OrderByDescending(item => item.IsActive).ThenBy(item => item.SortOrder)
+            .ThenByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.Id)
+            .Select(item => new HomeTestimonialAdminRow(item.Id, item.IdProduct, item.DisplayName,
+                item.FeedbackText, item.Rating, item.CreatedAtUtc, item.Product.NameFa, item.Product.ProductKey,
+                item.IsActive, item.SortOrder, item.ImagePath)).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<HomeTestimonialProduct>> ReadProductsAsync(CancellationToken ct)
@@ -47,8 +46,12 @@ public sealed class StoreHomeTestimonialAdminData(ShopDbContext db) : IStoreHome
     {
         var item = await db.StoreHomeTestimonials.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return false;
-        item.IdProduct = input.ProductId; item.DisplayName = input.DisplayName; item.FeedbackText = input.FeedbackText;
-        item.Rating = input.Rating; item.IsActive = input.IsActive; item.SortOrder = input.SortOrder;
+        item.IdProduct = input.ProductId;
+        item.DisplayName = input.DisplayName;
+        item.FeedbackText = input.FeedbackText;
+        item.Rating = input.Rating;
+        item.IsActive = input.IsActive;
+        item.SortOrder = input.SortOrder;
         await db.SaveChangesAsync(ct);
         return true;
     }
@@ -57,7 +60,8 @@ public sealed class StoreHomeTestimonialAdminData(ShopDbContext db) : IStoreHome
     {
         var item = await db.StoreHomeTestimonials.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return false;
-        item.IsActive = isActive; item.SortOrder = sortOrder;
+        item.IsActive = isActive;
+        item.SortOrder = sortOrder;
         await db.SaveChangesAsync(ct);
         return true;
     }

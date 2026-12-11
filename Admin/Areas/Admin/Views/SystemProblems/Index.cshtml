@@ -1,4 +1,4 @@
-@model Shop.Data.Application.Admin.Contracts.SystemProblemsData
+@model Shop.Data.Application.Admin.Models.SystemProblemsData
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     ViewData["Title"] = "مشکلات سیستمی";
@@ -35,17 +35,18 @@
                 <table class="table table-striped align-middle" data-admin-datatable>
                     <thead>
                     <tr>
-                        <th scope="col">بررسی</th><th scope="col">دامنه</th><th scope="col">تعداد موارد</th><th scope="col">جزئیات</th>
+                        <th scope="col">عملیات</th><th scope="col">بررسی</th><th scope="col">دامنه</th><th scope="col">تعداد موارد</th>
                     </tr>
                     </thead>
                     <tbody>
                     @foreach (var item in Model.Checks)
                     {
                         <tr>
-                            <th scope="row">@item.Title</th><td>@item.Description</td><td>@item.Count</td>
                             <td>
                                 <a asp-action="Index" asp-route-check="@item.Key" aria-current="@(item.Key == Model.Selected.Key ? "true" : null)" class="btn btn-sm @(item.Key == Model.Selected.Key ? "btn-primary" : "btn-default")">نمایش</a>
                             </td>
+                            <th scope="row">@item.Title</th>
+                            <td>@item.Description</td><td>@item.Count</td>
                         </tr>
                     }
                     </tbody>

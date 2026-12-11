@@ -1,15 +1,18 @@
+using Shop.Data.Application.Admin.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Admin.Contracts;
 using Shop.Data.Domain.Admin.Entities;
 using Shop.Data.Infrastructure.Persistence;
+using Shop.Data.Application.Admin.Models.Enums;
 
 namespace Shop.Data.Infrastructure.Admin;
 
 public sealed class AdminIdentityData(ShopDbContext db, PasswordHasher<AdminSystemUser> passwordHasher)
     : IAdminIdentityData
 {
-    public async Task<AdminIdentityState?> AuthenticateAsync(string normalizedUserName, string password, CancellationToken cancellationToken)
+    public async Task<AdminIdentityState?> AuthenticateAsync(string normalizedUserName, string password,
+        CancellationToken cancellationToken)
     {
         var user = await db.AdminSystemUsers.Include(x => x.Warehouses).Include(x => x.Roles)
             .ThenInclude(x => x.Role).ThenInclude(x => x.Permissions).ThenInclude(x => x.Permission)
@@ -34,25 +37,27 @@ public sealed class AdminIdentityData(ShopDbContext db, PasswordHasher<AdminSyst
     {
         var permissions = (await db.AdminPermissions.AsNoTracking().Where(x => x.IsActive)
             .ToListAsync(cancellationToken)).Select(Project).ToArray();
-        var roles = user.Roles.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminUserRole link)
+        var roles = user.Roles.Select(link =>
         {
             return new AdminRoleData(link.Role.RoleKey, link.Role.IsActive,
-            link.Role.Permissions.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminRolePermission p) { return new AdminRolePermissionData(Project(p.Permission)); }).ToArray());
+                link.Role.Permissions.Select(p => { return new AdminRolePermissionData(Project(p.Permission)); }).ToArray());
         }).ToArray();
         return new AdminIdentityState(user.Id, user.UserName, user.DisplayName, user.SecurityStamp,
-            user.Warehouses.Select(delegate (global::Shop.Data.Domain.Admin.Entities.AdminSystemUserWarehouse x) { return x.IdWarehouse; }).ToArray(), roles, permissions);
+            user.Warehouses.Select(x => { return x.IdWarehouse; }).ToArray(), roles, permissions);
     }
 
     private static AdminPermissionData Project(AdminPermission x)
     {
-        return new(x.Id, x.PermissionKey, x.ParentPermissionKey, x.Area, x.Controller, x.Action, x.FeatureKey, x.Name, x.SortOrder, x.IsActive);
+        return new(x.Id, x.PermissionKey, x.ParentPermissionKey, x.Area, x.Controller, x.Action, x.FeatureKey, x.Name,
+            x.SortOrder, x.IsActive);
     }
 
-    public async Task<AdminBootstrapResult> BootstrapAsync(string userName, string password, string? displayName, CancellationToken cancellationToken)
+    public async Task<AdminBootstrapStatus> BootstrapAsync(string userName, string password, string? displayName,
+        CancellationToken cancellationToken)
     {
-        if (await db.AdminSystemUsers.AnyAsync(cancellationToken)) return AdminBootstrapResult.AlreadyInitialized;
+        if (await db.AdminSystemUsers.AnyAsync(cancellationToken)) return AdminBootstrapStatus.AlreadyInitialized;
         var role = await db.AdminRoles.SingleOrDefaultAsync(x => x.RoleKey == "system.full-access", cancellationToken);
-        if (role is null) return AdminBootstrapResult.SchemaMissing;
+        if (role is null) return AdminBootstrapStatus.SchemaMissing;
         string trimmedName = userName.Trim();
         var user = new AdminSystemUser
         {
@@ -67,6 +72,6 @@ public sealed class AdminIdentityData(ShopDbContext db, PasswordHasher<AdminSyst
         db.AdminSystemUsers.Add(user);
         db.AdminUserRoles.Add(new AdminUserRole { User = user, Role = role });
         await db.SaveChangesAsync(cancellationToken);
-        return AdminBootstrapResult.Created;
+        return AdminBootstrapStatus.Created;
     }
 }

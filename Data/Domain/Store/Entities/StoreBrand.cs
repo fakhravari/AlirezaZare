@@ -1,7 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class StoreBrand
 {
+    [JsonIgnore]
+    public GeoCountry? Country { get; set; }
+
     public long Id { get; set; }
     public long? IdCountry { get; set; }
     public string BrandKey { get; set; } = string.Empty;

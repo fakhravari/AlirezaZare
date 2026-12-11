@@ -1,13 +1,16 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Infrastructure.Persistence;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdminData
 {
-    private static readonly string[] EditablePageKeys = ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
+    private static readonly string[] EditablePageKeys =
+        ["about", "contact", "shipping", "warranty", "tracking", "terms", "returns", "privacy", "faq"];
 
     public async Task<IReadOnlyList<ManagedPageListRow>> ReadManagedPagesAsync(CancellationToken cancellationToken)
     {
@@ -43,11 +46,13 @@ public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdmin
         page.UpdatedAtUtc = DateTime.UtcNow;
         var existingSections = page.Sections.ToDictionary(section => section.SectionKey, StringComparer.Ordinal);
         var requestedKeys = sections.Select(section => section.SectionKey).ToHashSet(StringComparer.Ordinal);
-        foreach (var existingSection in page.Sections.Where(section => !requestedKeys.Contains(section.SectionKey)).ToArray())
+        foreach (var existingSection in page.Sections.Where(section => !requestedKeys.Contains(section.SectionKey))
+                     .ToArray())
         {
             page.Sections.Remove(existingSection);
             db.StoreContentPageSections.Remove(existingSection);
         }
+
         for (int index = 0; index < sections.Count; index++)
         {
             var section = sections[index];
@@ -56,11 +61,13 @@ public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdmin
                 entity = new StoreContentPageSection { SectionKey = section.SectionKey };
                 page.Sections.Add(entity);
             }
+
             entity.Heading = section.Heading;
             entity.Body = section.Body;
             entity.SortOrder = index;
             entity.IsPublished = section.Published;
         }
+
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -95,23 +102,26 @@ public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdmin
                 item.SortOrder, item.IsPublished)).ToListAsync(cancellationToken);
     }
 
-    public async Task<StoreFaqSaveResult> SaveFaqAsync(long? id, StoreFaqAdminEdit edit,
+    public async Task<StoreFaqSaveStatus> SaveFaqAsync(long? id, StoreFaqAdminEdit edit,
         CancellationToken cancellationToken)
     {
         var item = id.HasValue
             ? await db.StoreFaqItems.SingleOrDefaultAsync(row => row.Id == id &&
-                db.StoreContentPages.Any(page => page.Id == row.IdContentPage && page.PageKey == "faq"),
+                                                                 db.StoreContentPages.Any(page =>
+                                                                     page.Id == row.IdContentPage &&
+                                                                     page.PageKey == "faq"),
                 cancellationToken)
             : null;
-        if (id.HasValue && item is null) return StoreFaqSaveResult.NotFound;
+        if (id.HasValue && item is null) return StoreFaqSaveStatus.NotFound;
         if (!id.HasValue)
         {
             var page = await db.StoreContentPages.SingleOrDefaultAsync(row => row.PageKey == "faq",
                 cancellationToken);
-            if (page is null) return StoreFaqSaveResult.FaqPageMissing;
+            if (page is null) return StoreFaqSaveStatus.FaqPageMissing;
             item = new StoreFaqItem { IdContentPage = page.Id };
             db.StoreFaqItems.Add(item);
         }
+
         item!.Question = edit.Question;
         item.Answer = edit.Answer;
         item.LinkText = edit.LinkText;
@@ -119,13 +129,15 @@ public sealed class StoreContentAdminData(ShopDbContext db) : IStoreContentAdmin
         item.SortOrder = edit.SortOrder;
         item.IsPublished = edit.Published;
         await db.SaveChangesAsync(cancellationToken);
-        return StoreFaqSaveResult.Saved;
+        return StoreFaqSaveStatus.Saved;
     }
 
     public async Task<bool> DeleteFaqAsync(long id, CancellationToken cancellationToken)
     {
         var item = await db.StoreFaqItems.SingleOrDefaultAsync(row => row.Id == id &&
-            db.StoreContentPages.Any(page => page.Id == row.IdContentPage && page.PageKey == "faq"),
+                                                                      db.StoreContentPages.Any(page =>
+                                                                          page.Id == row.IdContentPage &&
+                                                                          page.PageKey == "faq"),
             cancellationToken);
         if (item is null) return false;
         db.StoreFaqItems.Remove(item);

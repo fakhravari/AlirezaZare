@@ -7,17 +7,17 @@
         </div>
         <div class="panel-body">
             <div class="admin-filter-group">
-            <div class="geo-tabs" role="tablist" aria-label="تعاریف جغرافیایی">
-                <button type="button" class="geo-tab active" role="tab" id="geo-tab-countries" aria-controls="geo-panel" aria-selected="true" tabindex="0" data-geo-tab="countries">
-                    <i class="fa fa-globe" aria-hidden="true"></i><span>کشورها</span>
-                </button>
-                <button type="button" class="geo-tab" role="tab" id="geo-tab-provinces" aria-controls="geo-panel" aria-selected="false" tabindex="-1" data-geo-tab="provinces">
-                    <i class="fa fa-map" aria-hidden="true"></i><span>استان‌ها</span>
-                </button>
-                <button type="button" class="geo-tab" role="tab" id="geo-tab-cities" aria-controls="geo-panel" aria-selected="false" tabindex="-1" data-geo-tab="cities">
-                    <i class="fa fa-city" aria-hidden="true"></i><span>شهرها</span>
-                </button>
-            </div>
+                <div class="geo-tabs" role="tablist" aria-label="تعاریف جغرافیایی">
+                    <button type="button" class="geo-tab active" role="tab" id="geo-tab-countries" aria-controls="geo-panel" aria-selected="true" tabindex="0" data-geo-tab="countries">
+                        <i class="fa fa-globe" aria-hidden="true"></i><span>کشورها</span>
+                    </button>
+                    <button type="button" class="geo-tab" role="tab" id="geo-tab-provinces" aria-controls="geo-panel" aria-selected="false" tabindex="-1" data-geo-tab="provinces">
+                        <i class="fa fa-map" aria-hidden="true"></i><span>استان‌ها</span>
+                    </button>
+                    <button type="button" class="geo-tab" role="tab" id="geo-tab-cities" aria-controls="geo-panel" aria-selected="false" tabindex="-1" data-geo-tab="cities">
+                        <i class="fa fa-city" aria-hidden="true"></i><span>شهرها</span>
+                    </button>
+                </div>
                 <div class="geo-filter-bar">
                     <div data-geo-filter-country-container hidden>
                         <label class="form-label" for="geo-filter-country">کشور</label><select class="form-select" id="geo-filter-country" data-geo-filter-country></select>
@@ -40,23 +40,23 @@
                 </div>
             </div>
             <div role="tabpanel" id="geo-panel" aria-labelledby="geo-tab-countries" data-geo-panel>
-            <div class="admin-list-group">
-                <div class="geo-table-toolbar" data-geo-table-toolbar>
-                    <p role="status" aria-live="polite" data-geo-status></p>
-                    <div data-geo-page-length></div>
-                    <div data-geo-export></div>
+                <div class="admin-list-group">
+                    <div class="geo-table-toolbar" data-geo-table-toolbar>
+                        <p role="status" aria-live="polite" data-geo-status></p>
+                        <div data-geo-page-length></div>
+                        <div data-geo-export></div>
+                    </div>
+                    <button type="button" class="btn btn-default btn-sm mb-3" data-geo-retry hidden>تلاش دوباره برای دریافت فهرست</button>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" data-admin-datatable data-admin-table-search="false">
+                            <thead>
+                            <tr>
+                                <th>عملیات</th><th>نام فارسی</th><th>نام انگلیسی</th><th>وابستگی / کد</th>
+                            </tr>
+                            </thead><tbody data-geo-rows></tbody>
+                        </table>
+                    </div>
                 </div>
-                <button type="button" class="btn btn-default btn-sm mb-3" data-geo-retry hidden>تلاش دوباره برای دریافت فهرست</button>
-                <div class="table-responsive">
-                    <table class="table table-striped table-hover" data-admin-datatable data-admin-table-search="false">
-                        <thead>
-                        <tr>
-                            <th>نام فارسی</th><th>نام انگلیسی</th><th>وابستگی / کد</th><th>عملیات</th>
-                        </tr>
-                        </thead><tbody data-geo-rows></tbody>
-                    </table>
-                </div>
-            </div>
             </div>
         </div>
     </section>

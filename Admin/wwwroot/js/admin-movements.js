@@ -75,8 +75,9 @@
     }
     function render(page, rows) {
         const body = page.querySelector("[data-movement-rows]"); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
-        for (const item of rows) {
+        for (const [index, item] of rows.entries()) {
             const row = document.createElement("tr");
+            row.append(el("td", number.format((Number(page.dataset.page || 1) - 1) * 50 + index + 1)));
             const product = item.variantNameSnapshot ? `${item.productNameSnapshot} — ${item.variantNameSnapshot}` : item.productNameSnapshot;
             const quantity = `${number.format(item.quantity)} ${item.unitNameSnapshot} × ${factor.format(item.conversionFactor)} = ${number.format(item.baseQuantity)}`;
             const delta = item.affectsStock ? number.format(item.quantityDelta) : "بدون اثر بر موجودی";
@@ -87,21 +88,23 @@
     }
     function renderAudit(page, rows) {
         const body = page.querySelector("[data-movement-rows]"); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
-        for (const item of rows) {
+        for (const [index, item] of rows.entries()) {
             const row = document.createElement("tr");
+            row.append(el("td", number.format((Number(page.dataset.page || 1) - 1) * 50 + index + 1)));
             [ui.formatDateTime(item.occurredAtUtc), number.format(item.voucherNumber),
                 auditLabels[item.action] || item.action, item.warehouse, item.actorUserKey, item.reason || "—"].forEach(value => row.append(el("td", value)));
             const detailsCell = el("td"), details = document.createElement("details"), summary = el("summary", "نمایش قبل و بعد");
             details.append(summary);
             details.append(renderAuditChanges(item.beforeJson, item.afterJson));
-            detailsCell.append(details); row.append(detailsCell); body.append(row);
+            detailsCell.append(details); row.prepend(detailsCell); body.append(row);
         }
         ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
     }
     function renderSummary(page, rows) {
         const body = page.querySelector("[data-movement-rows]"); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
-        for (const item of rows) {
+        for (const [index, item] of rows.entries()) {
             const row = document.createElement("tr");
+            row.append(el("td", number.format((Number(page.dataset.page || 1) - 1) * 50 + index + 1)));
             const product = item.variant ? `${item.product} — ${item.variant}` : item.product;
             [item.warehouse, item.productKey, product, item.salesPlan, item.unit,
                 number.format(item.opening), number.format(item.incoming), number.format(item.outgoing), number.format(item.closing)]
@@ -156,10 +159,10 @@
             page.querySelector("[name=productId]").disabled = false;
             if (salesPlan) salesPlan.disabled = false;
             page.querySelector("[data-movement-head]").innerHTML = page.dataset.mode === "audit"
-                ? "<tr><th>زمان</th><th>شمارهٔ سند</th><th>عملیات</th><th>انبار</th><th>کاربر سیستم</th><th>دلیل</th><th>جزئیات</th></tr>"
+                ? "<tr><th>عملیات</th><th>ردیف</th><th>زمان</th><th>شمارهٔ سند</th><th>نوع تغییر</th><th>انبار</th><th>کاربر سیستم</th><th>دلیل</th></tr>"
                 : page.dataset.mode === "summary"
-                    ? "<tr><th>انبار</th><th>کد کالا</th><th>کالا / تنوع</th><th>طرح</th><th>واحد اصلی</th><th>اول دوره</th><th>ورودی</th><th>خروجی</th><th>پایان دوره</th></tr>"
-                : "<tr><th>تاریخ</th><th>شماره</th><th>نوع سند</th><th>انبار</th><th>طرح</th><th>کالا / تنوع</th><th>مقدار سند</th><th>مقدار گردش</th><th>مانده به واحد اصلی</th><th>وضعیت</th><th>دلیل</th></tr>";
+                    ? "<tr><th>ردیف</th><th>انبار</th><th>کد کالا</th><th>کالا / تنوع</th><th>طرح</th><th>واحد اصلی</th><th>اول دوره</th><th>ورودی</th><th>خروجی</th><th>پایان دوره</th></tr>"
+                : "<tr><th>ردیف</th><th>تاریخ</th><th>شماره</th><th>نوع سند</th><th>انبار</th><th>طرح</th><th>کالا / تنوع</th><th>مقدار سند</th><th>مقدار گردش</th><th>مانده به واحد اصلی</th><th>وضعیت</th><th>دلیل</th></tr>";
 
             page.querySelector("[data-movement-filter]").addEventListener("submit", event => { event.preventDefault(); page.dataset.page = "1"; void load(page); });
             page.querySelector("[data-movement-filter]").addEventListener("reset", () => { page.dataset.page = "1"; setTimeout(() => void load(page), 0); });

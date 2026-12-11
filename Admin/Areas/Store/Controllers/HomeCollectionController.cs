@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store.Contracts;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Store.Controllers;
 
@@ -16,22 +17,20 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         ViewData["FeatureId"] = "home-collection";
         var result = await data.ReadAsync(cancellationToken);
         return View(new HomeCollectionModel(
-            result.Products.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionProductData x)
-            {
-                return new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Category, x.Code, x.SortOrder, x.IsStoreEnabled);
-            }).ToList(),
-            result.Tabs.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionTabData x)
-            {
-                return new HomeCollectionTab(x.Id, x.CategoryId, x.Name, x.SortOrder, x.IsActive, x.CategoryActive, x.ProductCount);
-            }).ToList(),
-            result.Categories.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionCategoryData x) { return new HomeCollectionCategory(x.Id, x.Name, x.ProductCount); }).ToList(),
+            result.Products.Select(x => { return new HomeCollectionProduct(x.Id, x.ProductId, x.Name, x.Category, x.Code, x.SortOrder,
+                    x.IsStoreEnabled); }).ToList(),
+            result.Tabs.Select(x => { return new HomeCollectionTab(x.Id, x.CategoryId, x.Name, x.SortOrder, x.IsActive, x.CategoryActive,
+                    x.ProductCount); }).ToList(),
+            result.Categories
+                .Select(x => { return new HomeCollectionCategory(x.Id, x.Name, x.ProductCount); }).ToList(),
             result.TabsReady));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddProducts(decimal[]? productIds, CancellationToken cancellationToken)
     {
-        if (productIds is null || productIds.Length is < 1 or > 100) return MutationResponse(HomeCollectionMutationResult.InvalidProduct, "کالاهای انتخاب‌شده معتبر نیستند.");
+        if (productIds is null || productIds.Length is < 1 or > 100)
+            return MutationResponse(HomeCollectionMutationStatus.InvalidProduct, "کالاهای انتخاب‌شده معتبر نیستند.");
         var result = await data.AddProductsAsync(productIds, cancellationToken);
         return MutationResponse(result, "کالاهای منتخب اضافه شدند.");
     }
@@ -40,11 +39,20 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
     public async Task<IActionResult> Candidates(string? q, int page = 1, CancellationToken cancellationToken = default)
     {
         string search = (q ?? "").Trim();
-        if (search.Length > 100 || page is < 1 or > 10000) return BadRequest(new { items = Array.Empty<object>(), more = false, success = false, message = "جست‌وجو یا شمارهٔ صفحه معتبر نیست." });
+        if (search.Length > 100 || page is < 1 or > 10000)
+            return BadRequest(new
+            {
+                items = Array.Empty<object>(), more = false, success = false,
+                message = "جست‌وجو یا شمارهٔ صفحه معتبر نیست."
+            });
         var result = await data.ReadCandidatesAsync(search, page, cancellationToken);
         return Json(new
         {
-            items = result.Items.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeCollectionCandidateData item) { return new { id = item.Id, name = item.Name, code = item.Code }; }),
+            items = result.Items.Select(
+                item =>
+                {
+                    return new { id = item.Id, name = item.Name, code = item.Code };
+                }),
             more = result.More
         });
     }
@@ -58,9 +66,11 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ProductOrder(decimal[]? itemIds, int[]? sortOrders, CancellationToken cancellationToken)
+    public async Task<IActionResult> ProductOrder(decimal[]? itemIds, int[]? sortOrders,
+        CancellationToken cancellationToken)
     {
-        if (itemIds is null || sortOrders is null) return MutationResponse(HomeCollectionMutationResult.InvalidOperation, "ترتیب کالاها معتبر نیست.");
+        if (itemIds is null || sortOrders is null)
+            return MutationResponse(HomeCollectionMutationStatus.InvalidOperation, "ترتیب کالاها معتبر نیست.");
         var result = await data.UpdateProductsOrderAsync(itemIds, sortOrders, cancellationToken);
         return MutationResponse(result, "ترتیب همهٔ کالاهای منتخب ذخیره شد.");
     }
@@ -68,7 +78,8 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddCategories(long[]? categoryIds, CancellationToken cancellationToken)
     {
-        if (categoryIds is null || categoryIds.Length is < 1 or > 50) return MutationResponse(HomeCollectionMutationResult.InvalidCategory, "دسته‌های انتخاب‌شده معتبر نیستند.");
+        if (categoryIds is null || categoryIds.Length is < 1 or > 50)
+            return MutationResponse(HomeCollectionMutationStatus.InvalidCategory, "دسته‌های انتخاب‌شده معتبر نیستند.");
         var result = await data.AddCategoriesAsync(categoryIds, cancellationToken);
         return MutationResponse(result, "دسته‌های فیلتر اضافه شدند.");
     }
@@ -78,25 +89,32 @@ public sealed class HomeCollectionController(IStoreHomeCollectionAdminData data)
         CancellationToken cancellationToken)
     {
         var result = await data.UpdateCategoryAsync(id, sortOrder, isActive, operation, cancellationToken);
-        return MutationResponse(result, operation == "remove" ? "دسته و کالاهای منتخب آن از صفحهٔ اصلی حذف شدند." : "تنظیم دسته ذخیره شد.");
+        return MutationResponse(result,
+            operation == "remove" ? "دسته و کالاهای منتخب آن از صفحهٔ اصلی حذف شدند." : "تنظیم دسته ذخیره شد.");
     }
 
-    private IActionResult MutationResponse(HomeCollectionMutationResult result, string message)
+    private IActionResult MutationResponse(HomeCollectionMutationStatus result, string message)
     {
         bool ajax = string.Equals(Request.Headers.XRequestedWith, "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
-        if (result != HomeCollectionMutationResult.Saved)
+        if (result != HomeCollectionMutationStatus.Saved)
         {
             string error = result switch
             {
-                HomeCollectionMutationResult.NotFound => "مورد در فهرست پیدا نشد.",
-                HomeCollectionMutationResult.InvalidCategory => "دسته‌های انتخاب‌شده معتبر نیستند.",
-                HomeCollectionMutationResult.InvalidProduct => "کالاهای انتخاب‌شده معتبر نیستند یا با دسته‌های فیلتر تطبیق ندارند.",
-                HomeCollectionMutationResult.SortOrderLimit => "امکان اختصاص ترتیب بیشتر وجود ندارد.",
+                HomeCollectionMutationStatus.NotFound => "مورد در فهرست پیدا نشد.",
+                HomeCollectionMutationStatus.InvalidCategory => "دسته‌های انتخاب‌شده معتبر نیستند.",
+                HomeCollectionMutationStatus.InvalidProduct =>
+                    "کالاهای انتخاب‌شده معتبر نیستند یا با دسته‌های فیلتر تطبیق ندارند.",
+                HomeCollectionMutationStatus.SortOrderLimit => "امکان اختصاص ترتیب بیشتر وجود ندارد.",
                 _ => "ذخیرهٔ تغییر انجام نشد. اطلاعات را بررسی کنید."
             };
-            if (ajax) return StatusCode(result == HomeCollectionMutationResult.NotFound ? StatusCodes.Status404NotFound : StatusCodes.Status400BadRequest, new { success = false, message = error });
-            return result == HomeCollectionMutationResult.NotFound ? NotFound() : BadRequest(error);
+            if (ajax)
+                return StatusCode(
+                    result == HomeCollectionMutationStatus.NotFound
+                        ? StatusCodes.Status404NotFound
+                        : StatusCodes.Status400BadRequest, new { success = false, message = error });
+            return result == HomeCollectionMutationStatus.NotFound ? NotFound() : BadRequest(error);
         }
+
         if (ajax) return Json(new { success = true, message });
         TempData["HomeCollectionMessage"] = message;
         return RedirectToAction(nameof(Index));

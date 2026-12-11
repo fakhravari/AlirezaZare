@@ -19,10 +19,12 @@ test('purchase limits page loads, validates and saves product limits', {skip: !e
   });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-data.js'});
   await page.evaluate(() => window.AdminPages.initialize(document));
-  await page.locator('[data-purchase-limits-save="3"]').waitFor();
-  assert.match(await page.locator('[data-purchase-limits-save="3"]').locator('..').locator('..').innerText(), /عادی، ویژه/);
+  await page.locator('[data-purchase-limits-save="3"]').waitFor({state: 'attached'});
   const group = page.getByRole('button', {name: /کالا \(کد: P3\)/});
-  assert.equal(await group.getAttribute('aria-expanded'), 'true');
+  assert.equal(await group.getAttribute('aria-expanded'), 'false');
+  await group.click();
+  await page.getByRole('button', {name: /کالای دوم \(کد: P5\)/}).click();
+  assert.match(await page.locator('[data-purchase-limits-save="3"]').locator('..').locator('..').innerText(), /عادی، ویژه/);
   await group.click();
   assert.equal(await page.locator('[data-purchase-limits-save="3"]').isVisible(), false);
   assert.equal(await page.locator('[data-purchase-limits-save="4"]').isVisible(), false);

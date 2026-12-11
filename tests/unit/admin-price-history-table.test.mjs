@@ -25,7 +25,7 @@ test('price history uses the shared table without DataTables paging after refres
   await page.setContent(`<div data-store-variant-prices data-api="/api/prices">
     <form data-history-filter><input name="q"><input name="from"><input name="to"><button>Filter</button></form>
     <button data-price-history-refresh>Refresh</button><div data-price-history-status></div>
-    <table data-admin-datatable data-admin-table-mode="server"><thead><tr>${'<th>Column</th>'.repeat(12)}</tr></thead><tbody data-price-history-rows></tbody></table>
+    <table data-admin-datatable data-admin-table-mode="server"><thead><tr>${'<th>Column</th>'.repeat(13)}</tr></thead><tbody data-price-history-rows></tbody></table>
   </div>`);
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/js/vendor.min.js'});
   await page.addScriptTag({path: 'Admin/wwwroot/color_admin/assets/plugins/datatables.net/js/dataTables.min.js'});
@@ -38,7 +38,7 @@ test('price history uses the shared table without DataTables paging after refres
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-variant-prices.js'});
   await page.evaluate(() => window.AdminVariantPrices.initialize(document));
   await page.waitForFunction(() => document.querySelectorAll('[data-price-history-rows] tr').length === 60);
-  assert.deepEqual(await page.locator('[data-price-history-rows] tr').first().locator('td').allTextContents(), ['#1', 'Product', 'Regular', 'ویژگی #7', '۱٬۰۰۰', '۱۰', '۹۰۰', 'سابقه', await page.evaluate(() => window.AdminUI.formatDateTime('2024-03-20T12:00:00Z')), '#42', '#3', '—']);
+  assert.deepEqual(await page.locator('[data-price-history-rows] tr').first().locator('td').allTextContents(), ['۱', '#1', 'Product', 'Regular', 'ویژگی #7', '۱٬۰۰۰', '۱۰', '۹۰۰', 'سابقه', await page.evaluate(() => window.AdminUI.formatDateTime('2024-03-20T12:00:00Z')), '#42', '#3', '—']);
   const table = page.locator('[data-price-history-rows]').locator('xpath=..');
   assert.equal(await table.evaluate(node => window.AdminUI.getDataTable(node).settings()[0].oFeatures.bPaginate), false);
   assert.equal(await page.locator('.dt-paging').count(), 0);

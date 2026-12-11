@@ -25,8 +25,8 @@ test('warehouse document deletion is available only for drafts', {skip: !existsS
   await page.evaluate(() => window.AdminVouchers.initialize(document));
   const rows = page.locator('[data-voucher-rows] tr');
   await rows.nth(1).waitFor();
-  assert.match(await rows.nth(0).locator('td').nth(1).innerText(), /2026-11-01.*ساعت ثبت: ۱۴:۰۰/s);
-  for (const index of [2, 6, 7]) assert.equal(await rows.nth(0).locator('td').nth(index).evaluate(cell => cell.classList.contains('text-center')), true);
+  assert.match(await rows.nth(0).locator('td').nth(3).innerText(), /2026-11-01.*ساعت ثبت: ۱۴:۰۰/s);
+  for (const index of [4, 8, 9]) assert.equal(await rows.nth(0).locator('td').nth(index).evaluate(cell => cell.classList.contains('text-center')), true);
   assert.equal(await rows.nth(0).getByRole('button', {name: 'حذف'}).isDisabled(), true);
   assert.doesNotMatch(await rows.nth(0).innerText(), /ابتدا سند را موقت کنید/);
   assert.equal(await rows.nth(1).getByRole('button', {name: 'حذف'}).isEnabled(), true);

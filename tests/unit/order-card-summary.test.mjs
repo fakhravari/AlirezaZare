@@ -31,4 +31,24 @@ test("order cards aggregate saved amounts by sales plan", async () => {
   render([{ number: "B", status: "pending-payment", itemCount: 1, totalAmount: 1, items: [{ quantity: 1 }] }]);
   assert.match(host.children[0].innerHTML, /جمع اقلام<\/dt><dd>—/);
   assert.match(host.children[0].innerHTML, /نامشخص<\/span><strong>—/);
+  render([{ id: 2, number: "C", status: "pending-payment", paymentStatusId: 4, itemCount: 1, totalAmount: 1, items: [] }]);
+  assert.match(host.children[0].innerHTML, /پرداخت ثبت شده؛ سفارش در انتظار بررسی است/);
+  assert.doesNotMatch(host.children[0].innerHTML, /data-pay-order/);
+});
+
+test("coupon cards show global capacity and only the supplied customer invoices", async () => {
+  const source = await readFile("Shop/wwwroot/shop/js/pages/account-page.js", "utf8");
+  const start = source.indexOf("    function renderCoupons(moveFocus = false)");
+  const end = source.indexOf('    window.addEventListener("popstate"', start);
+  assert.ok(start >= 0 && end > start);
+  const host = { innerHTML: "", querySelectorAll: () => [] };
+  const document = { querySelector: selector => selector === "#profileCouponsList" ? host : null };
+  const ui = { formatNumber: String, escapeHtml: String };
+  const coupons = [{ code: "OFF", discountPercent: 10, usageLimit: 3, usageCount: 3, active: false, stateLabel: "ظرفیت تکمیل", expiresOn: "۱۴۰۵/۰۹/۳۰", uses: [{invoice: "42", date: "امروز", dateTime: "2026-12-10"}] }];
+  const render = vm.runInNewContext(`${source.slice(start, end)}\nrenderCoupons`, { document, ui, esc: String, couponHistory: coupons, couponPageSize: 5, window: {location: {href: "https://example.test/profile/coupons"}}, URL });
+  render();
+  assert.match(host.innerHTML, /ظرفیت تکمیل/);
+  assert.match(host.innerHTML, /استفاده‌شده: <b>3<\/b>/);
+  assert.match(host.innerHTML, /باقی‌مانده: <b>0<\/b>/);
+  assert.match(host.innerHTML, />42<\/bdi>/);
 });

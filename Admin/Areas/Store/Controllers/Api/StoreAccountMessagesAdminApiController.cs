@@ -49,7 +49,7 @@ public sealed class StoreAccountMessagesAdminApiController(IStoreAccountMessageA
             : null;
         var (total, items) = await data.ReadMessagesAsync(paging.Search, fromUtc, untilUtc, paging.Offset,
             paging.PageSize, cancellationToken);
-        var result = items.Select(delegate (global::Shop.Data.Application.Store.Contracts.AdminAccountMessageData item)
+        var result = items.Select(item =>
         {
             return new
             {

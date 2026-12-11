@@ -28,7 +28,8 @@ public sealed class BrandsController : PageController
     [HttpGet("{slug}")]
     public async Task<IActionResult> Details(string slug)
     {
-        BrandProfileModel? brand = (await _catalog.ReadAsync(HttpContext.RequestAborted)).Brands.FirstOrDefault(delegate (global::Shop.Models.BrandProfileModel brand) { return string.Equals(brand.Slug, slug, StringComparison.OrdinalIgnoreCase); });
+        BrandProfileModel? brand = (await _catalog.ReadAsync(HttpContext.RequestAborted)).Brands.FirstOrDefault(
+            brand => { return string.Equals(brand.Slug, slug, StringComparison.OrdinalIgnoreCase); });
         if (brand is null)
         {
             return NotFound();

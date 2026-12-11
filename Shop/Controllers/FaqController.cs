@@ -9,11 +9,11 @@ public sealed class FaqController(IStoreRuntimeDatasetRepository content) : Page
     public async Task<IActionResult> Index()
     {
         IReadOnlyList<FaqEntry> entries = (await content.ReadFaqAsync(HttpContext.RequestAborted))
-            .Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreFaqRow row) { return new FaqEntry(row.Question, row.Answer, row.LinkText, row.LinkUrl); }).ToArray();
+            .Select(row => { return new FaqEntry(row.Question, row.Answer, row.LinkText, row.LinkUrl); }).ToArray();
         var faqData = new Dictionary<string, object?>
         {
             ["@type"] = "FAQPage",
-            ["mainEntity"] = entries.Select(delegate (global::Shop.Models.FaqEntry item)
+            ["mainEntity"] = entries.Select(item =>
             {
                 return new Dictionary<string, object?>
                 {

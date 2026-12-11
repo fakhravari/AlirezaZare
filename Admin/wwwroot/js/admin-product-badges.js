@@ -47,7 +47,7 @@
                 if (!await ui.confirm(`نشان «${badge.title}» حذف شود؟`)) return;
                 try { await ui.getJson(`${api}/${badge.id}`, options("DELETE")); await refresh(); ui.notify("نشان حذف شد.", "success"); } catch (e) { error(e); }
             });
-            remove.disabled = badge.productCount > 0; remove.title = badge.productCount > 0 ? "ابتدا تخصیص نشان را از کالاها بردارید." : "حذف نشان"; actions.append(remove);
+            remove.disabled = badge.productCount > 0; remove.title = badge.productCount > 0 ? "ابتدا تخصیص نشان را از کالاها بردارید." : "حذف نشان"; actions.append(remove); row.prepend(actions);
         }
         ui.refreshDataTable?.(root.querySelector("[data-badge-rows]")?.closest("table"));
     }
@@ -60,8 +60,8 @@
         total = result.total;
         if (!result.items.length && page > 1 && total <= (page - 1) * result.pageSize) { page = Math.max(1, Math.ceil(total / result.pageSize)); return loadProducts(); }
         currentProducts = []; const table = root.querySelector("[data-badge-products]")?.closest("table"); ui.destroyDataTable?.(table); const body = root.querySelector("[data-badge-products]"); body.replaceChildren();
-        for (const product of result.items) {
-            const row = body.insertRow(); cell(row, product.code); cell(row, product.name);
+        for (const [index, product] of result.items.entries()) {
+            const row = body.insertRow(); cell(row, ((page - 1) * result.pageSize + index + 1).toLocaleString("fa-IR")); cell(row, product.code); cell(row, product.name);
             const select = document.createElement("select"); select.className = "form-select"; select.setAttribute("aria-label", `نشان ${product.name}`);
             const placeholder = new Option("انتخاب نشان", ""); placeholder.disabled = true; select.add(placeholder);
             for (const badge of badges) select.add(new Option(badge.title, String(badge.id)));
@@ -81,6 +81,7 @@
                 const opts = options("PUT"); opts.body = JSON.stringify({ badgeId: null });
                 try { await ui.getJson(`${api}/products/${product.id}`, opts); await refresh(); ui.notify("نشان از کالا حذف شد.", "success"); } catch (e) { error(e); }
             }));
+            row.prepend(actions);
         }
         ui.refreshDataTable?.(root.querySelector("[data-badge-products]")?.closest("table"));
         updateBulkSave();

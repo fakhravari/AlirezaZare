@@ -36,19 +36,31 @@ public sealed class SeoController : Controller
     {
         var catalog = await _catalog.ReadAsync(HttpContext.RequestAborted);
         var magazine = await _magazine.ReadIndexAsync(HttpContext.RequestAborted);
-        string[] staticPaths = ["/", "/about", "/contact", "/faq", "/shipping", "/tracking", "/warranty", "/legal/privacy", "/legal/terms", "/legal/returns", "/magazine", "/brands"];
+        string[] staticPaths =
+        [
+            "/", "/about", "/contact", "/faq", "/shipping", "/tracking", "/warranty", "/legal/privacy", "/legal/terms",
+            "/legal/returns", "/magazine", "/brands"
+        ];
 
-        IEnumerable<string> paths = staticPaths.Concat(catalog.Brands.Select(delegate (global::Shop.Models.BrandProfileModel brand) { return $"/brands/{brand.Slug}"; }))
-            .Concat(magazine.Posts.Select(delegate (global::Shop.Models.MagazineArchivePost post) { return $"/magazine/{post.Slug}"; }))
-            .Concat(catalog.Products.Select(delegate (global::Shop.Models.ProductSeoEntry product) { return $"/products/{product.Slug}-{product.Id}"; }));
+        IEnumerable<string> paths = staticPaths
+            .Concat(catalog.Brands.Select(brand =>
+            {
+                return $"/brands/{brand.Slug}";
+            }))
+            .Concat(magazine.Posts.Select(post =>
+            {
+                return $"/magazine/{post.Slug}";
+            }))
+            .Concat(catalog.Products.Select(product =>
+            {
+                return $"/products/{product.Slug}-{product.Id}";
+            }));
 
         XNamespace sitemapNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9";
         XDocument document = new(
             new XElement(sitemapNamespace + "urlset",
-                paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(delegate (string path)
-                {
-                    return new XElement(sitemapNamespace + "url", new XElement(sitemapNamespace + "loc", SeoUrlBuilder.AbsolutePageUrl(SiteRoot(), path)));
-                })));
+                paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(path => { return new XElement(sitemapNamespace + "url",
+                        new XElement(sitemapNamespace + "loc", SeoUrlBuilder.AbsolutePageUrl(SiteRoot(), path))); })));
 
         return Content(document.ToString(SaveOptions.DisableFormatting), "application/xml; charset=utf-8",
             Encoding.UTF8);

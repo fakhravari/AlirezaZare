@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Shop.Data.Application.Store.Contracts;
 
 namespace Shop.Services;

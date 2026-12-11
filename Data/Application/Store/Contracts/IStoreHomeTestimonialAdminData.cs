@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 namespace Shop.Data.Application.Store.Contracts;
 
 public interface IStoreHomeTestimonialAdminData
@@ -12,10 +13,3 @@ public interface IStoreHomeTestimonialAdminData
     Task<string?> ReadImagePathAsync(long id, CancellationToken cancellationToken);
     Task<bool> SetImagePathAsync(long id, string? path, CancellationToken cancellationToken);
 }
-
-public sealed record HomeTestimonialAdminRow(long Id, decimal IdProduct, string DisplayName, string FeedbackText,
-    byte Rating, DateTime CreatedAtUtc, string ProductName, string ProductKey, bool IsActive, int SortOrder,
-    string? ImagePath);
-public sealed record HomeTestimonialProduct(decimal Id, string Name, string ProductKey, bool IsStoreEnabled);
-public sealed record HomeTestimonialReviewData(decimal ProductId, string DisplayName, string FeedbackText,
-    byte Rating, bool IsActive, int SortOrder);

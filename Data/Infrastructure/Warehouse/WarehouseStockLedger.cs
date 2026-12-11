@@ -7,15 +7,18 @@ namespace Shop.Data.Infrastructure.Warehouse;
 
 public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedger
 {
-    public async Task LockBalancesAsync(long warehouseId, IReadOnlyCollection<(decimal InventoryItemId, long SalesPlanId)> keys, CancellationToken ct)
+    public async Task LockBalancesAsync(long warehouseId,
+        IReadOnlyCollection<(decimal InventoryItemId, long SalesPlanId)> keys, CancellationToken ct)
     {
         foreach (var key in keys.Distinct().OrderBy(x => x.InventoryItemId).ThenBy(x => x.SalesPlanId))
-            await db.StockBalances.FromSqlInterpolated($"SELECT * FROM [Warehouse].[StockBalance] WITH (UPDLOCK, HOLDLOCK) WHERE [IdWarehouse] = {warehouseId} AND [IdInventoryItem] = {key.InventoryItemId} AND [IdSalesPlanReference] = {key.SalesPlanId}").AsNoTracking().SingleOrDefaultAsync(ct);
+            await WarehouseStockBalanceLocks.ForUpdate(db, warehouseId, key.InventoryItemId, key.SalesPlanId).AsNoTracking().SingleOrDefaultAsync(ct);
     }
 
-    public async Task RebuildVoucherAsync(decimal voucherId, CancellationToken ct, IReadOnlyCollection<long>? excludedLineIds = null)
+    public async Task RebuildVoucherAsync(decimal voucherId, CancellationToken ct,
+        IReadOnlyCollection<long>? excludedLineIds = null)
     {
-        var document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == voucherId, ct) ?? throw new InvalidOperationException("Warehouse voucher was not found.");
+        var document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == voucherId, ct) ??
+                       throw new InvalidOperationException("Warehouse voucher was not found.");
         var type = await db.VoucherTypes.AsNoTracking().SingleAsync(x => x.Id == document.IdVoucherType, ct);
         var previous = await db.WarehouseStockMovements.Where(x => x.IdVoucher == voucherId).ToListAsync(ct);
         var lineQuery = db.VoucherLines.Where(x => x.IdVoucher == voucherId);
@@ -30,7 +33,8 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
         }
 
         var replacement = new List<WarehouseStockMovement>();
-        if (type.AffectsStock && await db.VoucherStatuses.AnyAsync(x => x.Id == document.IdVoucherStatus && x.Code == "F", ct))
+        if (type.AffectsStock &&
+            await db.VoucherStatuses.AnyAsync(x => x.Id == document.IdVoucherStatus && x.Code == "F", ct))
         {
             decimal direction = type.Direction switch { "R" => 1m, "I" => -1m, _ => 0m };
             foreach (var line in lines)
@@ -77,12 +81,17 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
     private async Task ApplyDeltasAsync(Dictionary<StockKey, decimal> deltas, CancellationToken ct)
     {
         DateTime now = DateTime.UtcNow;
-        foreach (var key in deltas.Keys.OrderBy(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey x) { return x.WarehouseId; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey x) { return x.InventoryItemId; }).ThenBy(delegate (global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey x) { return x.PlanId; }))
+        foreach (var key in deltas.Keys
+                     .OrderBy(x => { return x.WarehouseId; }).ThenBy(x => { return x.InventoryItemId; }).ThenBy(x => { return x.PlanId; }))
         {
             int locked = await db.StockBalances.Where(x =>
                     x.IdWarehouse == key.WarehouseId && x.IdInventoryItem == key.InventoryItemId &&
                     x.IdSalesPlanReference == key.PlanId)
-                .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.StockBalance> update) { update.SetProperty(x => x.UpdatedAtUtc, now); }, ct);
+                .ExecuteUpdateAsync(
+                    update =>
+                    {
+                        update.SetProperty(x => x.UpdatedAtUtc, now);
+                    }, ct);
             if (locked == 0)
             {
                 db.StockBalances.Add(new StockBalance
@@ -98,8 +107,18 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
             }
         }
 
-        foreach (var (key, delta) in deltas.OrderBy(delegate (global::System.Collections.Generic.KeyValuePair<global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey, decimal> x) { return x.Key.WarehouseId; }).ThenBy(delegate (global::System.Collections.Generic.KeyValuePair<global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey, decimal> x) { return x.Key.InventoryItemId; })
-                     .ThenBy(delegate (global::System.Collections.Generic.KeyValuePair<global::Shop.Data.Infrastructure.Warehouse.WarehouseStockLedger.StockKey, decimal> x) { return x.Key.PlanId; }))
+        foreach (var (key, delta) in deltas
+                     .OrderBy(x =>
+                     {
+                         return x.Key.WarehouseId;
+                     }).ThenBy(x =>
+                     {
+                         return x.Key.InventoryItemId;
+                     })
+                     .ThenBy(x =>
+                     {
+                         return x.Key.PlanId;
+                     }))
         {
             if (delta == 0) continue;
             int updated = await db.StockBalances.Where(x => x.IdWarehouse == key.WarehouseId &&
@@ -107,10 +126,10 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
                                                             x.IdSalesPlanReference == key.PlanId &&
                                                             x.Quantity + delta >= 0)
                 .ExecuteUpdateAsync(
-                    delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.StockBalance> update)
+                    update =>
                     {
                         update.SetProperty(x => x.Quantity, x => x.Quantity + delta)
-                        .SetProperty(x => x.UpdatedAtUtc, now);
+                            .SetProperty(x => x.UpdatedAtUtc, now);
                     }, ct);
             if (updated != 1) throw new InsufficientWarehouseStockException();
         }

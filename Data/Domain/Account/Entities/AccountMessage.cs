@@ -1,7 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Account.Entities;
 
 public sealed class AccountMessage
 {
+    [JsonIgnore]
+    public AccountProfile Profile { get; set; } = null!;
+
     public long Id { get; set; }
     public decimal IdProfile { get; set; }
     public string Title { get; set; } = string.Empty;

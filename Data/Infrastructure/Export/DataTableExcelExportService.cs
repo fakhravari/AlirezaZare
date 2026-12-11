@@ -7,6 +7,7 @@ namespace Shop.Data.Infrastructure.Export;
 public sealed class DataTableExcelExportService : IExcelExportService
 {
     private const int MaximumRowsPerSheet = 1_048_576;
+
     public Stream CreateExcel(DataTable table, string sheetName, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(table);

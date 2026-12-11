@@ -100,7 +100,7 @@
       const { token } = await tokenResponse.json();
       if (typeof token !== "string" || !token) throw new Error("مجوز پرداخت معتبر نیست.");
       const response = await api.request(`payment/orders/${orderId}/start`, {
-        method: "POST", headers: { RequestVerificationToken: token },
+        method: "POST", headers: { RequestVerificationToken: token, "Content-Type": "application/json" }, body: JSON.stringify({ idRequest: window.crypto.randomUUID() }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "درگاه پرداخت در دسترس نیست؛ سفارش در انتظار پرداخت است.");

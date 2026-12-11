@@ -1,7 +1,14 @@
+using Shop.Data.Domain.Warehouse.Entities;
+
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class StoreBrandEditorial
 {
+    [JsonIgnore]
+    public StoreBrand Brand { get; set; } = null!;
+
     public long Id { get; set; }
     public long IdBrand { get; set; }
     public string? Established { get; set; }
@@ -28,6 +35,9 @@ public sealed class StoreSpecificationGroup
 
 public sealed class StoreSpecificationCategory
 {
+    [JsonIgnore]
+    public StoreSpecificationGroup SpecificationGroup { get; set; } = null!;
+
     public long Id { get; set; }
     public long IdSpecificationGroup { get; set; }
     public string CategoryKey { get; set; } = "";
@@ -37,19 +47,15 @@ public sealed class StoreSpecificationCategory
 
 public sealed class StoreSpecificationFeature
 {
+    [JsonIgnore]
+    public StoreSpecificationCategory SpecificationCategory { get; set; } =
+        null!;
+
     public long Id { get; set; }
     public long IdSpecificationCategory { get; set; }
     public string FeatureKey { get; set; } = "";
     public string Label { get; set; } = "";
     public int SortOrder { get; set; }
-}
-
-public sealed class StoreProductSpecificationValue
-{
-    public decimal Id { get; set; }
-    public decimal IdProduct { get; set; }
-    public long IdSpecificationFeature { get; set; }
-    public string Value { get; set; } = "";
 }
 
 public sealed class StoreProductCollection
@@ -61,6 +67,12 @@ public sealed class StoreProductCollection
 
 public sealed class StoreProductCollectionItem
 {
+    [JsonIgnore]
+    public StoreProductCollection Collection { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
     public decimal Id { get; set; }
     public long IdCollection { get; set; }
     public decimal IdProduct { get; set; }
@@ -69,6 +81,9 @@ public sealed class StoreProductCollectionItem
 
 public sealed class StoreHomeCategoryTab
 {
+    [JsonIgnore]
+    public StoreCategory Category { get; set; } = null!;
+
     public long Id { get; set; }
     public long IdCategory { get; set; }
     public int SortOrder { get; set; }

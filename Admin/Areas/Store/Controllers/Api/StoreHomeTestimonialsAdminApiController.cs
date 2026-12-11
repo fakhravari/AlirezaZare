@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using FluentFTP;
 using ImageMagick;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,7 @@ public sealed class StoreHomeTestimonialsAdminApiController(
     {
         var items = await data.ReadAsync(cancellationToken);
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(cancellationToken);
-        var result = items.Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeTestimonialAdminRow item)
+        var result = items.Select(item =>
         {
             return new
             {
@@ -38,7 +39,9 @@ public sealed class StoreHomeTestimonialsAdminApiController(
                 item.IsActive,
                 item.SortOrder,
                 item.ImagePath,
-                ImageUrl = string.IsNullOrWhiteSpace(item.ImagePath) ? null : ContentCdn.ToUrl(item.ImagePath, cdnBaseUrl)
+                ImageUrl = string.IsNullOrWhiteSpace(item.ImagePath)
+                    ? null
+                    : ContentCdn.ToUrl(item.ImagePath, cdnBaseUrl)
             };
         }).ToArray();
 
@@ -49,10 +52,11 @@ public sealed class StoreHomeTestimonialsAdminApiController(
     [Authorize(Roles = "system.full-access")]
     public async Task<IActionResult> Products(CancellationToken cancellationToken)
     {
-        return Ok((await data.ReadProductsAsync(cancellationToken)).Select(delegate (global::Shop.Data.Application.Store.Contracts.HomeTestimonialProduct x)
-        {
-            return new { x.Id, Name = x.Name, x.ProductKey, x.IsStoreEnabled };
-        }));
+        return Ok((await data.ReadProductsAsync(cancellationToken)).Select(
+            x =>
+            {
+                return new { x.Id, Name = x.Name, x.ProductKey, x.IsStoreEnabled };
+            }));
     }
 
     [HttpPost]
@@ -179,12 +183,14 @@ public sealed class StoreHomeTestimonialsAdminApiController(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.LogWarning(exception, "Previous home testimonial image could not be removed for review {ReviewId}", id);
+                logger.LogWarning(exception,
+                    "Previous home testimonial image could not be removed for review {ReviewId}", id);
             }
 
             string baseUrl = await mediaCdn.GetBaseUrlAsync(cancellationToken);
 
-            return Ok(new { message = "تصویر دیدگاه بارگذاری شد.", imagePath, imageUrl = ContentCdn.ToUrl(imagePath, baseUrl) });
+            return Ok(new
+                { message = "تصویر دیدگاه بارگذاری شد.", imagePath, imageUrl = ContentCdn.ToUrl(imagePath, baseUrl) });
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -242,7 +248,8 @@ public sealed class StoreHomeTestimonialsAdminApiController(
 
     private static HomeTestimonialReviewData ToData(HomeTestimonialReviewInput input)
     {
-        return new(input.ProductId, input.DisplayName.Trim(), input.FeedbackText.Trim(), (byte)input.Rating, input.IsActive, input.SortOrder);
+        return new(input.ProductId, input.DisplayName.Trim(), input.FeedbackText.Trim(), (byte)input.Rating,
+            input.IsActive, input.SortOrder);
     }
 }
 

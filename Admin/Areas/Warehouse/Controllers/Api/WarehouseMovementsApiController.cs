@@ -22,6 +22,8 @@ public sealed class WarehouseMovementsApiController(IWarehouseMovementsAdminData
     {
         if (Request.Path.Value?.EndsWith("/plans", StringComparison.OrdinalIgnoreCase) == true)
             return Respond(await data.GetPlans(cancellationToken));
-        return Respond(await data.Get(Request.Path.Value?.EndsWith("/products", StringComparison.OrdinalIgnoreCase) == true, warehouseId, search, from, to, page, pageSize, audit, summary, salesPlan, direction, productId, cancellationToken));
+        return Respond(await data.Get(
+            Request.Path.Value?.EndsWith("/products", StringComparison.OrdinalIgnoreCase) == true, warehouseId, search,
+            from, to, page, pageSize, audit, summary, salesPlan, direction, productId, cancellationToken));
     }
 }

@@ -1,3 +1,5 @@
+using Shop.Data.Application.Admin.Models;
+using Shop.Data.Application.Store.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Shop.Data.Application.Store.Contracts;
@@ -5,11 +7,14 @@ using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Infrastructure.Persistence;
 using Shop.Data.Helpers;
 using Shop.Data.Application.Admin.Contracts;
-using static Shop.Data.Application.Admin.Contracts.AdminOperationResult;
+using static Shop.Data.Application.Admin.Models.AdminOperationResult;
 
 namespace Shop.Data.Infrastructure.Store;
 
-public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVersionService priceVersions, System.Security.Claims.ClaimsPrincipal User) : IStoreVariantPricesAdminData
+public sealed class StoreVariantPricesAdminData(
+    ShopDbContext db,
+    IStorePriceVersionService priceVersions,
+    System.Security.Claims.ClaimsPrincipal User) : IStoreVariantPricesAdminData
 {
     public async Task<AdminOperationResult> Plans(string? q, DateOnly? from, DateOnly? to,
         CancellationToken cancellationToken)
@@ -147,9 +152,10 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
         var salesWarehouseIds = await db.Warehouses.Where(x => x.IsSalesWarehouse).Select(x => x.Id)
             .ToListAsync(cancellationToken);
-        db.WarehouseStockOwners.AddRange(salesWarehouseIds.Select(delegate (long warehouseId)
+        db.WarehouseStockOwners.AddRange(salesWarehouseIds.Select(warehouseId =>
         {
-            return new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner { IdWarehouse = warehouseId, IdSalesPlan = plan.Id };
+            return new Shop.Data.Domain.Warehouse.Entities.WarehouseStockOwner
+                { IdWarehouse = warehouseId, IdSalesPlan = plan.Id };
         }));
         await db.SaveChangesAsync(cancellationToken);
 
@@ -197,14 +203,16 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         plan.IsActive = input.IsActive;
         await db.SaveChangesAsync(cancellationToken);
 
-        return Success(new { message = input.IsActive ? "طرح منتشر و فعال شد." : "طرح از فروش خارج شد و سوابق آن حفظ شد." });
+        return Success(new
+            { message = input.IsActive ? "طرح منتشر و فعال شد." : "طرح از فروش خارج شد و سوابق آن حفظ شد." });
     }
 
     public async Task<AdminOperationResult> DeletePlan(long id, CancellationToken cancellationToken)
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.IdStockOwnerType == 1,
             cancellationToken);
         if (plan is null) return Missing();
@@ -222,8 +230,10 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                           await db.StockBalances.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
                           await db.Vouchers.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
                           await db.VoucherLines.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
-                          await db.WarehouseStockMovements.AnyAsync(x => x.IdSalesPlanReference == id, cancellationToken) ||
-                          await db.WarehouseStockOwners.AnyAsync(x => x.IdSalesPlan == id && (x.IsDefault || !db.Warehouses.Any(warehouse => warehouse.Id == x.IdWarehouse && warehouse.IsSalesWarehouse)), cancellationToken);
+                          await db.WarehouseStockMovements.AnyAsync(x => x.IdSalesPlanReference == id,
+                              cancellationToken) ||
+                          await db.WarehouseStockOwners.AnyAsync(
+                              x => x.IdSalesPlan == id && (x.IsDefault || !db.Warehouses.Any(warehouse => warehouse.Id == x.IdWarehouse && warehouse.IsSalesWarehouse)), cancellationToken);
         if (referenced)
             return Conflict(new { message = "این طرح سابقه یا اتصال دارد؛ برای حفظ سابقه آن را غیرفعال کنید." });
 
@@ -245,7 +255,8 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                          !System.Text.RegularExpressions.Regex.IsMatch(input.Key, "^[a-z0-9]+(?:-[a-z0-9]+)*$")))
             return "کلید طرح باید حداکثر ۶۴ نویسه و شامل حروف کوچک انگلیسی، عدد و خط تیره باشد.";
 
-        if (string.IsNullOrWhiteSpace(input.DisplayName) || input.DisplayName.Length > 200) return "نام طرح الزامی و باید در محدودهٔ مجاز باشد.";
+        if (string.IsNullOrWhiteSpace(input.DisplayName) || input.DisplayName.Length > 200)
+            return "نام طرح الزامی و باید در محدودهٔ مجاز باشد.";
 
         if (input.StartsAtUtc.HasValue && input.EndsAtUtc.HasValue && input.StartsAtUtc >= input.EndsAtUtc ||
             input.Label?.Length > 100 ||
@@ -307,23 +318,14 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         string query = paging.Search;
         var rows = db.ProductVariants
             .AsNoTracking()
-            .Join(
-                db.Products.AsNoTracking(),
-                variant => variant.IdProduct,
-                product => product.Id,
-                (variant, product) => new { variant, product })
+            .Select(variant => new { variant, product = variant.Product })
             .SelectMany(
                 variantProduct => db.SalesPlanReferences.AsNoTracking()
                     .Where(plan => plan.IdStockOwnerType == 1 && plan.IsActive),
                 (variantProduct, plan) => new { variantProduct.variant, variantProduct.product, plan })
-            .GroupJoin(
-                db.StoreProductVariantSalesPlanOffers.AsNoTracking(),
-                variantProductPlan => new { VariantId = variantProductPlan.variant.Id,
-                    PlanId = variantProductPlan.plan.Id },
-                offer => new { VariantId = offer.IdVariant, PlanId = offer.IdSalesPlan },
-                (variantProductPlan, offers) => new { variantProductPlan, offers })
+            .Select(variantProductPlan => new { variantProductPlan })
             .SelectMany(
-                variantProductOffers => variantProductOffers.offers.DefaultIfEmpty(),
+                variantProductOffers => variantProductOffers.variantProductPlan.variant.SalesPlanOffers.Where(offer => offer.IdSalesPlan == variantProductOffers.variantProductPlan.plan.Id).DefaultIfEmpty(),
                 (variantProductOffers, offer) => new
                 {
                     variantProductOffers.variantProductPlan.variant,
@@ -367,31 +369,23 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                 .FirstOrDefault(),
             IsEnabled = x.offer == null ? null : x.offer.IsEnabled
         }).ToListAsync(cancellationToken);
-        long[] variantIds = items.Select(delegate (global::Shop.Data.Infrastructure.Store.StoreVariantPricesAdminData.VariantPlanPriceRow x) { return x.VariantId; }).Distinct().ToArray();
+        long[] variantIds = items
+            .Select(x => { return x.VariantId; }).Distinct().ToArray();
         var attributes = await db.ProductVariantAttributeValues
             .AsNoTracking()
-            .Join(
-                db.ProductAttributeValues.AsNoTracking(),
-                link => link.IdProductAttributeValue,
-                value => value.Id,
-                (link, value) => new { link, value })
-            .Join(
-                db.ProductAttributes.AsNoTracking(),
-                linkValue => linkValue.value.IdProductAttribute,
-                attribute => attribute.Id,
-                (linkValue, attribute) => new { linkValue.link, linkValue.value, attribute })
+            .Select(link => new { link, value = link.AttributeValue, attribute = link.AttributeValue.Attribute })
             .Where(linkValueAttribute => variantIds.Contains(linkValueAttribute.link.IdProductVariant))
             .OrderBy(linkValueAttribute => linkValueAttribute.attribute.SortOrder)
             .ThenBy(linkValueAttribute => linkValueAttribute.attribute.Id)
             .Select(linkValueAttribute => new
-                {
-                    linkValueAttribute.link.IdProductVariant,
-                    linkValueAttribute.attribute.Key,
-                    AttributeLabel = linkValueAttribute.attribute.Label,
-                    linkValueAttribute.value.ValueKey,
-                    linkValueAttribute.value.DisplayValue,
-                    linkValueAttribute.value.Swatch
-                })
+            {
+                linkValueAttribute.link.IdProductVariant,
+                linkValueAttribute.attribute.Key,
+                AttributeLabel = linkValueAttribute.attribute.Label,
+                linkValueAttribute.value.ValueKey,
+                linkValueAttribute.value.DisplayValue,
+                linkValueAttribute.value.Swatch
+            })
             .ToListAsync(cancellationToken);
         var attributesByVariant = attributes.GroupBy(x => x.IdProductVariant).ToDictionary(x => x.Key,
             x => (JsonElement?)JsonSerializer.SerializeToElement(x.Select(a => new
@@ -415,7 +409,8 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             decimal.Round(input.DiscountPercent, 2) != input.DiscountPercent)
             return Validation("قیمت باید تومان صحیح و تخفیف بین صفر تا کمتر از صد درصد با حداکثر دو رقم اعشار باشد.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(
             x => x.Id == salesPlanId && x.IsActive && x.IdStockOwnerType == 1, cancellationToken);
         if (plan is null) return Missing(new { code = "variant-or-plan-not-found" });
@@ -464,7 +459,8 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
     private bool CanManage()
     {
-        return User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Store:Features:Index:promotions");
+        return User.IsInRole("system.full-access") ||
+               User.HasClaim("admin_permission", "Store:Features:Index:promotions");
     }
 
     public sealed class VariantPlanPriceRow
@@ -505,13 +501,9 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             .SelectMany(
                 product => db.SalesPlanReferences.AsNoTracking().Where(plan => plan.IdStockOwnerType == 1),
                 (product, plan) => new { product, plan })
-            .GroupJoin(
-                db.StoreProductSalesPlanOffers.AsNoTracking(),
-                productPlan => new { ProductId = productPlan.product.Id, PlanId = productPlan.plan.Id },
-                offer => new { ProductId = offer.IdProduct, PlanId = offer.IdSalesPlan },
-                (productPlan, offers) => new { productPlan, offers })
+            .Select(productPlan => new { productPlan })
             .SelectMany(
-                productPlanOffers => productPlanOffers.offers.DefaultIfEmpty(),
+                productPlanOffers => productPlanOffers.productPlan.product.SalesPlanOffers.Where(offer => offer.IdSalesPlan == productPlanOffers.productPlan.plan.Id).DefaultIfEmpty(),
                 (productPlanOffers, offer) => new
                 {
                     productPlanOffers.productPlan.product,
@@ -521,7 +513,8 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             .WhereSearch(productPlanOffer =>
                 productPlanOffer.product.IsStoreEnabled && !productPlanOffer.plan.IsRegular &&
                 (query == "" || productPlanOffer.product.NameFa.Contains(query) ||
-                 productPlanOffer.product.ProductKey.Contains(query) || productPlanOffer.plan.DisplayName.Contains(query)));
+                 productPlanOffer.product.ProductKey.Contains(query) ||
+                 productPlanOffer.plan.DisplayName.Contains(query)));
         if (salesPlanId.HasValue) rows = rows.Where(x => x.plan.Id == salesPlanId.Value);
         if (productIds is { Length: > 0 }) rows = rows.Where(x => productIds.Contains(x.product.Id));
         if (start.HasValue) rows = rows.Where(x => x.offer != null && x.offer.CreatedAtUtc >= start.Value);
@@ -566,10 +559,12 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             input.MaxPurchaseQuantity is < 1 or > 99)
             return Validation("قیمت، تخفیف یا حداکثر خرید معتبر نیست.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(
             x => x.Id == salesPlanId && x.IdStockOwnerType == 1 && !x.IsRegular, cancellationToken);
-        var product = await db.Products.SingleOrDefaultAsync(x => x.Id == productId && x.IsStoreEnabled, cancellationToken);
+        var product =
+            await db.Products.SingleOrDefaultAsync(x => x.Id == productId && x.IsStoreEnabled, cancellationToken);
         if (plan is null || product is null) return Missing(new { code = "product-or-plan-not-found" });
 
         var offer = await db.StoreProductSalesPlanOffers.SingleOrDefaultAsync(
@@ -587,11 +582,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
             var accessorySeed = await db.StoreProductAccessories
                 .AsNoTracking()
-                .Join(
-                    db.StoreAccessories.AsNoTracking(),
-                    productAccessory => productAccessory.IdAccessory,
-                    accessory => accessory.Id,
-                    (productAccessory, accessory) => new { productAccessory, accessory })
+                .Select(productAccessory => new { productAccessory, accessory = productAccessory.Accessory })
                 .Where(productAccessory => productAccessory.productAccessory.IdProduct == productId &&
                                            productAccessory.accessory.IsActive)
                 .Select(productAccessory => new
@@ -600,11 +591,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                     productAccessory.productAccessory.IsRequired,
                     PriceAmount = db.StorePriceVersions
                         .AsNoTracking()
-                        .Join(
-                            db.SalesPlanReferences.AsNoTracking(),
-                            version => version.IdSalesPlan,
-                            regular => (long?)regular.Id,
-                            (version, regular) => new { version, regular })
+                        .Select(version => new { version, regular = version.SalesPlan })
                         .Where(versionPlan =>
                             versionPlan.version.IdProduct == productId &&
                             versionPlan.version.IdAccessory == productAccessory.productAccessory.IdAccessory &&
@@ -671,19 +658,10 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
         var rows = await db.StoreProductAccessories
             .AsNoTracking()
-            .Join(
-                db.StoreAccessories.AsNoTracking(),
-                productAccessory => productAccessory.IdAccessory,
-                accessory => accessory.Id,
-                (productAccessory, accessory) => new { productAccessory, accessory })
-            .GroupJoin(
-                db.StoreProductSalesPlanOfferAccessories.AsNoTracking()
-                    .Where(overrideRow => overrideRow.IdOffer == offer.OfferId),
-                productAccessory => productAccessory.accessory.Id,
-                overrideRow => overrideRow.IdAccessory,
-                (productAccessory, overrides) => new { productAccessory, overrides })
+            .Select(productAccessory => new { productAccessory, accessory = productAccessory.Accessory })
+            .Select(productAccessory => new { productAccessory })
             .SelectMany(
-                productAccessoryOverrides => productAccessoryOverrides.overrides.DefaultIfEmpty(),
+                productAccessoryOverrides => productAccessoryOverrides.productAccessory.accessory.SalesPlanOffers.Where(overrideRow => overrideRow.IdOffer == offer.OfferId).DefaultIfEmpty(),
                 (productAccessoryOverrides, overrideRow) => new
                 {
                     productAccessoryOverrides.productAccessory.productAccessory,
@@ -701,11 +679,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                 IsRequired = productAccessory.productAccessory.IsRequired,
                 BasePriceAmount = db.StorePriceVersions
                     .AsNoTracking()
-                    .Join(
-                        db.SalesPlanReferences.AsNoTracking(),
-                        version => version.IdSalesPlan,
-                        regular => (long?)regular.Id,
-                        (version, regular) => new { version, regular })
+                    .Select(version => new { version, regular = version.SalesPlan })
                     .Where(versionPlan =>
                         versionPlan.version.IdProduct == productId &&
                         versionPlan.version.IdAccessory == productAccessory.accessory.Id &&
@@ -716,11 +690,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
                     .FirstOrDefault() ?? 0m,
                 PriceAmount = db.StorePriceVersions
                     .AsNoTracking()
-                    .Join(
-                        db.SalesPlanReferences.AsNoTracking(),
-                        version => version.IdSalesPlan,
-                        plan => (long?)plan.Id,
-                        (version, plan) => new { version, plan })
+                    .Select(version => new { version, plan = version.SalesPlan })
                     .Where(versionPlan =>
                         versionPlan.version.IdProduct == productId &&
                         versionPlan.version.IdAccessory == productAccessory.accessory.Id &&
@@ -744,17 +714,11 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
             input.PriceAmount != decimal.Truncate(input.PriceAmount))
             return Validation("قیمت متعلقه باید مبلغ صحیح و غیرمنفی باشد.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var offer = await FindOffer(productId, salesPlanId, cancellationToken);
         var productAccessory = await db.StoreProductAccessories
-            .Where(link => link.IdProduct == productId && link.IdAccessory == accessoryId)
-            .Join(
-                db.StoreAccessories.AsNoTracking(),
-                link => link.IdAccessory,
-                accessory => accessory.Id,
-                (link, accessory) => new { link, accessory })
-            .Where(linkAccessory => linkAccessory.accessory.IsActive)
-            .Select(linkAccessory => linkAccessory.link)
+            .Where(link => link.IdProduct == productId && link.IdAccessory == accessoryId && link.Accessory.IsActive)
             .SingleOrDefaultAsync(cancellationToken);
         if (offer is null || productAccessory is null)
             return Missing(new { title = "پیشنهاد یا متعلقهٔ فعال کالا یافت نشد." });
@@ -780,7 +744,8 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
         long planId = await db.SalesPlanReferences.Where(x => x.Id == salesPlanId).Select(x => x.Id)
             .SingleAsync(cancellationToken);
-        decimal priceVersionId = await priceVersions.AppendAsync(productId, planId, null, accessoryId, input.PriceAmount,
+        decimal priceVersionId = await priceVersions.AppendAsync(productId, planId, null, accessoryId,
+            input.PriceAmount,
             0, long.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -825,30 +790,33 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
         if (!CanManage()) return Denied();
 
         if (productId < 1 || salesPlanId < 1 || input is null ||
-            input.Count > 50 || input.Any(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x) { return x is null; })) return Invalid(new { title = "مشخصات معتبر نیستند." });
+            input.Count > 50 ||
+            input.Any(x => { return x is null; })) return Invalid(new { title = "مشخصات معتبر نیستند." });
 
-        var specs = input.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
+        var specs = input.Select(x =>
         {
             return new OfferSpecification { Key = x.Key?.Trim() ?? "", Value = x.Value?.Trim() ?? "" };
         }).ToList();
-        if (specs.Any(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
-        {
-            return x.Key.Length is < 1 or > 80 || x.Value.Length is < 1 or > 240 || x.Key.Contains('|') || x.Key.Any(char.IsControl) || x.Value.Any(char.IsControl);
-        }) ||
-            specs.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x) { return x.Key; }).Distinct(StringComparer.OrdinalIgnoreCase).Count() != specs.Count)
+        if (specs.Any(x => { return x.Key.Length is < 1 or > 80 || x.Value.Length is < 1 or > 240 || x.Key.Contains('|') ||
+                       x.Key.Any(char.IsControl) || x.Value.Any(char.IsControl); }) ||
+            specs.Select(x => { return x.Key; })
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count() != specs.Count)
             return Invalid(new { title = "عنوان‌ها باید یکتا و مقدارها در محدودهٔ مجاز باشند." });
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var offer = await FindOffer(productId, salesPlanId, cancellationToken);
         if (offer is null) return Missing(new { title = "پیشنهاد کالا و طرح یافت نشد." });
 
         var oldRows = await db.StoreProductSalesPlanOfferSpecificationOverrides
             .Where(x => x.IdOffer == offer.OfferId).ToListAsync(cancellationToken);
         db.StoreProductSalesPlanOfferSpecificationOverrides.RemoveRange(oldRows);
-        db.StoreProductSalesPlanOfferSpecificationOverrides.AddRange(specs.Select(delegate (global::Shop.Data.Application.Store.Contracts.OfferSpecification x)
-        {
-            return new Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferSpecificationOverride { IdOffer = offer.OfferId, SpecificationKey = x.Key, Value = x.Value };
-        }));
+        db.StoreProductSalesPlanOfferSpecificationOverrides.AddRange(specs.Select(
+            x =>
+            {
+                return new Shop.Data.Domain.Store.Entities.StoreProductSalesPlanOfferSpecificationOverride
+                    { IdOffer = offer.OfferId, SpecificationKey = x.Key, Value = x.Value };
+            }));
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -867,16 +835,7 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
     {
         var row = await db.StoreProductSalesPlanOffers
             .AsNoTracking()
-            .Join(
-                db.Products.AsNoTracking(),
-                offer => offer.IdProduct,
-                product => product.Id,
-                (offer, product) => new { offer, product })
-            .Join(
-                db.SalesPlanReferences.AsNoTracking(),
-                offerProduct => offerProduct.offer.IdSalesPlan,
-                plan => plan.Id,
-                (offerProduct, plan) => new { offerProduct.offer, offerProduct.product, plan })
+            .Select(offer => new { offer, product = offer.Product, plan = offer.SalesPlan })
             .Where(offerProductPlan =>
                 offerProductPlan.offer.IdProduct == productId &&
                 offerProductPlan.plan.Id == salesPlanId &&
@@ -891,6 +850,4 @@ public sealed class StoreVariantPricesAdminData(ShopDbContext db, IStorePriceVer
 
         return row;
     }
-
-
 }

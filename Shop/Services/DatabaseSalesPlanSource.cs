@@ -15,16 +15,14 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
         var snapshot = await repository.ReadSalesPlanSnapshotAsync(cancellationToken);
 
         return requestSnapshot = new SalesPlanCatalog(1, "IRT",
-            snapshot.Plans.Select(delegate (global::Shop.Data.Application.Store.Models.StoreSalesPlanRow plan)
-            {
-                return new SalesPlan(plan.Id, plan.Code, plan.Name, plan.Type, plan.IsDefault, plan.IsEnabled, plan.StartsAtUtc, plan.EndsAtUtc, plan.Label, plan.ShowCountdown);
-            })
+            snapshot.Plans.Select(plan => { return new SalesPlan(plan.Id, plan.Code, plan.Name, plan.Type, plan.IsDefault, plan.IsEnabled,
+                        plan.StartsAtUtc, plan.EndsAtUtc, plan.Label, plan.ShowCountdown); })
                 .ToArray(),
-            snapshot.Offers.Select(delegate (global::Shop.Data.Application.Store.Models.StoreSalesOfferRow offer)
+            snapshot.Offers.Select(offer =>
             {
                 return new ProductSalesOffer(offer.ProductId, offer.SalesPlanId,
-                offer.PriceAmount, offer.DiscountPercent, offer.StockQuantity, offer.MaxPurchaseQuantity,
-                offer.IsEnabled)
+                    offer.PriceAmount, offer.DiscountPercent, offer.StockQuantity, offer.MaxPurchaseQuantity,
+                    offer.IsEnabled)
                 {
                     AccessoryPriceAmounts = offer.AccessoryPriceAmounts,
                     AccessoryIds = offer.AccessoryIds,
@@ -36,21 +34,22 @@ public sealed class DatabaseSalesPlanSource(IStoreSalesPlanRepository repository
                 };
             }).ToArray())
         {
-            InventoryVariants = snapshot.InventoryVariants.Select(delegate (global::Shop.Data.Application.Store.Models.StoreInventoryVariantRow variant)
-            {
-                return new ProductInventoryVariant(
-                variant.ProductId, variant.VariantId, variant.Name, variant.Code,
-                variant.Attributes, variant.IsDefault, variant.StockBySalesPlan,
-                variant.PriceBySalesPlan, variant.DiscountBySalesPlan)
+            InventoryVariants = snapshot.InventoryVariants.Select(
+                variant =>
                 {
-                    GroupId = variant.GroupId,
-                    GroupName = variant.GroupName,
-                    MaxCartQuantity = variant.MaxCartQuantity,
-                    PriceVersionIdsBySalesPlan = variant.PriceVersionIdsBySalesPlan,
-                    FinalPriceBySalesPlan = variant.FinalPriceBySalesPlan,
-                    DisabledSalesPlanIds = variant.DisabledSalesPlanIds
-                };
-            }).ToArray(),
+                    return new ProductInventoryVariant(
+                        variant.ProductId, variant.VariantId, variant.Name, variant.Code,
+                        variant.Attributes, variant.IsDefault, variant.StockBySalesPlan,
+                        variant.PriceBySalesPlan, variant.DiscountBySalesPlan)
+                    {
+                        GroupId = variant.GroupId,
+                        GroupName = variant.GroupName,
+                        MaxCartQuantity = variant.MaxCartQuantity,
+                        PriceVersionIdsBySalesPlan = variant.PriceVersionIdsBySalesPlan,
+                        FinalPriceBySalesPlan = variant.FinalPriceBySalesPlan,
+                        DisabledSalesPlanIds = variant.DisabledSalesPlanIds
+                    };
+                }).ToArray(),
         };
     }
 

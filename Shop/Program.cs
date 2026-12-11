@@ -6,118 +6,148 @@ using Shop.Data.Helpers;
 using Shop.Data.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddPersistentDataProtection(builder.Configuration, builder.Environment.ContentRootPath, builder.Environment.EnvironmentName);
+builder.Services.AddPersistentDataProtection(builder.Configuration, builder.Environment.ContentRootPath,
+    builder.Environment.EnvironmentName);
 builder.Services.AddScoped<MediaCdnViewDataFilter>();
-builder.Services.AddControllersWithViews(delegate (global::Microsoft.AspNetCore.Mvc.MvcOptions options) { options.Filters.AddService<MediaCdnViewDataFilter>(); });
-builder.Services.AddAntiforgery(delegate (global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions options) { options.HeaderName = "RequestVerificationToken"; });
-builder.Services.AddAuthorization();
-builder.Services.AddAuthentication("ShopCookie").AddCookie("ShopCookie", delegate (global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions options)
+builder.Services.AddControllersWithViews(options =>
 {
-    options.Cookie.Name = "Shop.Session";
-    options.Cookie.Path = "/";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-    options.Cookie.SameSite = SameSiteMode.Lax;
-    options.ExpireTimeSpan = TimeSpan.FromDays(30);
-    options.SlidingExpiration = true;
-    options.Events.OnRedirectToLogin = delegate (global::Microsoft.AspNetCore.Authentication.RedirectContext<global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> context)
-    {
-        context.Response.StatusCode = 401;
-        return Task.CompletedTask;
-    };
+    options.Filters.AddService<MediaCdnViewDataFilter>();
 });
-builder.Services.AddShopDatabase(builder.Configuration);
-builder.Services.AddResponseCompression(delegate (global::Microsoft.AspNetCore.ResponseCompression.ResponseCompressionOptions options) { options.EnableForHttps = true; });
-builder.Services.AddRateLimiter(delegate (global::Microsoft.AspNetCore.RateLimiting.RateLimiterOptions options)
+builder.Services.AddAntiforgery(options =>
 {
-    options.AddPolicy("email-code", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
+    options.HeaderName = "RequestVerificationToken";
+});
+builder.Services.AddAuthorization();
+builder.Services.AddAuthentication("ShopCookie").AddCookie("ShopCookie",
+    options =>
     {
-        return RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        delegate (string _)
-        {
-            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(5), QueueLimit = 0, AutoReplenishment = true };
-        });
+        options.Cookie.Name = "Shop.Session";
+        options.Cookie.Path = "/";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin =
+            context =>
+            {
+                context.Response.StatusCode = 401;
+                return Task.CompletedTask;
+            };
     });
-    options.AddPolicy("account-password", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
+builder.Services.AddShopDatabase(builder.Configuration);
+builder.Services.AddResponseCompression(
+    options =>
     {
-        return RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        delegate (string _)
-        {
-            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
-        });
+        options.EnableForHttps = true;
     });
-    options.AddPolicy("product-feedback", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("email-code", context =>
     {
         return RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        delegate (string _)
-        {
-            return new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
-        });
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ =>
+            {
+                return new FixedWindowRateLimiterOptions
+                    { PermitLimit = 5, Window = TimeSpan.FromMinutes(5), QueueLimit = 0, AutoReplenishment = true };
+            });
     });
-    options.AddPolicy("order-tracking", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
+    options.AddPolicy("account-password", context =>
     {
         return RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        delegate (string _)
-        {
-            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
-        });
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ =>
+            {
+                return new FixedWindowRateLimiterOptions
+                    { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
+            });
     });
-    options.AddPolicy("contact-form", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
+    options.AddPolicy("product-feedback", context =>
     {
         return RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        delegate (string _)
-        {
-            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
-        });
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ =>
+            {
+                return new FixedWindowRateLimiterOptions
+                    { PermitLimit = 12, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
+            });
     });
-    options.AddPolicy("newsletter", delegate (global::Microsoft.AspNetCore.Http.HttpContext context)
+    options.AddPolicy("order-tracking", context =>
     {
         return RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        delegate (string _)
-        {
-            return new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
-        });
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ =>
+            {
+                return new FixedWindowRateLimiterOptions
+                    { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
+            });
+    });
+    options.AddPolicy("contact-form", context =>
+    {
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ =>
+            {
+                return new FixedWindowRateLimiterOptions
+                    { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
+            });
+    });
+    options.AddPolicy("newsletter", context =>
+    {
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ =>
+            {
+                return new FixedWindowRateLimiterOptions
+                    { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0, AutoReplenishment = true };
+            });
     });
 });
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
-builder.Services.AddScoped<Shop.Data.Application.Store.Contracts.IPaymentGateway, Shop.Services.UnconfiguredPaymentGateway>();
+builder.Services
+    .AddScoped<Shop.Data.Application.Store.Contracts.IPaymentGateway, Shop.Services.UnconfiguredPaymentGateway>();
 builder.Services.AddScoped<Shop.Data.Infrastructure.Payments.PaymentService>();
 builder.Services.AddScoped<Shop.Services.IMagazineContentSource, Shop.Services.DatabaseMagazineContentSource>();
 builder.Services.AddScoped<Shop.Services.DatabaseCatalogSource>();
-builder.Services.AddScoped<Shop.Services.ICatalogSource>(delegate (global::System.IServiceProvider services) { return services.GetRequiredService<Shop.Services.DatabaseCatalogSource>(); });
+builder.Services.AddScoped<Shop.Services.ICatalogSource>(services => { return services.GetRequiredService<Shop.Services.DatabaseCatalogSource>(); });
 builder.Services.AddScoped<Shop.Services.DatabaseSalesPlanSource>();
-builder.Services.AddScoped<Shop.Data.Application.Store.Contracts.ICheckoutSalesPlans>(delegate (global::System.IServiceProvider services) { return services.GetRequiredService<Shop.Services.DatabaseSalesPlanSource>(); });
-builder.Services.AddScoped<Shop.Services.IProductPurchaseConfigurationSource>(delegate (global::System.IServiceProvider services) { return services.GetRequiredService<Shop.Services.DatabaseSalesPlanSource>(); });
+builder.Services.AddScoped<Shop.Data.Application.Store.Contracts.ICheckoutSalesPlans>(
+    services => { return services.GetRequiredService<Shop.Services.DatabaseSalesPlanSource>(); });
+builder.Services.AddScoped<Shop.Services.IProductPurchaseConfigurationSource>(
+    services => { return services.GetRequiredService<Shop.Services.DatabaseSalesPlanSource>(); });
 builder.Services.AddScoped<Shop.Services.DatabaseProfilePageDataSource>();
-builder.Services.AddScoped<Shop.Services.IProfilePageDataSource>(delegate (global::System.IServiceProvider services) { return services.GetRequiredService<Shop.Services.DatabaseProfilePageDataSource>(); });
-builder.Services.AddScoped<Shop.Data.Application.Account.Contracts.IAccountStateQueryService,Shop.Data.Infrastructure.Account.AccountStateQueryService>();
-builder.Services.AddScoped<Shop.Data.Application.Account.Contracts.IAccountCheckoutData, Shop.Data.Infrastructure.Account.AccountCheckoutData>();
+builder.Services.AddScoped<Shop.Services.IProfilePageDataSource>(services => { return services.GetRequiredService<Shop.Services.DatabaseProfilePageDataSource>(); });
+builder.Services
+    .AddScoped<Shop.Data.Application.Account.Contracts.IAccountStateQueryService,
+        Shop.Data.Infrastructure.Account.AccountStateQueryService>();
+builder.Services
+    .AddScoped<Shop.Data.Application.Account.Contracts.IAccountCheckoutData,
+        Shop.Data.Infrastructure.Account.AccountCheckoutData>();
 var persianHtmlEncoderSettings = new TextEncoderSettings(UnicodeRanges.BasicLatin, UnicodeRanges.Arabic);
 persianHtmlEncoderSettings.AllowCharacter('\u200C');
-builder.Services.AddWebEncoders(delegate (global::Microsoft.Extensions.WebEncoders.WebEncoderOptions options) { options.TextEncoderSettings = persianHtmlEncoderSettings; });
+builder.Services.AddWebEncoders(options =>
+{
+    options.TextEncoderSettings = persianHtmlEncoderSettings;
+});
 builder.Services.Configure<Shop.Models.SeoMetadataOptions>(builder.Configuration.GetSection("Seo"));
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<Shop.Services.DatabaseSiteIdentitySource>();
 builder.Services.AddScoped<Shop.Middleware.SiteIdentityRequestContext>();
-builder.Services.AddScoped<Microsoft.Extensions.Options.IOptions<Shop.Models.SiteIdentityOptions>, Shop.Middleware.RequestSiteIdentityOptions>();
-builder.Services.AddOptions<Shop.Models.ApiClientOptions>().BindConfiguration("ApiClient").Validate(delegate (global::Shop.Models.ApiClientOptions options)
-{
-    return options.BasePath.StartsWith("~/", StringComparison.Ordinal)
-        && options.BasePath.EndsWith("/", StringComparison.Ordinal)
-        && !options.BasePath.Contains("..", StringComparison.Ordinal)
-        && !options.BasePath.Contains("?", StringComparison.Ordinal)
-        && !options.BasePath.Contains("#", StringComparison.Ordinal);
-},
+builder.Services
+    .AddScoped<Microsoft.Extensions.Options.IOptions<Shop.Models.SiteIdentityOptions>,
+        Shop.Middleware.RequestSiteIdentityOptions>();
+builder.Services.AddOptions<Shop.Models.ApiClientOptions>().BindConfiguration("ApiClient").Validate(
+    options => { return options.BasePath.StartsWith("~/", StringComparison.Ordinal)
+               && options.BasePath.EndsWith("/", StringComparison.Ordinal)
+               && !options.BasePath.Contains("..", StringComparison.Ordinal)
+               && !options.BasePath.Contains("?", StringComparison.Ordinal)
+               && !options.BasePath.Contains("#", StringComparison.Ordinal); },
     "ApiClient:BasePath must be a local application path ending in '/'.").Validate(
-    delegate (global::Shop.Models.ApiClientOptions options) { return options.TimeoutMilliseconds is >= 1000 and <= 120000; },
+    options => { return options.TimeoutMilliseconds is >= 1000 and <= 120000; },
     "ApiClient:TimeoutMilliseconds must be between 1000 and 120000.").ValidateOnStart();
-builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteOptions>(delegate (global::Microsoft.AspNetCore.Routing.RouteOptions options) { options.LowercaseUrls = true; });
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteOptions>(
+    options => { options.LowercaseUrls = true; });
 
 var app = builder.Build();
 if (Uri.TryCreate(builder.Configuration["Seo:SiteUrl"], UriKind.Absolute, out var canonicalSite)
@@ -127,7 +157,7 @@ if (Uri.TryCreate(builder.Configuration["Seo:SiteUrl"], UriKind.Absolute, out va
     && string.IsNullOrEmpty(canonicalSite.Query)
     && string.IsNullOrEmpty(canonicalSite.Fragment))
 {
-    app.Use(async delegate (global::Microsoft.AspNetCore.Http.HttpContext context, global::System.Func<global::System.Threading.Tasks.Task> next)
+    app.Use(async (context, next) =>
     {
         string requestHost = context.Request.Host.Host;
         bool localDevelopmentHost = app.Environment.IsDevelopment()
@@ -160,7 +190,7 @@ if (!app.Environment.IsDevelopment())
 app.UseResponseCompression();
 app.UseStaticFiles(new StaticFileOptions
 {
-    OnPrepareResponse = delegate (global::Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext context)
+    OnPrepareResponse = context =>
     {
         var contentType = context.Context.Response.ContentType ?? string.Empty;
         var maxAge = contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
@@ -172,7 +202,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseRouting();
 app.UseMiddleware<Shop.Middleware.SiteIdentityRequestMiddleware>();
-app.Use(async delegate (global::Microsoft.AspNetCore.Http.HttpContext context, global::System.Func<global::System.Threading.Tasks.Task> next)
+app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api"))
     {

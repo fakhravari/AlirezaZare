@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
@@ -20,7 +21,8 @@ public sealed class StoreContactMessageAdminData(ShopDbContext db) : IStoreConta
     }
 
     public async Task<(int Total, IReadOnlyList<ContactMessageAdminData> Items)> ReadMessagesAsync(string? status,
-        string search, DateTime? fromUtc, DateTime? untilUtc, int offset, int pageSize, CancellationToken cancellationToken)
+        string search, DateTime? fromUtc, DateTime? untilUtc, int offset, int pageSize,
+        CancellationToken cancellationToken)
     {
         var query = db.StoreContactMessages.AsNoTracking().AsQueryable();
         if (!string.IsNullOrEmpty(status)) query = query.Where(item => item.StatusReference.Code == status);
@@ -28,7 +30,8 @@ public sealed class StoreContactMessageAdminData(ShopDbContext db) : IStoreConta
         if (untilUtc.HasValue) query = query.Where(item => item.CreatedAtUtc < untilUtc.Value);
         if (search.Length > 0)
             query = query.WhereSearch(item => item.Name.Contains(search) || item.Phone.Contains(search) ||
-                item.Email != null && item.Email.Contains(search) || item.Message.Contains(search));
+                                              item.Email != null && item.Email.Contains(search) ||
+                                              item.Message.Contains(search));
         int total = await query.CountAsync(cancellationToken);
         var items = await query.OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.Id)
             .Skip(offset).Take(pageSize)
@@ -68,12 +71,16 @@ public sealed class StoreContactMessageAdminData(ShopDbContext db) : IStoreConta
         item.IdStatus = status.Id;
         await db.SaveChangesAsync(cancellationToken);
         return new ContactMessageAdminData(item.Id, item.Name, item.Phone, item.Email, item.SubjectKey, item.Message,
-            status.Code, status.NameFa, item.AdminReply, item.RepliedAtUtc, item.ReplyEmailSentAtUtc, item.CreatedAtUtc);
+            status.Code, status.NameFa, item.AdminReply, item.RepliedAtUtc, item.ReplyEmailSentAtUtc,
+            item.CreatedAtUtc);
     }
 
-    public async Task MarkReplyEmailSentAsync(decimal id, DateTime repliedAtUtc, string reply, CancellationToken cancellationToken)
+    public async Task MarkReplyEmailSentAsync(decimal id, DateTime repliedAtUtc, string reply,
+        CancellationToken cancellationToken)
     {
-        await db.StoreContactMessages.Where(message => message.Id == id && message.RepliedAtUtc == repliedAtUtc && message.AdminReply == reply)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(message => message.ReplyEmailSentAtUtc, DateTime.UtcNow), cancellationToken);
+        await db.StoreContactMessages.Where(message =>
+                message.Id == id && message.RepliedAtUtc == repliedAtUtc && message.AdminReply == reply)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(message => message.ReplyEmailSentAtUtc, DateTime.UtcNow),
+                cancellationToken);
     }
 }

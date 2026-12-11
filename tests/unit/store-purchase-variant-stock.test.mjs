@@ -89,3 +89,19 @@ test('checkout displays the saved order and starts payment for that order', {ski
   assert.match(await page.locator('#paymentStatus').innerText(), /درگاه در دسترس نیست/);
   assert.equal(await page.locator('#finalPayment').isEnabled(), true);
 });
+
+test('checkout does not offer another payment when a receipt awaits review', {skip: !existsSync(chromium.executablePath())}, async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('https://example.test/Checkout?orderId=77', route => route.fulfill({body: '<main class="invoice-page"><div id="checkoutAddressPreview"></div><div id="checkoutPaymentMethod"></div><div id="savedOrderItems"></div><div id="savedOrderSummary"></div><button id="finalPayment" disabled>پرداخت</button><p id="paymentStatus"></p></main>', contentType: 'text/html'}));
+  await page.goto('https://example.test/Checkout?orderId=77');
+  await page.evaluate(() => {
+    const order = {id: 77, number: '77', status: 'pending-payment', paymentStatusId: 4, paymentMethod: 'zarinpal', subtotalAmount: 100, totalAmount: 100, items: []};
+    window.HNUI = {ready: callback => callback(), mount: (_name, _root, callback) => callback(), storage: {get: () => '', hydrate() {}}, cart: {read: () => []}, auth: {isLoggedIn: () => true}, formatNumber: String, setMessage: (node, message) => {if (node) node.textContent = message;}, api: {request: async () => ({ok: true, json: async () => ({orders: [order], addresses: []})})}};
+  });
+  await page.addScriptTag({path: 'Shop/wwwroot/shop/js/store/order-price-components.js'});
+  await page.addScriptTag({path: 'Shop/wwwroot/shop/js/pages/checkout.js'});
+  await page.waitForFunction(() => document.querySelector('#paymentStatus').textContent.includes('در انتظار بررسی'));
+  assert.equal(await page.locator('#finalPayment').isDisabled(), true);
+});

@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
@@ -12,29 +13,30 @@ public sealed class StoreAccountMessageAdminData(ShopDbContext db) : IStoreAccou
         CancellationToken cancellationToken)
     {
         return await db.AccountProfiles.AsNoTracking()
-        .WhereSearch(profile => profile.Email.Contains(search) || profile.FirstName.Contains(search) ||
-                          profile.LastName.Contains(search))
-        .OrderBy(profile => profile.FirstName).ThenBy(profile => profile.LastName).Take(20)
-        .Select(profile => new AdminCustomerMatchData(profile.Id, profile.Email, profile.FirstName, profile.LastName))
-        .ToListAsync(cancellationToken);
+            .WhereSearch(profile => profile.Email.Contains(search) || profile.FirstName.Contains(search) ||
+                                    profile.LastName.Contains(search))
+            .OrderBy(profile => profile.FirstName).ThenBy(profile => profile.LastName).Take(20)
+            .Select(profile =>
+                new AdminCustomerMatchData(profile.Id, profile.Email, profile.FirstName, profile.LastName))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<(int Total, IReadOnlyList<AdminAccountMessageData> Items)> ReadMessagesAsync(string search,
         DateTime? fromUtc, DateTime? untilUtc, int offset, int pageSize, CancellationToken cancellationToken)
     {
-        var query = db.AccountMessages.AsNoTracking().Join(db.AccountProfiles.AsNoTracking(), message => message.IdProfile,
-            profile => profile.Id, (message, profile) => new { message, profile });
-        if (fromUtc.HasValue) query = query.Where(row => row.message.CreatedAtUtc >= fromUtc.Value);
-        if (untilUtc.HasValue) query = query.Where(row => row.message.CreatedAtUtc < untilUtc.Value);
+        var query = db.AccountMessages.AsNoTracking();
+        if (fromUtc.HasValue) query = query.Where(message => message.CreatedAtUtc >= fromUtc.Value);
+        if (untilUtc.HasValue) query = query.Where(message => message.CreatedAtUtc < untilUtc.Value);
         if (search.Length > 0)
-            query = query.WhereSearch(row => row.profile.Email.Contains(search) || row.profile.FirstName.Contains(search) ||
-                                       row.profile.LastName.Contains(search));
+            query = query.WhereSearch(message =>
+                message.Profile.Email.Contains(search) || message.Profile.FirstName.Contains(search) ||
+                message.Profile.LastName.Contains(search));
         int total = await query.CountAsync(cancellationToken);
-        var items = await query.OrderByDescending(row => row.message.CreatedAtUtc)
-            .ThenByDescending(row => row.message.Id).Skip(offset).Take(pageSize)
-            .Select(row => new AdminAccountMessageData(row.message.Id, row.message.Title, row.message.Category,
-                row.message.Body, row.message.IsRead, row.message.CreatedAtUtc, row.profile.Id, row.profile.Email,
-                row.profile.FirstName, row.profile.LastName)).ToListAsync(cancellationToken);
+        var items = await query.OrderByDescending(message => message.CreatedAtUtc)
+            .ThenByDescending(message => message.Id).Skip(offset).Take(pageSize)
+            .Select(message => new AdminAccountMessageData(message.Id, message.Title, message.Category,
+                message.Body, message.IsRead, message.CreatedAtUtc, message.Profile.Id, message.Profile.Email,
+                message.Profile.FirstName, message.Profile.LastName)).ToListAsync(cancellationToken);
         return (total, items);
     }
 

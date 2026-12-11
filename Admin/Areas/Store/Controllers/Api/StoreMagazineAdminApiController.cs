@@ -1,7 +1,9 @@
+using Shop.Data.Application.Store.Models;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store.Contracts;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Store.Controllers.Api;
 
@@ -19,13 +21,14 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     [HttpPost("references/{kind}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReference(string kind, [FromBody] ReferenceInput input, CancellationToken ct)
     {
-        if (!ValidReferenceKind(kind) || string.IsNullOrWhiteSpace(input.Value) || input.Value.Trim().Length > ReferenceLimit(kind))
+        if (!ValidReferenceKind(kind) || string.IsNullOrWhiteSpace(input.Value) ||
+            input.Value.Trim().Length > ReferenceLimit(kind))
             return BadRequest(new { title = "نوع مرجع یا مقدار واردشده معتبر نیست." });
         var result = await data.AddReferenceAsync(kind, input.Value.Trim(), input.ArticleId, ct);
         return result switch
         {
-            MagazineReferenceAddResult.AddedAndLinked => Ok(new { message = "مقدار مرجع به مقاله متصل شد." }),
-            MagazineReferenceAddResult.ArticleNotFound => NotFound(new { title = "مقالهٔ انتخاب‌شده پیدا نشد." }),
+            MagazineReferenceAddStatus.AddedAndLinked => Ok(new { message = "مقدار مرجع به مقاله متصل شد." }),
+            MagazineReferenceAddStatus.ArticleNotFound => NotFound(new { title = "مقالهٔ انتخاب‌شده پیدا نشد." }),
             _ => BadRequest(new { title = "نوع مرجع معتبر نیست." })
         };
     }
@@ -36,9 +39,10 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
         var result = await data.DeleteReferenceAsync(kind, value, ct);
         return result switch
         {
-            MagazineReferenceDeleteResult.Deleted => Ok(new { message = "مقدار مرجع حذف شد." }),
-            MagazineReferenceDeleteResult.NotFound => NotFound(),
-            MagazineReferenceDeleteResult.InUse => Conflict(new { title = "این مقدار به مقاله متصل است و قابل حذف نیست." }),
+            MagazineReferenceDeleteStatus.Deleted => Ok(new { message = "مقدار مرجع حذف شد." }),
+            MagazineReferenceDeleteStatus.NotFound => NotFound(),
+            MagazineReferenceDeleteStatus.InUse => Conflict(new
+                { title = "این مقدار به مقاله متصل است و قابل حذف نیست." }),
             _ => BadRequest(new { title = "نوع مرجع معتبر نیست." })
         };
     }
@@ -46,10 +50,15 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct)
     {
-        return Ok((await data.ReadArticlesAsync(ct)).Select(delegate (global::Shop.Data.Application.Store.Contracts.MagazineArticleListData article)
-        {
-            return new { article.Id, article.ArticleKey, article.Title, article.Category, article.IsPublished, Count = article.SectionCount };
-        }));
+        return Ok((await data.ReadArticlesAsync(ct)).Select(
+            article =>
+            {
+                return new
+                {
+                    article.Id, article.ArticleKey, article.Title, article.Category, article.IsPublished,
+                    Count = article.SectionCount
+                };
+            }));
     }
 
     [HttpGet("{id:long}")]
@@ -64,7 +73,8 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
                 article.Kicker, article.Branch, article.Topic, article.Area,
                 article.HeroImagePath, article.ContentImagePath,
                 article.ReadTimeMinutes, article.ReadTimeText, article.Lead, article.Conclusion, article.IsPublished,
-                article.Sections.Select(delegate (global::Shop.Data.Application.Store.Contracts.MagazineArticleSectionData s) { return new SectionInput(s.Heading, s.Body); }).ToList()));
+                article.Sections
+                    .Select(s => { return new SectionInput(s.Heading, s.Body); }).ToList()));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -89,10 +99,9 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
             (input.Author?.Length ?? 0) > 200 || (input.Kicker?.Length ?? 0) > 300 ||
             (input.HeroImagePath?.Length ?? 0) > 1000 || (input.ContentImagePath?.Length ?? 0) > 1000 ||
             input.ReadTimeMinutes is < 1 or > 180 || (input.Sections?.Count ?? 0) > 40 ||
-            (input.Sections ?? []).Any(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMagazineAdminApiController.SectionInput s)
-            {
-                return string.IsNullOrWhiteSpace(s.Heading) || s.Heading.Trim().Length > 300 || string.IsNullOrWhiteSpace(s.Body);
-            }))
+            (input.Sections ?? []).Any(
+                s => { return string.IsNullOrWhiteSpace(s.Heading) || s.Heading.Trim().Length > 300 ||
+                           string.IsNullOrWhiteSpace(s.Body); }))
             return BadRequest(new { title = "اطلاعات مقاله یا بخش‌های آن معتبر نیست." });
 
         if (string.IsNullOrWhiteSpace(input.Branch) || input.Branch.Trim().Length > 160 ||
@@ -104,10 +113,9 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
             Clean(input.Author), Clean(input.Kicker), input.Branch.Trim(), input.Topic.Trim(), input.Area.Trim(),
             Clean(input.HeroImagePath), Clean(input.ContentImagePath), input.ReadTimeMinutes, Clean(input.ReadTimeText),
             Clean(input.Lead), Clean(input.Conclusion), input.IsPublished,
-            (input.Sections ?? []).Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMagazineAdminApiController.SectionInput section)
-            {
-                return new MagazineArticleSectionData(section.Heading.Trim(), section.Body.Trim());
-            }).ToArray());
+            (input.Sections ?? [])
+            .Select(
+                section => { return new MagazineArticleSectionData(section.Heading.Trim(), section.Body.Trim()); }).ToArray());
         var result = await data.SaveArticleAsync(id, update, ct);
         if (result.Kind == MagazineArticleSaveResultKind.DuplicateKey)
             return Conflict(new { title = "این نشانی مقاله قبلاً استفاده شده است." });
@@ -121,8 +129,8 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
         var result = await data.DeleteArticleAsync(id, ct);
-        if (result == MagazineArticleDeleteResult.NotFound) return NotFound();
-        if (result == MagazineArticleDeleteResult.HasInteractions)
+        if (result == MagazineArticleDeleteStatus.NotFound) return NotFound();
+        if (result == MagazineArticleDeleteStatus.HasInteractions)
             return Conflict(new { title = "برای مقاله تعامل کاربر ثبت شده است؛ ابتدا انتشار آن را غیرفعال کنید." });
         return Ok(new { message = "مقاله حذف شد." });
     }
@@ -151,6 +159,7 @@ public sealed class StoreMagazineAdminApiController(IStoreMagazineAdminData data
     }
 
     public sealed record SectionInput(string Heading, string Body);
+
     public sealed record ReferenceInput(string? Value, decimal ArticleId);
 
     public sealed record ArticleInput(

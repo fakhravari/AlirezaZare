@@ -26,7 +26,10 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
             .Select(x => new { x.Id, Label = x.Company.Name + " / " + x.Name + " (" + x.Code + ")" })
             .ToListAsync(ct);
         long? defaultWarehouseId = await ReadDefaultSalesWarehouseIdAsync(fullAccess, allowedWarehouseIds, ct);
-        return new { items = warehouses, defaultWarehouseId, warehouseAccess = fullAccess || allowedWarehouseIds.Count > 0 };
+        return new
+        {
+            items = warehouses, defaultWarehouseId, warehouseAccess = fullAccess || allowedWarehouseIds.Count > 0
+        };
     }
 
     public async Task<long?> ReadDefaultSalesWarehouseIdAsync(bool fullAccess,
@@ -35,7 +38,8 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         long? configured = await db.StoreSiteIdentities.AsNoTracking().Where(x => x.Id == 1)
             .Select(x => x.IdWarehouse).SingleOrDefaultAsync(ct);
         var warehouses = db.Warehouses.AsNoTracking().Where(x => x.IsActive && x.Company.IsActive &&
-            x.IsSalesWarehouse && (fullAccess || allowedWarehouseIds.Contains(x.Id)));
+                                                                 x.IsSalesWarehouse &&
+                                                                 (fullAccess || allowedWarehouseIds.Contains(x.Id)));
         return configured.HasValue && await warehouses.AnyAsync(x => x.Id == configured.Value, ct) ? configured : null;
     }
 
@@ -54,9 +58,11 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
             .GroupBy(_ => 1).Select(group => new { Revenue = group.Sum(x => x.TotalAmount) })
             .SingleOrDefaultAsync(ct);
         int ordersWithoutVerifiedPayment = await db.StoreCustomerOrders.CountAsync(order =>
-            order.CreatedAtUtc >= start && order.CreatedAtUtc < end && SalesStatuses.Contains(order.StatusReference.NameEn) &&
+            order.CreatedAtUtc >= start && order.CreatedAtUtc < end &&
+            SalesStatuses.Contains(order.StatusReference.NameEn) &&
             !db.StoreOrderPayments.Any(payment => payment.IdOrder == order.Id &&
-                payment.IdStatus == OrderPaymentStatus.Paid && payment.Amount == order.TotalAmount), ct);
+                                                  payment.IdStatus == OrderPaymentStatus.Paid &&
+                                                  payment.Amount == order.TotalAmount), ct);
         var daily = await orders.GroupBy(x => x.CreatedAtUtc.Date).Select(group => new
         {
             Date = group.Key, OrderCount = group.Count(), Revenue = group.Sum(x => x.TotalAmount),
@@ -82,36 +88,23 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         };
     }
 
-    public async Task<object> ReadProductsAsync(DateTime start, DateTime end, long? warehouseId, int page, int pageSize, bool fullAccess, long[] allowedWarehouseIds, CancellationToken cancellationToken)
+    public async Task<object> ReadProductsAsync(DateTime start, DateTime end, long? warehouseId, int page, int pageSize,
+        bool fullAccess, long[] allowedWarehouseIds, CancellationToken cancellationToken)
     {
-        var sold = db.StoreCustomerOrderItems
-            .AsNoTracking()
-            .Join(
-                PaidOrders(),
-                item => item.IdOrder,
-                order => order.Id,
-                (item, order) => new { item, order })
-            .Join(
-                db.Products.AsNoTracking(),
-                itemOrder => itemOrder.item.IdProduct,
-                product => product.Id,
-                (itemOrder, product) => new { itemOrder.item, itemOrder.order, product })
-            .Join(
-                db.StorePriceVersions.AsNoTracking(),
-                itemOrderProduct => itemOrderProduct.item.IdPriceVersion,
-                price => price.Id,
-                (itemOrderProduct, price) => new
+        var sold = PaidOrders()
+            .SelectMany(order => order.Items, (order, item) => new { item, order })
+            .Select(itemOrder => new
                 {
-                    itemOrderProduct.item,
-                    itemOrderProduct.order,
-                    itemOrderProduct.product,
-                    UnitAmount = price.FinalPriceAmount +
-                        (db.StoreOrderAccessories
-                            .Where(accessory => accessory.IdOrder == itemOrderProduct.item.IdOrder &&
-                                                accessory.IdProduct == itemOrderProduct.item.IdProduct &&
-                                                accessory.IdSalesPlan == itemOrderProduct.item.IdSalesPlan)
-                            .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
-                            .Sum() ?? 0m)
+                    itemOrder.item,
+                    itemOrder.order,
+                    product = itemOrder.item.Product,
+                    UnitAmount = itemOrder.item.PriceVersion.FinalPriceAmount +
+                                 (db.StoreOrderAccessories
+                                     .Where(accessory => accessory.IdOrder == itemOrder.item.IdOrder &&
+                                                         accessory.IdProduct == itemOrder.item.IdProduct &&
+                                                         accessory.IdSalesPlan == itemOrder.item.IdSalesPlan)
+                                     .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
+                                     .Sum() ?? 0m)
                 })
             .Where(itemDetails => itemDetails.order.CreatedAtUtc >= start && itemDetails.order.CreatedAtUtc < end)
             .GroupBy(itemDetails => new { itemDetails.item.IdProduct, ProductName = itemDetails.product.NameFa })
@@ -124,28 +117,19 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
                 OrderCount = productGroup.Select(itemDetails => itemDetails.item.IdOrder).Distinct().Count()
             });
         int total = await sold.Select(x => x.ProductId).Distinct().CountAsync(cancellationToken);
-        var previous = await db.StoreCustomerOrderItems
-            .AsNoTracking()
-            .Join(
-                PaidOrders(),
-                item => item.IdOrder,
-                order => order.Id,
-                (item, order) => new { item, order })
-            .Join(
-                db.StorePriceVersions.AsNoTracking(),
-                itemOrder => itemOrder.item.IdPriceVersion,
-                price => price.Id,
-                (itemOrder, price) => new
+        var previous = await PaidOrders()
+            .SelectMany(order => order.Items, (order, item) => new { item, order })
+            .Select(itemOrder => new
                 {
                     itemOrder.item,
                     itemOrder.order,
-                    UnitAmount = price.FinalPriceAmount +
-                        (db.StoreOrderAccessories
-                            .Where(accessory => accessory.IdOrder == itemOrder.item.IdOrder &&
-                                                accessory.IdProduct == itemOrder.item.IdProduct &&
-                                                accessory.IdSalesPlan == itemOrder.item.IdSalesPlan)
-                            .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
-                            .Sum() ?? 0m)
+                    UnitAmount = itemOrder.item.PriceVersion.FinalPriceAmount +
+                                 (db.StoreOrderAccessories
+                                     .Where(accessory => accessory.IdOrder == itemOrder.item.IdOrder &&
+                                                         accessory.IdProduct == itemOrder.item.IdProduct &&
+                                                         accessory.IdSalesPlan == itemOrder.item.IdSalesPlan)
+                                     .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
+                                     .Sum() ?? 0m)
                 })
             .Where(itemDetails =>
                 itemDetails.order.CreatedAtUtc >= start.AddDays(-((end - start).Days)) &&
@@ -170,13 +154,8 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
 
         decimal revenue = values.Sum(x => x.Revenue);
         decimal totalRevenue = await sold.Select(x => x.Revenue).SumAsync(cancellationToken);
-        int totalQuantity = await db.StoreCustomerOrderItems
-            .AsNoTracking()
-            .Join(
-                PaidOrders(),
-                item => item.IdOrder,
-                order => order.Id,
-                (item, order) => new { item, order })
+        int totalQuantity = await PaidOrders()
+            .SelectMany(order => order.Items, (order, item) => new { item, order })
             .Where(itemOrder => itemOrder.order.CreatedAtUtc >= start && itemOrder.order.CreatedAtUtc < end)
             .Select(itemOrder => itemOrder.item.Quantity)
             .SumAsync(cancellationToken);
@@ -209,11 +188,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
     {
         var currentOrders = PaidOrders().Where(x => x.CreatedAtUtc >= start && x.CreatedAtUtc < end);
         var grouped = currentOrders
-            .Join(
-                db.AccountProfiles.AsNoTracking(),
-                order => order.IdProfile,
-                profile => profile.Id,
-                (order, profile) => new { order, profile })
+            .Select(order => new { order, profile = order.Profile })
             .GroupBy(orderProfile => new
             {
                 orderProfile.profile.Id,
@@ -233,7 +208,8 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         int total = await grouped.CountAsync(cancellationToken);
         var firstPurchase = PaidOrders().GroupBy(x => x.IdProfile).Select(group =>
             new { CustomerId = group.Key, FirstPurchase = group.Min(x => x.CreatedAtUtc) });
-        int newBuyerCount = await firstPurchase.CountAsync(x => x.FirstPurchase >= start && x.FirstPurchase < end, cancellationToken);
+        int newBuyerCount =
+            await firstPurchase.CountAsync(x => x.FirstPurchase >= start && x.FirstPurchase < end, cancellationToken);
         int repeatBuyerCount = await grouped.CountAsync(x => x.OrderCount > 1, cancellationToken);
         decimal revenue = await currentOrders.SumAsync(x => (decimal?)x.TotalAmount, cancellationToken) ?? 0;
         int previousBuyers = await PaidOrders()
@@ -268,7 +244,8 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         };
     }
 
-    public async Task<object> ReadInventoryAsync(DateTime start, DateTime end, long? warehouseId, int page, int pageSize, bool fullAccess, long[] allowedWarehouseIds, CancellationToken cancellationToken)
+    public async Task<object> ReadInventoryAsync(DateTime start, DateTime end, long? warehouseId, int page,
+        int pageSize, bool fullAccess, long[] allowedWarehouseIds, CancellationToken cancellationToken)
     {
         var balances = db.StockBalances.AsNoTracking().Where(x =>
             x.Warehouse.IsActive && x.Warehouse.Company.IsActive && x.Warehouse.IsSalesWarehouse
@@ -330,7 +307,9 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         };
     }
 
-    public async Task<object?> ReadDetailsAsync(string detail, long id, DateTime start, DateTime end, long? warehouseId, long? salesPlanReferenceId, int page, int pageSize, bool fullAccess, long[] allowedWarehouseIds, CancellationToken cancellationToken)
+    public async Task<object?> ReadDetailsAsync(string detail, long id, DateTime start, DateTime end, long? warehouseId,
+        long? salesPlanReferenceId, int page, int pageSize, bool fullAccess, long[] allowedWarehouseIds,
+        CancellationToken cancellationToken)
     {
         if (id <= 0) return null;
 
@@ -338,7 +317,8 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         {
             "product-orders" => await GetProductOrders(id, start, end, page, pageSize, cancellationToken),
             "customer-orders" => await GetCustomerOrders(id, start, end, page, pageSize, cancellationToken),
-            "inventory-movements" => await GetInventoryMovements(id, start, end, warehouseId, salesPlanReferenceId, page, pageSize, fullAccess, allowedWarehouseIds, cancellationToken),
+            "inventory-movements" => await GetInventoryMovements(id, start, end, warehouseId, salesPlanReferenceId,
+                page, pageSize, fullAccess, allowedWarehouseIds, cancellationToken),
             _ => null
         };
 
@@ -350,32 +330,20 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
     {
         var query = PaidOrders()
             .Where(order => order.CreatedAtUtc >= start && order.CreatedAtUtc < end)
-            .Join(
-                db.StoreCustomerOrderItems.AsNoTracking().Where(item => item.IdProduct == productId),
-                order => order.Id,
-                item => item.IdOrder,
-                (order, item) => new { order, item })
-            .Join(
-                db.AccountProfiles.AsNoTracking(),
-                orderItem => orderItem.order.IdProfile,
-                profile => profile.Id,
-                (orderItem, profile) => new { orderItem.order, orderItem.item, profile })
-            .Join(
-                db.StorePriceVersions.AsNoTracking(),
-                orderItemProfile => orderItemProfile.item.IdPriceVersion,
-                price => price.Id,
-                (orderItemProfile, price) => new
+            .SelectMany(order => order.Items.Where(item => item.IdProduct == productId), (order, item) => new { order, item })
+            .Select(orderItem => new { orderItem.order, orderItem.item, profile = orderItem.order.Profile })
+            .Select(orderItemProfile => new
                 {
                     orderItemProfile.order,
                     orderItemProfile.item,
                     orderItemProfile.profile,
-                    UnitAmount = price.FinalPriceAmount +
-                        (db.StoreOrderAccessories
-                            .Where(accessory => accessory.IdOrder == orderItemProfile.item.IdOrder &&
-                                                accessory.IdProduct == orderItemProfile.item.IdProduct &&
-                                                accessory.IdSalesPlan == orderItemProfile.item.IdSalesPlan)
-                            .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
-                            .Sum() ?? 0m)
+                    UnitAmount = orderItemProfile.item.PriceVersion.FinalPriceAmount +
+                                 (db.StoreOrderAccessories
+                                     .Where(accessory => accessory.IdOrder == orderItemProfile.item.IdOrder &&
+                                                         accessory.IdProduct == orderItemProfile.item.IdProduct &&
+                                                         accessory.IdSalesPlan == orderItemProfile.item.IdSalesPlan)
+                                     .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
+                                     .Sum() ?? 0m)
                 })
             .OrderByDescending(orderItemDetails => orderItemDetails.order.CreatedAtUtc)
             .Select(orderItemDetails => new
@@ -435,21 +403,13 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
         };
     }
 
-    private async Task<object> GetInventoryMovements(long inventoryItemId, DateTime start, DateTime end, long? warehouseId, long? salesPlanReferenceId, int page, int pageSize, bool fullAccess, long[] allowedWarehouseIds, CancellationToken cancellationToken)
+    private async Task<object> GetInventoryMovements(long inventoryItemId, DateTime start, DateTime end,
+        long? warehouseId, long? salesPlanReferenceId, int page, int pageSize, bool fullAccess,
+        long[] allowedWarehouseIds, CancellationToken cancellationToken)
     {
         var query = db.WarehouseStockMovements
             .AsNoTracking()
-            .Join(
-                db.Warehouses.AsNoTracking(),
-                movement => movement.IdWarehouse,
-                warehouse => warehouse.Id,
-                (movement, warehouse) => new { movement, warehouse })
-            .Join(
-                db.Companies.AsNoTracking(),
-                movementWarehouse => movementWarehouse.warehouse.IdCompany,
-                company => company.Id,
-                (movementWarehouse, company) => new { movementWarehouse.movement, movementWarehouse.warehouse,
-                    company })
+            .Select(movement => new { movement, warehouse = movement.Warehouse, company = movement.Warehouse.Company })
             .Where(movementDetails =>
                 movementDetails.movement.IdInventoryItem == inventoryItemId &&
                 movementDetails.movement.OccurredAtUtc >= start && movementDetails.movement.OccurredAtUtc < end &&
@@ -491,15 +451,18 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
 
     private static object[] DetailColumns(params (string Key, string Label)[] columns)
     {
-        return columns.Select(delegate ((string Key, string Label) column) { return (object)new { key = column.Key, label = column.Label }; }).ToArray();
+        return columns.Select(column =>
+        {
+            return (object)new { key = column.Key, label = column.Label };
+        }).ToArray();
     }
 
     private IQueryable<StoreCustomerOrderReference> PaidOrders()
     {
         return db.StoreCustomerOrders.AsNoTracking().Where(order =>
-        SalesStatuses.Contains(order.StatusReference.NameEn) && db.StoreOrderPayments.Any(payment =>
-            payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid &&
-            payment.Amount == order.TotalAmount));
+            SalesStatuses.Contains(order.StatusReference.NameEn) && db.StoreOrderPayments.Any(payment =>
+                payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid &&
+                payment.Amount == order.TotalAmount));
     }
 
     private static decimal ChangePercent(decimal current, decimal previous)

@@ -16,17 +16,14 @@ public sealed record MagazineIndexViewModel(IReadOnlyList<MagazineArchivePost> P
 {
     public int TotalCount
     {
-        get
-        {
-            return Posts.Count;
-        }
+        get { return Posts.Count; }
     }
 
     public int BuyingCount
     {
         get
         {
-            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "buying"; });
+            return Posts.Count(post => { return post.Branch == "buying"; });
         }
     }
 
@@ -34,7 +31,7 @@ public sealed record MagazineIndexViewModel(IReadOnlyList<MagazineArchivePost> P
     {
         get
         {
-            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "education"; });
+            return Posts.Count(post => { return post.Branch == "education"; });
         }
     }
 
@@ -42,7 +39,7 @@ public sealed record MagazineIndexViewModel(IReadOnlyList<MagazineArchivePost> P
     {
         get
         {
-            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Branch == "safety"; });
+            return Posts.Count(post => { return post.Branch == "safety"; });
         }
     }
 
@@ -50,7 +47,7 @@ public sealed record MagazineIndexViewModel(IReadOnlyList<MagazineArchivePost> P
     {
         get
         {
-            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "tools"; });
+            return Posts.Count(post => { return post.Area == "tools"; });
         }
     }
 
@@ -58,7 +55,7 @@ public sealed record MagazineIndexViewModel(IReadOnlyList<MagazineArchivePost> P
     {
         get
         {
-            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "electrical"; });
+            return Posts.Count(post => { return post.Area == "electrical"; });
         }
     }
 
@@ -66,7 +63,7 @@ public sealed record MagazineIndexViewModel(IReadOnlyList<MagazineArchivePost> P
     {
         get
         {
-            return Posts.Count(delegate (global::Shop.Models.MagazineArchivePost post) { return post.Area == "workshop"; });
+            return Posts.Count(post => { return post.Area == "workshop"; });
         }
     }
 }

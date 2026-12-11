@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Warehouse.Entities;
 
 public sealed class VoucherType
@@ -14,6 +16,9 @@ public sealed class VoucherType
 
 public sealed class WarehouseUnit
 {
+    [JsonIgnore]
+    public WarehouseUnit? Parent { get; set; }
+
     public long Id { get; set; }
     public string TreePathIds { get; set; } = string.Empty;
     public string TreePathNames { get; set; } = string.Empty;
@@ -26,6 +31,9 @@ public sealed class WarehouseUnit
 
 public sealed class WarehouseParty
 {
+    [JsonIgnore]
+    public Warehouse? Warehouse { get; set; }
+
     public long Id { get; set; }
     public long? IdWarehouse { get; set; }
     public string PartyType { get; set; } = "Other";
@@ -38,6 +46,12 @@ public sealed class WarehouseParty
 
 public sealed class WarehouseProductUnit
 {
+    [JsonIgnore]
+    public WarehouseProduct Product { get; set; } = null!;
+
+    [JsonIgnore]
+    public WarehouseUnit Unit { get; set; } = null!;
+
     public long Id { get; set; }
     public decimal IdProduct { get; set; }
     public long IdUnit { get; set; }

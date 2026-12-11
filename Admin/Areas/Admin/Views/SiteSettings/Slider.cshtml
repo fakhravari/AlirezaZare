@@ -7,7 +7,9 @@
     <section class="panel panel-default" data-media-library data-media-library-kind="slider" aria-labelledby="slider-library-title">
         <div class="panel-heading">
             <h2 id="slider-library-title" class="panel-title">مدیریت بنرها</h2>
-            <div class="panel-heading-btn"><button class="btn btn-default btn-sm" type="button" data-media-library-refresh>بازخوانی فهرست</button></div>
+            <div class="panel-heading-btn">
+                <button class="btn btn-default btn-sm" type="button" data-media-library-refresh>بازخوانی فهرست</button>
+            </div>
         </div>
         <div class="panel-body">
             <form class="visually-hidden" data-media-library-token>@Html.AntiForgeryToken()</form>
@@ -27,7 +29,11 @@
                                 <button type="button" class="btn btn-primary mb-3" data-slider-add="@device.Key"><i class="fa fa-plus ms-1" aria-hidden="true"></i>ثبت بنر @device.Label</button>
                                 <div class="table-responsive">
                                     <table class="table table-striped table-hover align-middle" data-slider-table="@device.Key" data-admin-datatable>
-                                        <thead><tr><th>تصویر</th><th>عنوان</th><th>نشانی مقصد</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                                        <thead>
+                                        <tr>
+                                            <th>عملیات</th><th>تصویر</th><th>عنوان</th><th>نشانی مقصد</th><th>وضعیت</th>
+                                        </tr>
+                                        </thead>
                                         <tbody data-slider-items="@device.Key"></tbody>
                                     </table>
                                 </div>
@@ -45,21 +51,31 @@
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content" data-slider-form enctype="multipart/form-data">
             @Html.AntiForgeryToken()
-            <input type="hidden" name="id" />
-            <input type="hidden" name="device" value="mobile" />
-            <input type="hidden" name="kind" value="slider" />
-            <input type="hidden" name="showOnMobile" />
-            <input type="hidden" name="showOnDesktop" />
-            <input type="hidden" name="isActive" value="true" />
-            <div class="modal-header"><h2 class="modal-title fs-5" id="slider-editor-title">ثبت بنر</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button></div>
+            <input type="hidden" name="id"/>
+            <input type="hidden" name="device" value="mobile"/>
+            <input type="hidden" name="kind" value="slider"/>
+            <input type="hidden" name="showOnMobile"/>
+            <input type="hidden" name="showOnDesktop"/>
+            <input type="hidden" name="isActive" value="true"/>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="slider-editor-title">ثبت بنر</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
+            </div>
             <div class="modal-body">
-                <label class="form-label mt-3" for="slider-editor-title-input">عنوان بنر</label><input id="slider-editor-title-input" name="title" class="form-control" maxlength="200" required />
-                <label class="form-label mt-3" for="slider-editor-url">نشانی مقصد</label><input id="slider-editor-url" name="url" class="form-control" dir="ltr" maxlength="1000" required placeholder="/products یا نشانی کامل" />
-                <div data-slider-file-field><label class="form-label mt-3" for="slider-editor-file">تصویر بنر</label><input id="slider-editor-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" class="form-control" /><small class="form-text text-muted">JPEG، PNG یا WebP؛ حداکثر ۱۰ مگابایت</small></div>
-                <div data-slider-active-field hidden><label class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" data-slider-active /><span class="form-check-label">بنر فعال باشد</span></label></div>
+                <label class="form-label mt-3" for="slider-editor-title-input">عنوان بنر</label><input id="slider-editor-title-input" name="title" class="form-control" maxlength="200" required/>
+                <label class="form-label mt-3" for="slider-editor-url">نشانی مقصد</label><input id="slider-editor-url" name="url" class="form-control" dir="ltr" maxlength="1000" required placeholder="/products یا نشانی کامل"/>
+                <div data-slider-file-field>
+                    <label class="form-label mt-3" for="slider-editor-file">تصویر بنر</label><input id="slider-editor-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" class="form-control"/><small class="form-text text-muted">JPEG، PNG یا WebP؛ حداکثر ۱۰ مگابایت</small>
+                </div>
+                <div data-slider-active-field hidden>
+                    <label class="form-check form-switch mt-3">
+                        <input class="form-check-input" type="checkbox" data-slider-active/><span class="form-check-label">بنر فعال باشد</span>
+                    </label>
+                </div>
                 <div data-media-upload-result class="small mt-2" role="status" aria-live="polite"></div>
             </div>
-            <div class="modal-footer"><button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary">ذخیره</button></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary">ذخیره</button>
+            </div>
         </form>
     </div>
 </div>

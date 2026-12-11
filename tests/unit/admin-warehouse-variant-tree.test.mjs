@@ -63,7 +63,10 @@ test('variant editor fixes the product and saves attributes selected from its tr
   });
   await page.addScriptTag({path: 'Admin/wwwroot/js/admin-definitions.js'});
   await page.evaluate(() => window.AdminDefinitions.initialize(document));
-  const productCell = page.locator('[data-definition-rows] tr').first().locator('td').first();
+  const row = page.locator('[data-definition-rows] tr').first();
+  assert.equal(await row.locator('td').first().getByRole('button', {name: 'ویرایش'}).count(), 1);
+  assert.equal(await page.locator('[data-admin-datatable]').getAttribute('data-admin-group-column'), '1');
+  const productCell = row.locator('td').nth(1);
   assert.equal(await productCell.locator('span').textContent(), 'کالای نمونه');
   assert.equal(await productCell.locator('small').textContent(), 'کد: az-123');
   await page.locator('[data-definition-create]').click();

@@ -1,16 +1,16 @@
 <div class="admin-page" data-product-badges>
     @await Html.PartialAsync("_AdminPageIntro", ("نشان‌های کالا", "تعریف نشان و تخصیص آن به کالا برای نمایش در فروش عادی."))
     <div class="admin-filter-group admin-badge-filters">
-    <div class="nav nav-pills gap-2" role="tablist" aria-label="بخش‌های نشان کالا">
-        <button class="nav-link active" id="badge-definitions-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#badge-definitions" aria-controls="badge-definitions" aria-selected="true">تعریف نشان‌ها</button>
-        <button class="nav-link" id="badge-assignments-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#badge-assignments" aria-controls="badge-assignments" aria-selected="false">تخصیص نشان به کالا</button>
-    </div>
-    <form class="admin-filter-bar admin-filter-group__section d-flex flex-wrap gap-2" data-badge-search>
-        <label class="visually-hidden" for="badge-product-query">نام یا کد کالا</label><input id="badge-product-query" name="q" class="form-control" type="search" maxlength="100" placeholder="نام یا کد کالا"/><label class="visually-hidden" for="badge-product-filter">فیلتر نشان کالا</label>
-        <select id="badge-product-filter" name="badgeFilter" class="form-select">
-            <option value="none" selected>بدون نشان</option>
-        </select><button class="btn btn-primary">جست‌وجو</button>
-    </form>
+        <div class="nav nav-pills gap-2" role="tablist" aria-label="بخش‌های نشان کالا">
+            <button class="nav-link active" id="badge-definitions-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#badge-definitions" aria-controls="badge-definitions" aria-selected="true">تعریف نشان‌ها</button>
+            <button class="nav-link" id="badge-assignments-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#badge-assignments" aria-controls="badge-assignments" aria-selected="false">تخصیص نشان به کالا</button>
+        </div>
+        <form class="admin-filter-bar admin-filter-group__section d-flex flex-wrap gap-2" data-badge-search>
+            <label class="visually-hidden" for="badge-product-query">نام یا کد کالا</label><input id="badge-product-query" name="q" class="form-control" type="search" maxlength="100" placeholder="نام یا کد کالا"/><label class="visually-hidden" for="badge-product-filter">فیلتر نشان کالا</label>
+            <select id="badge-product-filter" name="badgeFilter" class="form-select">
+                <option value="none" selected>بدون نشان</option>
+            </select><button class="btn btn-primary">جست‌وجو</button>
+        </form>
     </div>
     <div class="tab-content">
         <section class="tab-pane fade show active panel panel-inverse" id="badge-definitions" role="tabpanel" aria-labelledby="badge-definitions-tab">
@@ -23,7 +23,7 @@
                     <table class="table table-striped align-middle" data-admin-datatable>
                         <thead>
                         <tr>
-                            <th>عنوان</th><th>رنگ</th><th>تعداد کالا</th><th>عملیات</th>
+                            <th>عملیات</th><th>عنوان</th><th>رنگ</th><th>تعداد کالا</th>
                         </tr>
                         </thead><tbody data-badge-rows></tbody>
                     </table>
@@ -40,7 +40,7 @@
                     <table class="table table-striped align-middle" data-admin-datatable data-admin-table-mode="server">
                         <thead>
                         <tr>
-                            <th>کد کالا</th><th>نام کالا</th><th>نشان فروش عادی</th><th>عملیات</th>
+                            <th>عملیات</th><th>ردیف</th><th>کد کالا</th><th>نام کالا</th><th>نشان فروش عادی</th>
                         </tr>
                         </thead><tbody data-badge-products></tbody>
                     </table>

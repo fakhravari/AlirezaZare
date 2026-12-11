@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class GeoProvince
@@ -8,6 +10,9 @@ public sealed class GeoProvince
     public string NameEn { get; set; } = "";
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
+
+    [JsonIgnore]
+    public GeoCountry Country { get; set; } = null!;
 }
 
 public sealed class GeoCity
@@ -21,4 +26,10 @@ public sealed class GeoCity
     public bool IsProvinceCenter { get; set; }
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
+
+    [JsonIgnore]
+    public GeoCountry Country { get; set; } = null!;
+
+    [JsonIgnore]
+    public GeoProvince Province { get; set; } = null!;
 }

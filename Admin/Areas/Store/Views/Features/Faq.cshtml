@@ -26,7 +26,7 @@
                     <table class="table table-striped table-hover align-middle" data-admin-datatable>
                         <thead>
                         <tr>
-                            <th scope="col">پرسش</th><th scope="col">ترتیب</th><th scope="col">وضعیت</th><th scope="col">عملیات</th>
+                            <th scope="col">عملیات</th><th scope="col">پرسش</th><th scope="col">ترتیب</th><th scope="col">وضعیت</th>
                         </tr>
                         </thead><tbody data-faq-rows></tbody>
                     </table>
@@ -48,21 +48,44 @@
                 <section class="border rounded p-3 mb-4" aria-labelledby="mag-reference-heading">
                     <h3 class="fs-6" id="mag-reference-heading">مراجع مجله</h3>
                     <p class="admin-editor-help small text-muted">هر مرجع را در بخش خودش تعریف کنید و هنگام افزودن، مقالهٔ مرتبط را انتخاب کنید؛ مرجع بدون مقاله باقی نمی‌ماند.</p>
-                    <div class="admin-filter-group"><div class="d-flex flex-wrap gap-2" role="group" aria-label="انتخاب مرجع مجله">
-                        <button type="button" class="btn btn-sm btn-primary" data-mag-reference-kind="categories">دسته‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="branches">شاخه‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="topics">موضوع‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="areas">حوزه‌ها</button>
+                    <div class="admin-filter-group">
+                        <div class="d-flex flex-wrap gap-2" role="group" aria-label="انتخاب مرجع مجله">
+                            <button type="button" class="btn btn-sm btn-primary" data-mag-reference-kind="categories">دسته‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="branches">شاخه‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="topics">موضوع‌ها</button><button type="button" class="btn btn-sm btn-default" data-mag-reference-kind="areas">حوزه‌ها</button>
+                        </div>
+                        <form class="admin-filter-group__section" data-mag-reference-form>
+                            @Html.AntiForgeryToken()
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="mag-reference-value">مقدار تازه</label><input class="form-control" id="mag-reference-value" name="value" required maxlength="300"/>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label" for="mag-reference-article">مقالهٔ مرتبط</label>
+                                    <select class="form-select" id="mag-reference-article" name="articleId" required>
+                                        <option value="">انتخاب مقاله</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-primary" type="submit" data-mag-reference-submit>افزودن و اتصال</button>
+                                </div>
+                            </div>
+                        </form>
                     </div>
-                    <form class="admin-filter-group__section" data-mag-reference-form>
-                        @Html.AntiForgeryToken()<div class="row g-2 align-items-end"><div class="col-md-4"><label class="form-label" for="mag-reference-value">مقدار تازه</label><input class="form-control" id="mag-reference-value" name="value" required maxlength="300"/></div><div class="col-md-5"><label class="form-label" for="mag-reference-article">مقالهٔ مرتبط</label><select class="form-select" id="mag-reference-article" name="articleId" required><option value="">انتخاب مقاله</option></select></div><div class="col-md-3"><button class="btn btn-primary" type="submit" data-mag-reference-submit>افزودن و اتصال</button></div></div>
-                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped mb-0" data-admin-datatable data-admin-table-mode="server" data-admin-table-export="false">
+                            <thead>
+                            <tr>
+                                <th scope="col">عملیات</th><th scope="col">مقدار تعریف‌شده</th>
+                            </tr>
+                            </thead><tbody data-mag-reference-rows></tbody>
+                        </table>
                     </div>
-                    <div class="table-responsive"><table class="table table-sm table-striped mb-0" data-admin-datatable data-admin-table-mode="server" data-admin-table-export="false"><thead><tr><th scope="col">مقدار تعریف‌شده</th><th scope="col">عملیات</th></tr></thead><tbody data-mag-reference-rows></tbody></table></div>
                 </section>
                 <div class="admin-data-status small text-muted" data-mag-status role="status" aria-live="polite">در حال دریافت مقاله‌ها…</div>
                 <div class="table-responsive">
                     <table class="table table-striped" data-admin-datatable>
                         <thead>
                         <tr>
-                            <th>عنوان</th><th>نشانی</th><th>بخش‌ها</th><th>انتشار</th><th>عملیات</th>
+                            <th>عملیات</th><th>عنوان</th><th>نشانی</th><th>بخش‌ها</th><th>انتشار</th>
                         </tr>
                         </thead><tbody data-mag-rows></tbody>
                     </table>
@@ -78,23 +101,29 @@
                 <h2 class="panel-title">صفحه‌های خدماتی</h2>
             </div>
             <div class="panel-body">
-                <div class="admin-filter-group"><div class="row g-3 align-items-end">
-                    <div class="col-md-5">
-                        <label class="form-label" for="service-page-filter">فیلتر بر اساس خدمت</label>
-                        <select class="form-select" id="service-page-filter" data-service-page-filter>
-                            <option value="">همهٔ خدمت‌ها</option>
-                        </select>
+                <div class="admin-filter-group">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label" for="service-page-filter">فیلتر بر اساس خدمت</label>
+                            <select class="form-select" id="service-page-filter" data-service-page-filter>
+                                <option value="">همهٔ خدمت‌ها</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex justify-content-md-center">
+                            <span class="admin-data-status small text-muted" data-service-page-status role="status" aria-live="polite">در حال دریافت صفحه‌ها…</span>
+                        </div>
+                        <div class="col-md-3 d-flex justify-content-md-end">
+                            <button class="btn btn-primary" type="button" data-service-section-create disabled><i class="fa fa-plus me-1" aria-hidden="true"></i>ایجاد ردیف محتوا</button>
+                        </div>
                     </div>
-                    <div class="col-md-4 d-flex justify-content-md-center">
-                        <span class="admin-data-status small text-muted" data-service-page-status role="status" aria-live="polite">در حال دریافت صفحه‌ها…</span>
-                    </div>
-                    <div class="col-md-3 d-flex justify-content-md-end">
-                        <button class="btn btn-primary" type="button" data-service-section-create disabled><i class="fa fa-plus me-1" aria-hidden="true"></i>ایجاد ردیف محتوا</button>
-                    </div>
-                </div></div>
+                </div>
                 <div class="table-responsive admin-table-wrap">
                     <table class="table table-striped table-hover align-middle admin-datatable-compact-actions" data-admin-datatable data-admin-table-search="false">
-                        <thead><tr><th scope="col">خدمت</th><th scope="col">عنوان صفحه</th><th scope="col">نشانی</th><th scope="col">ردیف‌های محتوا</th><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr></thead>
+                        <thead>
+                        <tr>
+                            <th scope="col">عملیات</th><th scope="col">خدمت</th><th scope="col">عنوان صفحه</th><th scope="col">نشانی</th><th scope="col">ردیف‌های محتوا</th><th scope="col">وضعیت</th>
+                        </tr>
+                        </thead>
                         <tbody data-service-page-rows></tbody>
                     </table>
                 </div>
@@ -118,7 +147,9 @@
                             <label class="form-label" for="mag-@field.Item1">@field.Item2</label>
                             @if (field.Item1 is "category" or "branch" or "topic" or "area")
                             {
-                                <select class="form-select" id="mag-@field.Item1" name="@field.Item1" required><option value="">ابتدا مرجع را تعریف کنید</option></select>
+                                <select class="form-select" id="mag-@field.Item1" name="@field.Item1" required>
+                                    <option value="">ابتدا مرجع را تعریف کنید</option>
+                                </select>
                             }
                             else
                             {
@@ -178,7 +209,10 @@
             <form class="modal-content" data-service-page-editor data-admin-confirm="محتوای این صفحهٔ خدماتی ذخیره شود؟">
                 @Html.AntiForgeryToken()<input type="hidden" name="pageKey"/>
                 <div class="modal-header">
-                    <div><h2 class="modal-title fs-5" id="service-page-editor-title" data-service-page-editor-title>ویرایش صفحهٔ خدماتی</h2><p class="admin-editor-help small text-muted mb-0" data-service-page-editor-hint></p></div>
+                    <div>
+                        <h2 class="modal-title fs-5" id="service-page-editor-title" data-service-page-editor-title>ویرایش صفحهٔ خدماتی</h2>
+                        <p class="admin-editor-help small text-muted mb-0" data-service-page-editor-hint></p>
+                    </div>
                     <button class="btn-close ms-0" type="button" data-bs-dismiss="modal" aria-label="بستن"></button>
                 </div>
                 <div class="modal-body row g-3">
@@ -190,12 +224,17 @@
                     </div>
                     <div class="col-12">
                         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
-                            <div><label class="form-label mb-0">بخش‌های محتوا</label><p class="admin-editor-help small text-muted mb-0">ترتیب نمایش را با دکمه‌های بالا و پایین در فهرست تغییر دهید؛ ردیف تازه را هم از همان فهرست ایجاد کنید.</p></div>
+                            <div>
+                                <label class="form-label mb-0">بخش‌های محتوا</label>
+                                <p class="admin-editor-help small text-muted mb-0">ترتیب نمایش را با دکمه‌های بالا و پایین در فهرست تغییر دهید؛ ردیف تازه را هم از همان فهرست ایجاد کنید.</p>
+                            </div>
                         </div>
                         <div class="d-grid gap-3" data-service-sections></div>
                     </div>
                     <div class="col-12">
-                        <div class="form-check"><input data-admin-switch role="switch" class="form-check-input" id="service-page-published" name="isPublished" type="checkbox"/><label class="form-check-label" for="service-page-published">صفحه در سایت منتشر باشد</label></div>
+                        <div class="form-check">
+                            <input data-admin-switch role="switch" class="form-check-input" id="service-page-published" name="isPublished" type="checkbox"/><label class="form-check-label" for="service-page-published">صفحه در سایت منتشر باشد</label>
+                        </div>
                         <p class="admin-editor-help small text-muted">صفحهٔ پیش‌نویس برای بازدیدکنندگان نمایش داده نمی‌شود.</p>
                     </div>
                 </div>

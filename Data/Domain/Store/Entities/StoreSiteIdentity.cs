@@ -1,7 +1,14 @@
+using WarehouseEntity = Shop.Data.Domain.Warehouse.Entities.Warehouse;
+
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class StoreSiteIdentity
 {
+    [JsonIgnore]
+    public WarehouseEntity? Warehouse { get; set; }
+
     public byte Id { get; set; }
     public string DisplayName { get; set; } = string.Empty;
     public string StoreName { get; set; } = string.Empty;

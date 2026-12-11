@@ -73,7 +73,7 @@
             ui.withIcon(reset, "fa-key");
             reset.addEventListener("click", () => openPasswordModal(page, user));
             actions.append(edit, reset);
-            row.append(name, roles, warehouses, state, login, actions);
+            row.append(actions, name, roles, warehouses, state, login);
             body.append(row);
         }
         if (!data.users.length) {
@@ -270,7 +270,7 @@
             edit.type = "button";
             edit.dataset.roleEdit = String(role.id);
             actions.append(edit);
-            row.append(actions);
+            row.prepend(actions);
             body.append(row);
         }
         ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));

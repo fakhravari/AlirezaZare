@@ -1,7 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Warehouse.Entities;
 
 public sealed class SalesPlanReference
 {
+    [JsonIgnore]
+    public WarehouseStockOwnerType StockOwnerType { get; set; } = null!;
+
     public long Id { get; set; }
     public string StoreSalesPlanKey { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
@@ -18,6 +23,12 @@ public sealed class SalesPlanReference
 
 public sealed class WarehouseStockOwner
 {
+    [JsonIgnore]
+    public SalesPlanReference SalesPlan { get; set; } = null!;
+
+    [JsonIgnore]
+    public Warehouse Warehouse { get; set; } = null!;
+
     public decimal Id { get; set; }
     public long IdWarehouse { get; set; }
     public long IdSalesPlan { get; set; }

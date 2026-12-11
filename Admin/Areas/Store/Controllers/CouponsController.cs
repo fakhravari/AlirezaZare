@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store.Contracts;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Store.Controllers;
 
@@ -26,10 +27,9 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
     private async Task<CouponIndexModel> ReadIndexModel(string q, string status, int page, CancellationToken ct)
     {
         var result = await data.ReadAsync(q, status, page, DateOnly.FromDateTime(DateTime.UtcNow), ct);
-        return new CouponIndexModel(result.Coupons.Select(delegate (global::Shop.Data.Application.Store.Contracts.CouponRowData x)
-        {
-            return new CouponRow(x.Id, x.Code, x.DiscountPercent, x.UsageLimit, x.Enabled, x.ExpiresOn, x.Uses, x.Discount, x.HasOrders, x.IdProfile, x.CustomerEmail);
-        }).ToList(),
+        return new CouponIndexModel(
+            result.Coupons.Select(x => { return new CouponRow(x.Id, x.Code, x.DiscountPercent, x.UsageLimit, x.Enabled, x.ExpiresOn, x.Uses,
+                    x.Discount, x.HasOrders, x.IdProfile, x.CustomerEmail); }).ToList(),
             result.Query, result.Status, result.Page, result.Total, result.Uses, result.Discount, result.Today);
     }
 
@@ -37,6 +37,7 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
     {
         return string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
     }
+
     private bool IsAdminShellNavigation()
     {
         return string.Equals(Request.Headers["X-Admin-Navigation"], "true", StringComparison.OrdinalIgnoreCase);
@@ -53,10 +54,8 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
         ViewData["FeatureId"] = "coupons";
         var model = new CouponReportModel(report.Id, report.Code, report.UsageLimit, report.Uses, report.Subtotal,
             report.Discount, report.Total, report.Page,
-            report.Orders.Select(delegate (global::Shop.Data.Application.Store.Contracts.CouponOrderRowData x)
-            {
-                return new CouponOrderRow(x.Id, x.OrderNumber, x.Customer, x.Status, x.CreatedAtUtc, x.Subtotal, x.Discount, x.Total);
-            }).ToList());
+            report.Orders.Select(x => { return new CouponOrderRow(x.Id, x.OrderNumber, x.Customer, x.Status, x.CreatedAtUtc, x.Subtotal,
+                    x.Discount, x.Total); }).ToList());
         return IsAjaxRequest() ? PartialView("_CouponReport", model) : View(model);
     }
 
@@ -65,13 +64,19 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
     {
         if (id <= 0) return BadRequest();
         var result = await data.DeleteAsync(id, cancellationToken);
-        if (result == CouponMutationResult.NotFound) return IsAjaxRequest() ? BadRequest(new { success = false, message = "کد تخفیف پیدا نشد." }) : NotFound();
-        if (result == CouponMutationResult.HasHistory)
+        if (result == CouponMutationStatus.NotFound)
+            return IsAjaxRequest() ? BadRequest(new { success = false, message = "کد تخفیف پیدا نشد." }) : NotFound();
+        if (result == CouponMutationStatus.HasHistory)
         {
-            if (IsAjaxRequest()) return BadRequest(new { success = false, message = "این کوپن سابقهٔ سفارش دارد و حذف نمی‌شود؛ می‌توانید آن را غیرفعال کنید." });
+            if (IsAjaxRequest())
+                return BadRequest(new
+                {
+                    success = false, message = "این کوپن سابقهٔ سفارش دارد و حذف نمی‌شود؛ می‌توانید آن را غیرفعال کنید."
+                });
             TempData["CouponError"] = "این کوپن سابقهٔ سفارش دارد و حذف نمی‌شود؛ می‌توانید آن را غیرفعال کنید.";
             return RedirectToAction(nameof(Index));
         }
+
         if (IsAjaxRequest()) return Json(new { success = true, message = "کد تخفیف حذف شد." });
         TempData["CouponMessage"] = "کد تخفیف حذف شد.";
         return RedirectToAction(nameof(Index));
@@ -89,11 +94,16 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
             TempData["CouponError"] = message;
             return RedirectToAction(nameof(Index));
         }
+
         if (!ModelState.IsValid || id is <= 0 || code.Length is < 1 or > 32 ||
             discountPercent is < 1 or > 99 || usageLimit < 1 ||
             audience is not ("public" or "personal"))
         {
-            if (IsAjaxRequest()) return BadRequest(new { success = false, message = "کد غیرخالی تا ۳۲ نویسه، درصد ۱ تا ۹۹، سقف مثبت و تاریخ معتبر وارد کنید." });
+            if (IsAjaxRequest())
+                return BadRequest(new
+                {
+                    success = false, message = "کد غیرخالی تا ۳۲ نویسه، درصد ۱ تا ۹۹، سقف مثبت و تاریخ معتبر وارد کنید."
+                });
             TempData["CouponError"] = "کد غیرخالی تا ۳۲ نویسه، درصد ۱ تا ۹۹، سقف مثبت و تاریخ معتبر وارد کنید.";
             return RedirectToAction(nameof(Index));
         }
@@ -102,20 +112,34 @@ public sealed class CouponsController(IStoreCouponAdminData data) : Controller
             customerEmail, cancellationToken);
         switch (result)
         {
-            case CouponMutationResult.NotFound: return IsAjaxRequest() ? BadRequest(new { success = false, message = "کد تخفیف پیدا نشد." }) : NotFound();
-            case CouponMutationResult.CustomerNotFound:
-                if (IsAjaxRequest()) return BadRequest(new { success = false, message = "کاربری با ایمیل واردشده پیدا نشد." });
-                TempData["CouponError"] = "کاربری با ایمیل واردشده پیدا نشد."; return RedirectToAction(nameof(Index));
-            case CouponMutationResult.DuplicateCode:
-                if (IsAjaxRequest()) return BadRequest(new { success = false, message = "این کد تخفیف قبلاً تعریف شده است." });
-                TempData["CouponError"] = "این کد تخفیف قبلاً تعریف شده است."; return RedirectToAction(nameof(Index));
-            case CouponMutationResult.UsedCode:
-                if (IsAjaxRequest()) return BadRequest(new { success = false, message = "کد کوپن مصرف‌شده برای حفظ سابقهٔ سفارش قابل تغییر نیست." });
-                TempData["CouponError"] = "کد کوپن مصرف‌شده برای حفظ سابقهٔ سفارش قابل تغییر نیست."; return RedirectToAction(nameof(Index));
-            case CouponMutationResult.UsageLimitTooLow:
-                if (IsAjaxRequest()) return BadRequest(new { success = false, message = "سقف استفاده نمی‌تواند کمتر از تعداد مصرف ثبت‌شده باشد." });
-                TempData["CouponError"] = "سقف استفاده نمی‌تواند کمتر از تعداد مصرف ثبت‌شده باشد."; return RedirectToAction(nameof(Index));
+            case CouponMutationStatus.NotFound:
+                return IsAjaxRequest()
+                    ? BadRequest(new { success = false, message = "کد تخفیف پیدا نشد." })
+                    : NotFound();
+            case CouponMutationStatus.CustomerNotFound:
+                if (IsAjaxRequest())
+                    return BadRequest(new { success = false, message = "کاربری با ایمیل واردشده پیدا نشد." });
+                TempData["CouponError"] = "کاربری با ایمیل واردشده پیدا نشد.";
+                return RedirectToAction(nameof(Index));
+            case CouponMutationStatus.DuplicateCode:
+                if (IsAjaxRequest())
+                    return BadRequest(new { success = false, message = "این کد تخفیف قبلاً تعریف شده است." });
+                TempData["CouponError"] = "این کد تخفیف قبلاً تعریف شده است.";
+                return RedirectToAction(nameof(Index));
+            case CouponMutationStatus.UsedCode:
+                if (IsAjaxRequest())
+                    return BadRequest(new
+                        { success = false, message = "کد کوپن مصرف‌شده برای حفظ سابقهٔ سفارش قابل تغییر نیست." });
+                TempData["CouponError"] = "کد کوپن مصرف‌شده برای حفظ سابقهٔ سفارش قابل تغییر نیست.";
+                return RedirectToAction(nameof(Index));
+            case CouponMutationStatus.UsageLimitTooLow:
+                if (IsAjaxRequest())
+                    return BadRequest(new
+                        { success = false, message = "سقف استفاده نمی‌تواند کمتر از تعداد مصرف ثبت‌شده باشد." });
+                TempData["CouponError"] = "سقف استفاده نمی‌تواند کمتر از تعداد مصرف ثبت‌شده باشد.";
+                return RedirectToAction(nameof(Index));
         }
+
         if (IsAjaxRequest()) return Json(new { success = true, message = "کد تخفیف ذخیره شد." });
         TempData["CouponMessage"] = "کد تخفیف ذخیره شد.";
         return RedirectToAction(nameof(Index));

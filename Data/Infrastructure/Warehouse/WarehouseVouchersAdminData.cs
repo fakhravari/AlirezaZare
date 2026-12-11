@@ -1,3 +1,5 @@
+using Shop.Data.Application.Admin.Models;
+using Shop.Data.Application.Warehouse.Models;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Warehouse.Contracts;
@@ -5,13 +7,14 @@ using Shop.Data.Domain.Warehouse.Entities;
 using Shop.Data.Infrastructure.Persistence;
 using Shop.Data.Helpers;
 using Shop.Data.Application.Admin.Contracts;
-using static Shop.Data.Application.Admin.Contracts.AdminOperationResult;
+using static Shop.Data.Application.Admin.Models.AdminOperationResult;
 
 namespace Shop.Data.Infrastructure.Warehouse;
 
-public sealed class WarehouseVouchersAdminData(ShopDbContext db,
+public sealed class WarehouseVouchersAdminData(
+    ShopDbContext db,
     IWarehouseStockLedger stockLedger,
-    IVoucherNumberGenerator voucherNumberGenerator, System.Security.Claims.ClaimsPrincipal User) : IWarehouseVouchersAdminData
+    System.Security.Claims.ClaimsPrincipal User) : IWarehouseVouchersAdminData
 {
     public async Task<AdminOperationResult> List(long? warehouseId, string? status,
         string? q, DateOnly? from, DateOnly? to,
@@ -21,10 +24,12 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)
             || status is not (null or "D" or "F") || direction is not (null or "R" or "I"))
             return Validation("فیلتر صفحه یا وضعیت سند معتبر نیست.");
-        if (from.HasValue && to.HasValue && from.Value > to.Value) return Validation("تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.");
+        if (from.HasValue && to.HasValue && from.Value > to.Value)
+            return Validation("تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.");
         bool canReceive = CanAccessDirection("R");
         bool canIssue = CanAccessDirection("I");
-        if ((!canReceive && !canIssue) || (direction == "R" && !canReceive) || (direction == "I" && !canIssue)) return Denied();
+        if ((!canReceive && !canIssue) || (direction == "R" && !canReceive) || (direction == "I" && !canIssue))
+            return Denied();
 
         long[] allowed = await AllowedWarehouseIdsAsync(cancellationToken);
         if (!User.IsInRole("system.full-access") && warehouseId.HasValue && !allowed.Contains(warehouseId.Value))
@@ -32,39 +37,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
         var query = db.Vouchers
             .AsNoTracking()
-            .Join(
-                db.Warehouses.AsNoTracking(),
-                document => document.IdWarehouse,
-                warehouse => warehouse.Id,
-                (document, warehouse) => new { document, warehouse })
-            .Join(
-                db.VoucherTypes.AsNoTracking(),
-                documentWarehouse => documentWarehouse.document.IdVoucherType,
-                type => type.Id,
-                (documentWarehouse, type) => new { documentWarehouse.document, documentWarehouse.warehouse, type })
-            .Join(
-                db.WarehouseParties.AsNoTracking(),
-                documentDetails => documentDetails.document.IdParty,
-                party => party.Id,
-                (documentDetails, party) => new
-                {
-                    documentDetails.document,
-                    documentDetails.warehouse,
-                    documentDetails.type,
-                    party
-                })
-            .Join(
-                db.SalesPlanReferences.AsNoTracking(),
-                documentDetails => documentDetails.document.IdSalesPlanReference,
-                plan => plan.Id,
-                (documentDetails, plan) => new
-                {
-                    documentDetails.document,
-                    documentDetails.warehouse,
-                    documentDetails.type,
-                    documentDetails.party,
-                    plan
-                });
+            .Select(document => new { document, warehouse = document.Warehouse, type = document.VoucherType, party = document.Party, plan = document.SalesPlanReference });
 
         if (direction is not null) query = query.Where(x => x.type.Direction == direction);
         else if (!canReceive) query = query.Where(x => x.type.Direction == "I");
@@ -77,13 +50,13 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         if (to.HasValue) query = query.Where(x => x.document.VoucherDate <= to.Value);
         if (paging.Search.Length > 0)
             query = query.WhereSearch(x => (x.document.ExternalReference ?? "").Contains(paging.Search)
-                                     || (x.document.CustomerOrderKey ?? "").Contains(paging.Search)
-                                     || x.warehouse.Name.Contains(paging.Search) ||
-                                     x.warehouse.Code.Contains(paging.Search)
-                                     || x.warehouse.Company.Name.Contains(paging.Search) ||
-                                     x.type.Name.Contains(paging.Search)
-                                     || x.party.Name.Contains(paging.Search) ||
-                                     x.plan.DisplayName.Contains(paging.Search));
+                                           || (x.document.CustomerOrderKey ?? "").Contains(paging.Search)
+                                           || x.warehouse.Name.Contains(paging.Search) ||
+                                           x.warehouse.Code.Contains(paging.Search)
+                                           || x.warehouse.Company.Name.Contains(paging.Search) ||
+                                           x.type.Name.Contains(paging.Search)
+                                           || x.party.Name.Contains(paging.Search) ||
+                                           x.plan.DisplayName.Contains(paging.Search));
         int total = await query.CountAsync(cancellationToken);
         var items = await query.OrderByDescending(x => x.document.VoucherDate)
             .ThenByDescending(x => x.document.VoucherNumber).Skip(paging.Offset).Take(paging.PageSize).Select(x =>
@@ -115,7 +88,9 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
                     .Where(link => link.IdWarehouse == x.Id && link.IsDefault).Select(link => (long?)link.IdSalesPlan)
                     .FirstOrDefault()
             }).ToListAsync(cancellationToken);
-        var types = await db.VoucherTypes.AsNoTracking().Where(x => x.IsActive && !x.IsSystemSalesDispatch && ((canReceive && x.Direction == "R") || (canIssue && x.Direction == "I")))
+        var types = await db.VoucherTypes.AsNoTracking().Where(x =>
+                x.IsActive && !x.IsSystemSalesDispatch &&
+                ((canReceive && x.Direction == "R") || (canIssue && x.Direction == "I")))
             .OrderBy(x => x.Name)
             .Select(x => new { x.Id, x.Name, x.Direction, x.AffectsStock, x.IsSystemSalesDispatch })
             .ToListAsync(cancellationToken);
@@ -128,11 +103,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             .Select(x => new { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IsRegular }).ToListAsync(cancellationToken);
         var units = await db.WarehouseProductUnits
             .AsNoTracking()
-            .Join(
-                db.WarehouseUnits.AsNoTracking(),
-                productUnit => productUnit.IdUnit,
-                unit => unit.Id,
-                (productUnit, unit) => new { productUnit, unit })
+            .Select(productUnit => new { productUnit, unit = productUnit.Unit })
             .Where(productUnit => productUnit.productUnit.IsActive && productUnit.unit.IsActive)
             .Select(productUnit => new
             {
@@ -147,16 +118,16 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             group => group.Select(x => new { x.Id, Name = x.NameFa, x.ConversionFactor, x.IsBaseUnit }).ToArray());
         var items = await db.InventoryItems
             .AsNoTracking()
-            .Join(
-                db.WarehouseProductUnits.AsNoTracking().Where(link => link.IsActive && link.IsBaseUnit),
-                inventoryItem => inventoryItem.IdProduct,
-                baseUnit => baseUnit.IdProduct,
+            .SelectMany(inventoryItem => inventoryItem.Product.Units.Where(link => link.IsActive && link.IsBaseUnit),
                 (inventoryItem, baseUnit) => new { inventoryItem, baseUnit })
             .Where(inventoryItem => inventoryItem.inventoryItem.IsActive &&
                                     inventoryItem.inventoryItem.Product.IsWarehouseEnabled &&
                                     (inventoryItem.inventoryItem.IdVariant == null
-                                        ? !db.ProductVariants.Any(variant => variant.IdProduct == inventoryItem.inventoryItem.IdProduct && variant.IsActive)
-                                        : inventoryItem.inventoryItem.ProductVariant != null && inventoryItem.inventoryItem.ProductVariant.IsActive))
+                                        ? !db.ProductVariants.Any(variant =>
+                                            variant.IdProduct == inventoryItem.inventoryItem.IdProduct &&
+                                            variant.IsActive)
+                                        : inventoryItem.inventoryItem.ProductVariant != null &&
+                                          inventoryItem.inventoryItem.ProductVariant.IsActive))
             .Select(inventoryItem => new
             {
                 inventoryItem.inventoryItem.Id,
@@ -175,16 +146,7 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             .Select(item => item.IdProductVariant!.Value).Distinct().ToArray();
         var variantAttributes = await db.ProductVariantAttributeValues
             .AsNoTracking()
-            .Join(
-                db.ProductAttributeValues.AsNoTracking(),
-                link => link.IdProductAttributeValue,
-                value => value.Id,
-                (link, value) => new { link, value })
-            .Join(
-                db.ProductAttributes.AsNoTracking(),
-                linkValue => linkValue.value.IdProductAttribute,
-                attribute => attribute.Id,
-                (linkValue, attribute) => new { linkValue.link, linkValue.value, attribute })
+            .Select(link => new { link, value = link.AttributeValue, attribute = link.AttributeValue.Attribute })
             .Where(linkValueAttribute => variantIds.Contains(linkValueAttribute.link.IdProductVariant))
             .OrderBy(linkValueAttribute => linkValueAttribute.attribute.SortOrder)
             .ThenBy(linkValueAttribute => linkValueAttribute.attribute.Id)
@@ -226,20 +188,19 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (document is null) return Missing();
 
-        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken) || !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
+        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken) ||
+            !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
 
         return Success(new VoucherDetail(document.Id, document.IdWarehouse, document.IdVoucherType, document.IdParty,
             document.IdSalesPlanReference, document.VoucherNumber, document.VoucherDate, document.StatusReference.Code,
             document.Reason, document.ExternalReference, document.CustomerOrderKey, document.CreatedByUserKey,
             document.CreatedAtUtc,
             document.UpdatedByUserKey, document.UpdatedAtUtc,
-            document.Lines.OrderBy(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine x) { return x.Id; }).Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.VoucherLine x)
-            {
-                return new VoucherLineDetail(x.IdInventoryItem, x.IdUnit,
-                x.IdSalesPlanReference ?? document.IdSalesPlanReference,
-                x.Quantity, x.ConversionFactor, x.BaseQuantity, x.ProductNameSnapshot, x.VariantNameSnapshot,
-                x.UnitNameSnapshot);
-            }).ToArray()));
+            document.Lines.OrderBy(x => { return x.Id; })
+                .Select(x => { return new VoucherLineDetail(x.IdInventoryItem, x.IdUnit,
+                        x.IdSalesPlanReference ?? document.IdSalesPlanReference,
+                        x.Quantity, x.ConversionFactor, x.BaseQuantity, x.ProductNameSnapshot, x.VariantNameSnapshot,
+                        x.UnitNameSnapshot); }).ToArray()));
     }
 
     public async Task<AdminOperationResult> Create(SaveVoucherInput input,
@@ -250,7 +211,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     private async Task<AdminOperationResult> CreateCore(SaveVoucherInput input, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         if (!await CanAccessWarehouseAsync(input.WarehouseId, cancellationToken)) return Denied();
 
         AdminOperationResult? lineFailure = ValidateLines(input.Lines);
@@ -266,10 +228,12 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         if (lines.Length != input.Lines!.Count)
             return Validation("کالا یا واحد انتخاب‌شده برای یکی از اقلام معتبر نیست.");
 
-        if (input.Status == "F") await stockLedger.LockBalancesAsync(input.WarehouseId, lines.Select(line => (line.InventoryItemId, line.SalesPlanId ?? input.SalesPlanId)).ToArray(), cancellationToken);
+        if (input.Status == "F")
+            await stockLedger.LockBalancesAsync(input.WarehouseId,
+                lines.Select(line => (line.InventoryItemId, line.SalesPlanId ?? input.SalesPlanId)).ToArray(),
+                cancellationToken);
         var document = new Voucher
         {
-            VoucherNumber = await voucherNumberGenerator.NextAsync(cancellationToken),
             IdWarehouse = input.WarehouseId,
             IdVoucherType = input.VoucherTypeId,
             IdParty = input.PartyId,
@@ -320,17 +284,24 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         return await ExecuteWithDeadlockHandlingAsync(() => UpdateCore(id, input, cancellationToken));
     }
 
-    private async Task<AdminOperationResult> UpdateCore(decimal id, SaveVoucherInput input, CancellationToken cancellationToken)
+    private async Task<AdminOperationResult> UpdateCore(decimal id, SaveVoucherInput input,
+        CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
-            .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> update) { update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow); }, cancellationToken);
+            .ExecuteUpdateAsync(
+                update =>
+                {
+                    update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
+                }, cancellationToken);
         if (claimed == 0) return Missing();
 
         Voucher? document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (document is null) return Missing();
 
-        if (!await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken) || !await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken)
+        if (!await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken) ||
+            !await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken)
             || !await CanAccessWarehouseAsync(input.WarehouseId, cancellationToken)) return Denied();
 
         AdminOperationResult? lineFailure = ValidateLines(input.Lines);
@@ -352,7 +323,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         try
         {
             string before = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken);
-            long[] previousLineIds = await db.VoucherLines.Where(x => x.IdVoucher == id).Select(x => x.Id).ToArrayAsync(cancellationToken);
+            long[] previousLineIds = await db.VoucherLines.Where(x => x.IdVoucher == id).Select(x => x.Id)
+                .ToArrayAsync(cancellationToken);
             document.IdWarehouse = input.WarehouseId;
             document.IdVoucherType = input.VoucherTypeId;
             document.IdParty = input.PartyId;
@@ -368,7 +340,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             await db.SaveChangesAsync(cancellationToken);
 
             await stockLedger.RebuildVoucherAsync(id, cancellationToken, previousLineIds);
-            await db.VoucherLines.Where(x => x.IdVoucher == id && previousLineIds.Contains(x.Id)).ExecuteDeleteAsync(cancellationToken);
+            await db.VoucherLines.Where(x => x.IdVoucher == id && previousLineIds.Contains(x.Id))
+                .ExecuteDeleteAsync(cancellationToken);
             db.VoucherAudits.Add(new VoucherAudit
             {
                 VoucherId = checked((long)document.Id),
@@ -385,7 +358,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
             await transaction.CommitAsync(cancellationToken);
 
-            return Success(new { document.Id, document.VoucherNumber, message = "سند و گردش موجودی باهم به‌روزرسانی شدند." });
+            return Success(new
+                { document.Id, document.VoucherNumber, message = "سند و گردش موجودی باهم به‌روزرسانی شدند." });
         }
         catch (InsufficientWarehouseStockException)
         {
@@ -400,15 +374,21 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     private async Task<AdminOperationResult> DeleteCore(decimal id, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         int claimed = await db.Vouchers.Where(x => x.Id == id)
-            .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Warehouse.Entities.Voucher> update) { update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow); }, cancellationToken);
+            .ExecuteUpdateAsync(
+                update =>
+                {
+                    update.SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow);
+                }, cancellationToken);
         if (claimed == 0) return Missing();
 
         Voucher? document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (document is null) return Missing();
 
-        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken) || !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
+        if (!await CanAccessWarehouseAsync(document.IdWarehouse, cancellationToken) ||
+            !await CanAccessVoucherTypeAsync(document.IdVoucherType, cancellationToken)) return Denied();
 
         if (!await db.VoucherStatuses.AnyAsync(x => x.Id == document.IdVoucherStatus && x.Code == "D",
                 cancellationToken))
@@ -445,9 +425,13 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
         }
     }
 
-    private static async Task<AdminOperationResult> ExecuteWithDeadlockHandlingAsync(Func<Task<AdminOperationResult>> operation)
+    private static async Task<AdminOperationResult> ExecuteWithDeadlockHandlingAsync(
+        Func<Task<AdminOperationResult>> operation)
     {
-        try { return await operation(); }
+        try
+        {
+            return await operation();
+        }
         catch (Exception exception) when (IsDeadlock(exception))
         {
             return Conflict(new { detail = "عملیات هم‌زمان دیگری در حال تغییر اطلاعات انبار است. لطفاً دوباره تلاش کنید." });
@@ -457,7 +441,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     private static bool IsDeadlock(Exception exception)
     {
         for (Exception? current = exception; current is not null; current = current.InnerException)
-            if (current is Microsoft.Data.SqlClient.SqlException { Number: 1205 }) return true;
+            if (current is Microsoft.Data.SqlClient.SqlException { Number: 1205 })
+                return true;
         return false;
     }
 
@@ -469,7 +454,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
             || input.Status is not ("D" or "F") || (input.Reason?.Trim().Length ?? 0) > 1000
             || (input.ExternalReference?.Trim().Length ?? 0) > 128)
         {
-            return Validation("انبار، نوع سند، مرجع، طرح، تاریخ و وضعیت را درست تکمیل کنید؛ توضیحات نمی‌تواند بیش از ۱۰۰۰ نویسه باشد.");
+            return Validation(
+                "انبار، نوع سند، مرجع، طرح، تاریخ و وضعیت را درست تکمیل کنید؛ توضیحات نمی‌تواند بیش از ۱۰۰۰ نویسه باشد.");
         }
 
         bool valid = await db.Warehouses.AnyAsync(x => x.Id == input.WarehouseId && x.IsActive, cancellationToken)
@@ -503,7 +489,9 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     private AdminOperationResult? ValidateLines(IReadOnlyList<VoucherLineInput>? lines)
     {
-        if (lines is null || lines.Count is < 1 or > 200 || lines.Any(delegate (global::Shop.Data.Application.Warehouse.Contracts.VoucherLineInput x) { return x.InventoryItemId < 1 || x.UnitId < 1 || x.Quantity <= 0 || x.Quantity > 999999999999999.999m; }))
+        if (lines is null || lines.Count is < 1 or > 200 || lines.Any(
+                x => { return x.InventoryItemId < 1 || x.UnitId < 1 || x.Quantity <= 0 ||
+                           x.Quantity > 999999999999999.999m; }))
             return Validation("سند باید یک تا ۲۰۰ قلم با مقدار مثبت داشته باشد.");
 
         return null;
@@ -511,14 +499,11 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     private async Task<bool> ValidLinePlansAsync(SaveVoucherInput input, CancellationToken cancellationToken)
     {
-        long[] plans = input.Lines!.Select(delegate (global::Shop.Data.Application.Warehouse.Contracts.VoucherLineInput line) { return line.SalesPlanId ?? input.SalesPlanId; }).Distinct().ToArray();
+        long[] plans = input.Lines!
+            .Select(line => { return line.SalesPlanId ?? input.SalesPlanId; }).Distinct().ToArray();
         int count = await db.WarehouseStockOwners
             .AsNoTracking()
-            .Join(
-                db.SalesPlanReferences.AsNoTracking(),
-                owner => owner.IdSalesPlan,
-                plan => plan.Id,
-                (owner, plan) => new { owner, plan })
+            .Select(owner => new { owner, plan = owner.SalesPlan })
             .Where(ownerPlan => ownerPlan.owner.IdWarehouse == input.WarehouseId && ownerPlan.plan.IsActive &&
                                 plans.Contains(ownerPlan.plan.Id))
             .Select(ownerPlan => ownerPlan.plan.Id)
@@ -530,21 +515,21 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     private async Task<PreparedLine[]> PrepareLinesAsync(IReadOnlyList<VoucherLineInput> input,
         CancellationToken cancellationToken)
     {
-        var itemIds = input.Select(delegate (global::Shop.Data.Application.Warehouse.Contracts.VoucherLineInput x) { return x.InventoryItemId; }).ToArray();
+        var itemIds = input.Select(x => { return x.InventoryItemId; }).ToArray();
         var inventoryItems = await db.InventoryItems.AsNoTracking().Include(x => x.Product)
             .Include(x => x.ProductVariant).ThenInclude(x => x!.VariantName).Where(x => itemIds.Contains(x.Id) &&
                 x.IsActive && x.Product.IsWarehouseEnabled &&
-                (x.IdVariant == null ? !db.ProductVariants.Any(variant => variant.IdProduct == x.IdProduct && variant.IsActive)
+                (x.IdVariant == null
+                    ? !db.ProductVariants.Any(variant => variant.IdProduct == x.IdProduct && variant.IsActive)
                     : x.ProductVariant != null && x.ProductVariant.IsActive))
-            .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.Id; }, cancellationToken);
-        var productIds = inventoryItems.Values.Select(delegate (global::Shop.Data.Domain.Warehouse.Entities.InventoryItem x) { return x.IdProduct; }).Distinct().ToArray();
+            .ToDictionaryAsync(x => { return x.Id; },
+                cancellationToken);
+        var productIds = inventoryItems.Values
+            .Select(x => { return x.IdProduct; })
+            .Distinct().ToArray();
         var selectedUnits = await db.WarehouseProductUnits
             .AsNoTracking()
-            .Join(
-                db.WarehouseUnits.AsNoTracking(),
-                productUnit => productUnit.IdUnit,
-                unit => unit.Id,
-                (productUnit, unit) => new { productUnit, unit })
+            .Select(productUnit => new { productUnit, unit = productUnit.Unit })
             .Where(productUnit => productIds.Contains(productUnit.productUnit.IdProduct) &&
                                   productUnit.productUnit.IsActive && productUnit.unit.IsActive)
             .Select(productUnit => new
@@ -614,7 +599,8 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
 
     private async Task<bool> CanAccessVoucherTypeAsync(long id, CancellationToken cancellationToken)
     {
-        string? direction = await db.VoucherTypes.AsNoTracking().Where(type => type.Id == id).Select(type => type.Direction).SingleOrDefaultAsync(cancellationToken);
+        string? direction = await db.VoucherTypes.AsNoTracking().Where(type => type.Id == id)
+            .Select(type => type.Direction).SingleOrDefaultAsync(cancellationToken);
         return direction is not null && CanAccessDirection(direction);
     }
 
@@ -632,13 +618,14 @@ public sealed class WarehouseVouchersAdminData(ShopDbContext db,
     private async Task<long[]> AllowedWarehouseIdsAsync(CancellationToken cancellationToken)
     {
         if (User.IsInRole("system.full-access"))
-            return (await db.Warehouses.AsNoTracking().Select(warehouse => warehouse.Id) .ToListAsync(cancellationToken)).ToArray();
+            return (await db.Warehouses.AsNoTracking().Select(warehouse => warehouse.Id).ToListAsync(cancellationToken))
+                .ToArray();
 
         return (await db.AdminSystemUserWarehouses
-            .AsNoTracking()
-            .Where(access => access.IdUser == CurrentUserId())
-            .Select(access => access.IdWarehouse)
-            .ToListAsync(cancellationToken))
+                .AsNoTracking()
+                .Where(access => access.IdUser == CurrentUserId())
+                .Select(access => access.IdWarehouse)
+                .ToListAsync(cancellationToken))
             .ToArray();
     }
 

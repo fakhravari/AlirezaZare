@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Helpers;
 using Shop.Data.Application.Store.Contracts;
@@ -25,10 +26,10 @@ public sealed class StoreNewsletterAdminData(ShopDbContext db) : IStoreNewslette
         int offset, int pageSize, CancellationToken cancellationToken)
     {
         return await Query(search, includeUnsubscribed)
-        .OrderByDescending(item => item.SubscribedAtUtc).ThenByDescending(item => item.Id)
-        .Skip(offset).Take(pageSize)
-        .Select(item => new NewsletterSubscriberData(item.Id, item.Email, item.SubscribedAtUtc,
-            item.UnsubscribedAtUtc)).ToListAsync(cancellationToken);
+            .OrderByDescending(item => item.SubscribedAtUtc).ThenByDescending(item => item.Id)
+            .Skip(offset).Take(pageSize)
+            .Select(item => new NewsletterSubscriberData(item.Id, item.Email, item.SubscribedAtUtc,
+                item.UnsubscribedAtUtc)).ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<NewsletterSubscriberData>> ReadExportBatchAsync(string search,

@@ -16,16 +16,17 @@
         form.querySelector("[data-feedback-save]").hidden = page.dataset.canModerate !== "true";
         window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("admin-feedback-modal")).show();
     }
-    function render(page, items) {
+    function render(page, items, pageSize) {
         const body = page.querySelector("[data-feedback-rows]"); ui.destroyDataTable(page.querySelector("[data-admin-datatable]")); body.replaceChildren();
-        for (const item of items) {
+        for (const [index, item] of items.entries()) {
             const row = document.createElement("tr");
+            row.append(el("td", number.format((pageNumber - 1) * pageSize + index + 1)));
             [window.AdminUI.formatDateTime(item.createdAtUtc), `${item.productName} (${item.storeProductKey})`, item.displayName, item.feedbackText,
                 item.rating == null ? "—" : number.format(item.rating), item.statusName].forEach(value => row.append(el("td", value)));
             const reply = el("td");
             reply.innerHTML = item.adminReply || "—";
             row.append(reply);
-            const action = el("td"); const button = el("button", "بررسی", "btn btn-sm btn-default"); button.type = "button"; button.addEventListener("click", () => openModal(item, page)); action.append(button); row.append(action); body.append(row);
+            const action = el("td"); const button = el("button", "بررسی", "btn btn-sm btn-default"); button.type = "button"; button.addEventListener("click", () => openModal(item, page)); action.append(button); row.prepend(action); body.append(row);
         }
         ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
     }
@@ -44,7 +45,7 @@
                 for (const item of result.statuses || []) select.add(new Option(item.name, String(item.id), String(item.id) === pendingDefault));
                 select.value = selected;
             }
-            render(page, result.items || []);
+            render(page, result.items || [], result.pageSize || 50);
             setStatus(page, result.items?.length ? "" : "موردی با این فیلتر پیدا نشد.");
             ui.renderNumberedPagination(page.querySelector("[data-feedback-pagination]"), pageNumber,
                 Math.ceil((result.total || 0) / (result.pageSize || 50)), target => { pageNumber = target; void load(page); }, "صفحه‌بندی بازخوردها");

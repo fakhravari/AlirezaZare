@@ -108,7 +108,7 @@
             });
             actions.append(save);
             if (page._variantPriceSaving.has(key) || page._variantPriceBulkSaving) { const disabled = true; save.disabled = disabled; amount.disabled = disabled; discount.disabled = disabled; active.disabled = disabled; }
-            row.append(actions); body.append(row);
+            row.prepend(actions); body.append(row);
         }
         page.querySelector("[data-price-count]").textContent = `${number.format(rows.length)} ردیف`;
         updateSaveAll(page);
@@ -165,9 +165,10 @@
             const url = filterUrl(page, "/price-history", "[data-history-filter]"); url.searchParams.set("take", "200");
             const rows = await request(page, url);
             if (!page.isConnected || serial !== page._historySerial) return;
-            for (const item of rows) {
+            for (const [index, item] of rows.entries()) {
                 const row = document.createElement("tr");
                 const target = ({ option: "ویژگی", accessory: "متعلقه", variant: "تنوع", product: "کالا" })[item.targetType] || item.targetType;
+                row.append(cell(number.format(index + 1)));
                 row.append(cell(`#${item.id}`), cell(item.productName || `#${item.idProduct}`), cell(item.salesPlanName || `#${item.idSalesPlan}`), cell(`${target}${item.targetId ? ` #${item.targetId}` : ""}`), cell(number.format(item.priceAmount)), cell(item.discountPercent == null ? "—" : number.format(item.discountPercent)), cell(item.finalPriceAmount == null ? "—" : number.format(item.finalPriceAmount)), cell(item.isActive ? "فعال" : "سابقه"), cell(window.AdminUI.formatDateTime(item.createdAtUtc)), cell(item.idPreviousVersion ? `#${item.idPreviousVersion}` : "—"), cell(item.idChangedBy ? `#${item.idChangedBy}` : "—"), cell(item.changeReason || "—"));
                 body.append(row);
             }
@@ -204,7 +205,7 @@
                 ui.withIcon(specifications, "fa-circle-info");
                 specifications.addEventListener("click", () => void openSpecifications(page, item)); actions.append(specifications);
             }
-            row.append(actions);
+            row.prepend(actions);
             const setBusy = busy => { if (busy) page._offerSaving.add(key); else page._offerSaving.delete(key); for (const input of [amount, discount, limit, active, save]) input.disabled = busy || page.dataset.canEdit !== "true"; };
             setBusy(page._offerSaving.has(key));
             save.addEventListener("click", async () => {
@@ -240,7 +241,7 @@
                 const row = document.createElement("tr"); row.append(cell(`${item.name}${item.isRequired ? " (اجباری)" : ""}`), cell(number.format(item.basePriceAmount)));
                 const priceCell = document.createElement("td"), price = document.createElement("input"); price.type = "text"; price.max = "9007199254740991"; price.className = "form-control form-control-sm"; price.setAttribute("aria-label", `قیمت (تومان) ${item.name} در ${offer.salesPlanName}`); ui.setPriceValue(price, item.priceAmount ?? item.basePriceAmount); priceCell.append(price); row.append(priceCell);
                 const allowedCell = document.createElement("td"), allowed = document.createElement("input"); allowed.type = "checkbox"; ui.initStatusSwitch(allowed); allowed.checked = item.isRequired || item.isAllowed; allowed.disabled = item.isRequired || page.dataset.canEdit !== "true"; allowed.setAttribute("aria-label", `مجاز بودن ${item.name}`); allowedCell.append(allowed); row.append(allowedCell);
-                const actions = document.createElement("td"), save = document.createElement("button"); save.type = "button"; save.className = "btn btn-sm btn-primary"; save.textContent = "ذخیره"; save.dataset.adminConfirm = `قیمت و وضعیت متعلقهٔ ${item.name} ذخیره شود؟`; save.disabled = page.dataset.canEdit !== "true"; actions.append(save); row.append(actions);
+                const actions = document.createElement("td"), save = document.createElement("button"); save.type = "button"; save.className = "btn btn-sm btn-primary"; save.textContent = "ذخیره"; save.dataset.adminConfirm = `قیمت و وضعیت متعلقهٔ ${item.name} ذخیره شود؟`; save.disabled = page.dataset.canEdit !== "true"; actions.append(save); row.prepend(actions);
                 ui.withIcon(save, "fa-floppy-disk");
                 save.addEventListener("click", async () => {
                     if (save.disabled) return;
@@ -318,7 +319,7 @@
                     button.addEventListener("click", () => { form.elements.id.value = String(plan.id); showPlanSettings(page); window.bootstrap?.Modal?.getOrCreateInstance(page.querySelector("#plan-settings-modal")).show(); });
                     action.append(button);
                 }
-                row.append(action);
+                row.prepend(action);
                 return row;
             }));
         ui.refreshDataTable?.(table);

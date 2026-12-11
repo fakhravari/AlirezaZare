@@ -1,8 +1,10 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Helpers;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Store.Controllers.Api;
 
@@ -20,16 +22,27 @@ public sealed class StoreOrdersAdminApiController(IStoreOrdersAdminData orderDat
 
     [HttpPost("{id:long}/manual-payment")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmManualPayment(long id, [FromBody] ManualPaymentInput input, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConfirmManualPayment(long id, [FromBody] ManualPaymentInput input,
+        CancellationToken cancellationToken)
     {
         string? actorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (id <= 0 || string.IsNullOrWhiteSpace(actorId) || actorId.Length > 128) return BadRequest(new { title = "اطلاعات کاربر یا سفارش معتبر نیست." });
+        if (id <= 0 || string.IsNullOrWhiteSpace(actorId) || actorId.Length > 128)
+            return BadRequest(new { title = "اطلاعات کاربر یا سفارش معتبر نیست." });
         var result = await orderData.ConfirmManualPaymentAsync(id, input, cancellationToken);
         return result switch
         {
-            ManualPaymentResult.Updated => Ok(new { message = "پرداخت دستی ثبت شد و سفارش در انتظار صدور حواله است." }),
-            ManualPaymentResult.DuplicateReference => Conflict(new { title = "شماره پیگیری یا شناسه تراکنش قبلاً ثبت شده است." }),
-            ManualPaymentResult.Conflict => Conflict(new { title = "وضعیت سفارش تغییر کرده، مبلغ مغایرت دارد یا پرداخت دیگری در جریان است." }),
+            ManualPaymentStatus.Updated => Ok(new { message = "پرداخت دستی ثبت شد و سفارش در انتظار صدور حواله است." }),
+            ManualPaymentStatus.DuplicateReference => Conflict(new
+                { title = "شماره پیگیری یا شناسه تراکنش قبلاً ثبت شده است." }),
+            ManualPaymentStatus.CouponLimitReached => Conflict(new
+                { title = "ظرفیت کوپن تکمیل است. رسید پرداخت ثبت شد؛ سفارش برای بررسی در انتظار پرداخت باقی ماند." }),
+            ManualPaymentStatus.CouponUnavailable => Conflict(new
+            {
+                title =
+                    "کوپن برای این سفارش معتبر نیست. رسید پرداخت ثبت شد؛ سفارش برای بررسی در انتظار پرداخت باقی ماند."
+            }),
+            ManualPaymentStatus.Conflict => Conflict(new
+                { title = "وضعیت سفارش تغییر کرده، مبلغ مغایرت دارد یا پرداخت دیگری در جریان است." }),
             _ => BadRequest(new { title = "اطلاعات بانک، شماره پیگیری، مبلغ یا زمان پرداخت معتبر نیست." })
         };
     }
@@ -44,7 +57,7 @@ public sealed class StoreOrdersAdminApiController(IStoreOrdersAdminData orderDat
     {
         if (id <= 0) return BadRequest(new { title = "سفارش معتبر نیست." });
         var result = await orderData.RejectPaymentAsync(id, cancellationToken);
-        return result == ManualPaymentResult.Updated
+        return result == ManualPaymentStatus.Updated
             ? Ok(new { message = "پرداخت رد شد و سفارش به وضعیت در انتظار پرداخت برگشت." })
             : Conflict(new { title = "پرداخت معتبر پیدا نشد، وضعیت سفارش تغییر کرده یا حواله صادر شده است." });
     }
@@ -113,6 +126,6 @@ public sealed class StoreOrdersAdminApiController(IStoreOrdersAdminData orderDat
         var order = await orderData.ReadOrderDetailsAsync(id, cancellationToken);
         return order is null ? NotFound() : Ok(order);
     }
-    public sealed record ShippingStatusInput(string? ExpectedStatus, string? Status);
 
+    public sealed record ShippingStatusInput(string? ExpectedStatus, string? Status);
 }

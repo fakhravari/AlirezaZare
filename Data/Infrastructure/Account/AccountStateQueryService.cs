@@ -46,30 +46,18 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             .SingleOrDefaultAsync(ct);
         if (profile is null) return null;
 
-        var cartRows = await db.AccountCarts
+        var cartRows = await db.AccountCartItems
             .AsNoTracking()
-            .Join(
-                db.AccountCartItems
-                    .AsNoTracking(),
-                cart => cart.Id,
-                item => item.IdCart,
-                (cart, item) => new { cart, item })
-            .Join(
-                db.SalesPlanReferences
-                    .AsNoTracking(),
-                row => row.item.IdSalesPlan,
-                plan => plan.Id,
-                (row, plan) => new { row.cart, row.item, plan })
-            .Where(row => row.cart.IdProfile == profileId)
-            .Select(row => new
+            .Where(item => item.Cart.IdProfile == profileId)
+            .Select(item => new
             {
-                IdCart = row.cart.Id,
-                row.item.Id,
-                row.item.IdProduct,
-                row.item.IdSalesPlan,
-                row.item.IdVariant,
-                row.item.Quantity,
-                row.plan.StoreSalesPlanKey
+                item.IdCart,
+                item.Id,
+                item.IdProduct,
+                item.IdSalesPlan,
+                item.IdVariant,
+                item.Quantity,
+                item.SalesPlan.StoreSalesPlanKey
             })
             .ToListAsync(ct);
         decimal[] cartItemIds = cartRows.Select(item => item.Id).ToArray();
@@ -77,35 +65,19 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             ? []
             : await db.AccountCartAccessories
                 .AsNoTracking()
-                .Join(
-                    db.StoreProductAccessories
-                        .AsNoTracking(),
-                    selected => selected.IdProductAccessory,
-                    link => link.Id,
-                    (selected, link) => new { selected, link })
-                .Join(
-                    db.AccountCartItems
-                        .AsNoTracking(),
-                    row => new { row.selected.IdCart, row.selected.IdProduct, row.selected.IdSalesPlan },
-                    item => new { item.IdCart, item.IdProduct, item.IdSalesPlan },
-                    (row, item) => new { row.selected, row.link, item })
-                .Join(
-                    db.StoreAccessories.AsNoTracking(),
-                    row => row.link.IdAccessory,
-                    accessory => accessory.Id,
-                    (row, accessory) => new { row.selected, row.link, row.item, accessory })
-                .Where(row => cartItemIds.Contains(row.item.Id) && row.selected.IdProduct == row.link.IdProduct)
+                .SelectMany(selected => selected.Cart.Items.Where(item => item.IdProduct == selected.IdProduct && item.IdSalesPlan == selected.IdSalesPlan), (selected, item) => new { selected, item })
+                .Where(row => cartItemIds.Contains(row.item.Id) && row.selected.IdProduct == row.selected.ProductAccessory.IdProduct)
                 .Select(row => new
                 {
                     IdCartItem = row.item.Id,
-                    ProductAccessoryId = row.link.Id,
-                    AccessoryId = row.accessory.Id,
-                    row.accessory.Name,
-                    row.link.IsRequired,
+                    ProductAccessoryId = row.selected.ProductAccessory.Id,
+                    AccessoryId = row.selected.ProductAccessory.Accessory.Id,
+                    row.selected.ProductAccessory.Accessory.Name,
+                    row.selected.ProductAccessory.IsRequired,
                     PriceAmount = db.StorePriceVersions
                         .AsNoTracking()
-                        .Where(version => version.IdProduct == row.link.IdProduct &&
-                                          version.IdAccessory == row.link.IdAccessory &&
+                        .Where(version => version.IdProduct == row.selected.ProductAccessory.IdProduct &&
+                                          version.IdAccessory == row.selected.ProductAccessory.IdAccessory &&
                                           version.IdSalesPlan == row.item.IdSalesPlan && version.IsActive)
                         .Select(version => (decimal?)version.FinalPriceAmount)
                         .FirstOrDefault()
@@ -128,29 +100,17 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             ? []
             : await db.ProductVariantAttributeValues
                 .AsNoTracking()
-                .Join(
-                    db.ProductAttributeValues
-                        .AsNoTracking(),
-                    link => link.IdProductAttributeValue,
-                    value => value.Id,
-                    (link, value) => new { link, value })
-                .Join(
-                    db.ProductAttributes
-                        .AsNoTracking(),
-                    row => row.value.IdProductAttribute,
-                    attribute => attribute.Id,
-                    (row, attribute) => new { row.link, row.value, attribute })
-                .Where(row => cartVariantRows.Contains(row.link.IdProductVariant))
-                .OrderBy(row => row.attribute.SortOrder)
-                .ThenBy(row => row.attribute.Id)
-                .Select(row => new
+                .Where(link => cartVariantRows.Contains(link.IdProductVariant))
+                .OrderBy(link => link.AttributeValue.Attribute.SortOrder)
+                .ThenBy(link => link.AttributeValue.Attribute.Id)
+                .Select(link => new
                 {
-                    row.link.IdProductVariant,
-                    row.attribute.Key,
-                    AttributeLabel = row.attribute.Label,
-                    row.value.ValueKey,
-                    row.value.DisplayValue,
-                    row.value.Swatch
+                    link.IdProductVariant,
+                    link.AttributeValue.Attribute.Key,
+                    AttributeLabel = link.AttributeValue.Attribute.Label,
+                    link.AttributeValue.ValueKey,
+                    link.AttributeValue.DisplayValue,
+                    link.AttributeValue.Swatch
                 })
                 .ToListAsync(ct);
         var cartAttributesByVariant = cartVariantAttributes.GroupBy(x => x.IdProductVariant).ToDictionary(x => x.Key,
@@ -161,41 +121,22 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
 
         var addresses = await db.AccountAddresses
             .AsNoTracking()
-            .Join(
-                db.GeoCountries
-                    .AsNoTracking(),
-                address => address.IdCountry,
-                country => country.Id,
-                (address, country) => new { address, country })
-            .Join(
-                db.GeoProvinces
-                    .AsNoTracking(),
-                row => new { row.address.IdProvince, row.address.IdCountry },
-                province => new { IdProvince = province.Id, province.IdCountry },
-                (row, province) => new { row.address, row.country, province })
-            .Join(
-                db.GeoCities
-                    .AsNoTracking(),
-                row =>
-                    new { row.address.IdCity, row.address.IdProvince, row.address.IdCountry },
-                city => new { IdCity = city.Id, city.IdProvince, city.IdCountry },
-                (row, city) => new { row.address, row.country, row.province, city })
-            .Where(row => row.address.IdProfile == profileId)
-            .Select(row => new
+            .Where(address => address.IdProfile == profileId)
+            .Select(address => new
             {
-                row.address.Id,
-                row.address.Title,
-                row.address.Recipient,
-                row.address.Phone,
-                row.country.NameFa,
-                row.address.IdCountry,
-                ProvinceName = row.province.NameFa,
-                row.address.IdProvince,
-                CityName = row.city.NameFa,
-                row.address.IdCity,
-                row.address.Street,
-                row.address.PostalCode,
-                row.address.IsDefault
+                address.Id,
+                address.Title,
+                address.Recipient,
+                address.Phone,
+                address.Country.NameFa,
+                address.IdCountry,
+                ProvinceName = address.Province.NameFa,
+                address.IdProvince,
+                CityName = address.City.NameFa,
+                address.IdCity,
+                address.Street,
+                address.PostalCode,
+                address.IsDefault
             })
             .ToListAsync(ct);
 
@@ -226,38 +167,26 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
 
         var interactions = await db.AccountArticleInteractions
             .AsNoTracking()
-            .Join(
-                db.MagazineArticles
-                    .AsNoTracking(),
-                interaction => interaction.IdMagazineArticle,
-                article => article.Id,
-                (interaction, article) => new { interaction, article })
-            .Where(row => row.interaction.IdProfile == profileId)
-            .Select(row => new
+            .Where(interaction => interaction.IdProfile == profileId)
+            .Select(interaction => new
             {
-                slug = row.article.ArticleKey,
-                type = row.interaction.InteractionType
+                slug = interaction.MagazineArticle.ArticleKey,
+                type = interaction.InteractionType
             })
             .ToListAsync(ct);
 
         var feedback = await db.AccountArticleFeedback
             .AsNoTracking()
-            .Join(
-                db.MagazineArticles
-                    .AsNoTracking(),
-                entry => entry.IdMagazineArticle,
-                article => article.Id,
-                (entry, article) => new { entry, article })
-            .Where(row => row.entry.IdProfile == profileId)
-            .Select(row => new
+            .Where(entry => entry.IdProfile == profileId)
+            .Select(entry => new
             {
-                slug = row.article.ArticleKey,
-                name = row.entry.DisplayName,
-                text = row.entry.FeedbackText,
-                row.entry.Rating,
-                Status = row.entry.StatusReference.Code,
-                StatusName = row.entry.StatusReference.NameFa,
-                row.entry.CreatedAtUtc
+                slug = entry.MagazineArticle.ArticleKey,
+                name = entry.DisplayName,
+                text = entry.FeedbackText,
+                entry.Rating,
+                Status = entry.StatusReference.Code,
+                StatusName = entry.StatusReference.NameFa,
+                entry.CreatedAtUtc
             })
             .ToListAsync(ct);
 
@@ -268,7 +197,10 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             .Select(x => new
             {
                 selectedAddressId = x.IdAddress,
-                paymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id).Where(p => p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal"
+                paymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
+                    .Where(p => p.Bank.Code != "manualapproval")
+                    .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
+                    .Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal"
             })
             .FirstOrDefaultAsync(ct);
 
@@ -281,9 +213,17 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 x.Id,
                 StatusNameEn = x.StatusReference.NameEn,
                 StatusName = x.StatusReference.NameFa,
-                PaymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id).Where(p => p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id).Select(p => p.Bank.Code).FirstOrDefault(),
-                PaymentBankName = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id).Where(p => p.Bank.Code != "manualapproval").OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id).Select(p => p.Bank.NameFa).FirstOrDefault(),
-                PaymentStatusId = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id).OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id).Select(p => (int?)p.IdStatus).FirstOrDefault(),
+                PaymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
+                    .Where(p => p.Bank.Code != "manualapproval")
+                    .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
+                    .Select(p => p.Bank.Code).FirstOrDefault(),
+                PaymentBankName = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
+                    .Where(p => p.Bank.Code != "manualapproval")
+                    .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
+                    .Select(p => p.Bank.NameFa).FirstOrDefault(),
+                PaymentStatusId = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
+                    .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
+                    .Select(p => (int?)p.IdStatus).FirstOrDefault(),
                 Address = new
                 {
                     recipient = x.Address.Recipient,
@@ -302,52 +242,44 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 x.IdCoupon,
                 x.CouponDiscountAmount
             }).ToListAsync(ct);
-        decimal[] usedCouponIds = orderRows.Where(order => order.IdCoupon.HasValue).Select(order => order.IdCoupon!.Value)
+        decimal[] usedCouponIds = orderRows.Where(order => order.IdCoupon.HasValue)
+            .Select(order => order.IdCoupon!.Value)
             .Distinct().ToArray();
         var couponCodesById = usedCouponIds.Length == 0
             ? new Dictionary<decimal, string>()
             : await db.AccountCoupons
                 .AsNoTracking()
                 .Where(coupon => usedCouponIds.Contains(coupon.Id))
-                .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Account.Entities.AccountCoupon coupon) { return coupon.Id; }, delegate (global::Shop.Data.Domain.Account.Entities.AccountCoupon coupon) { return coupon.Code; }, ct);
+                .ToDictionaryAsync(
+                    coupon => { return coupon.Id; },
+                    coupon => { return coupon.Code; },
+                    ct);
         var orderIds = orderRows.Select(x => x.Id).ToArray();
         var orderItemRows = orderIds.Length == 0
             ? []
             : await db.StoreCustomerOrderItems
                 .AsNoTracking()
-                .Join(
-                    db.SalesPlanReferences
-                        .AsNoTracking(),
-                    item => item.IdSalesPlan,
-                    plan => plan.Id,
-                    (item, plan) => new { item, plan })
-                .Join(
-                    db.Products
-                        .AsNoTracking(),
-                    itemPlan => itemPlan.item.IdProduct,
-                    product => product.Id,
-                    (itemPlan, product) => new { itemPlan.item, itemPlan.plan, product })
-                .Where(itemPlanProduct => orderIds.Contains(itemPlanProduct.item.IdOrder))
-                .Select(itemPlanProduct => new
+                .Where(item => orderIds.Contains(item.IdOrder))
+                .Select(item => new
                 {
-                    itemPlanProduct.item.Id,
-                    itemPlanProduct.item.IdOrder,
-                    itemPlanProduct.item.IdProduct,
-                    itemPlanProduct.item.IdVariant,
-                    itemPlanProduct.item.IdSalesPlan,
-                    ProductName = itemPlanProduct.product.NameFa,
+                    item.Id,
+                    item.IdOrder,
+                    item.IdProduct,
+                    item.IdVariant,
+                    item.IdSalesPlan,
+                    ProductName = item.Product.NameFa,
                     VariantName = db.ProductVariants
                         .AsNoTracking()
-                        .Where(variant => variant.Id == itemPlanProduct.item.IdVariant)
+                        .Where(variant => variant.Id == item.IdVariant)
                         .Select(variant => variant.VariantName.TreePathNames)
                         .FirstOrDefault(),
-                    itemPlanProduct.plan.StoreSalesPlanKey,
-                    SalesPlanName = itemPlanProduct.plan.DisplayName,
-                    itemPlanProduct.item.Quantity,
-                    itemPlanProduct.item.IdPriceVersion,
-                    PriceAmount = itemPlanProduct.item.PriceVersion.PriceBeforeDiscountAmount,
-                    itemPlanProduct.item.PriceVersion.DiscountPercent,
-                    itemPlanProduct.item.PriceVersion.FinalPriceAmount
+                    item.SalesPlan.StoreSalesPlanKey,
+                    SalesPlanName = item.SalesPlan.DisplayName,
+                    item.Quantity,
+                    item.IdPriceVersion,
+                    PriceAmount = item.PriceVersion.PriceBeforeDiscountAmount,
+                    item.PriceVersion.DiscountPercent,
+                    item.PriceVersion.FinalPriceAmount
                 })
                 .ToListAsync(ct);
         var orderItemIds = orderItemRows.Select(x => x.Id).ToArray();
@@ -355,26 +287,20 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             ? []
             : await db.StoreOrderAccessories
                 .AsNoTracking()
-                .Join(
-                    db.StorePriceVersions
-                        .AsNoTracking(),
-                    reference => reference.IdPriceVersion,
-                    version => version.Id,
-                    (reference, version) => new { reference, version })
-                .Where(referenceVersion => orderIds.Contains(referenceVersion.reference.IdOrder))
-                .Select(referenceVersion => new
+                .Where(reference => orderIds.Contains(reference.IdOrder))
+                .Select(reference => new
                 {
-                    referenceVersion.reference.IdOrder,
-                    referenceVersion.reference.IdProduct,
-                    referenceVersion.reference.IdSalesPlan,
-                    referenceVersion.reference.IdPriceVersion,
-                    referenceVersion.version.IdVariant,
-                    referenceVersion.reference.IdAccessory,
-                    PriceAmount = referenceVersion.version.FinalPriceAmount,
-                    referenceVersion.version.PriceBeforeDiscountAmount,
-                    referenceVersion.version.DiscountPercent,
-                    referenceVersion.version.FinalPriceAmount,
-                    AccessoryName = referenceVersion.reference.Accessory.Name
+                    reference.IdOrder,
+                    reference.IdProduct,
+                    reference.IdSalesPlan,
+                    reference.IdPriceVersion,
+                    reference.PriceVersion.IdVariant,
+                    reference.IdAccessory,
+                    PriceAmount = reference.PriceVersion.FinalPriceAmount,
+                    reference.PriceVersion.PriceBeforeDiscountAmount,
+                    reference.PriceVersion.DiscountPercent,
+                    reference.PriceVersion.FinalPriceAmount,
+                    AccessoryName = reference.Accessory.Name
                 })
                 .ToListAsync(ct);
         var orderItemsById = orderItemRows.GroupBy(x => x.IdOrder)
@@ -433,8 +359,8 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 postal = address.PostalCode,
                 address.IsDefault
             }).ToArray(),
-            ["favorites"] = favorites.Select(delegate (decimal id) { return new { id }; }).ToArray(),
-            ["compare"] = compare.Select(delegate (decimal id) { return new { id }; }).ToArray(),
+            ["favorites"] = favorites.Select(id => { return new { id }; }).ToArray(),
+            ["compare"] = compare.Select(id => { return new { id }; }).ToArray(),
             ["priceAlerts"] = alertRows.Select(alert => new
             {
                 productId = alert.IdProduct,

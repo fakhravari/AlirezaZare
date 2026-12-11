@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Warehouse.Entities;
 
 public sealed class Warehouse
@@ -12,4 +14,6 @@ public sealed class Warehouse
     public DateTime? UpdatedAtUtc { get; set; }
     public Company Company { get; set; } = null!;
     public ICollection<StockBalance> StockBalances { get; set; } = new List<StockBalance>();
+    [JsonIgnore]
+    public ICollection<WarehouseStockOwner> StockOwners { get; set; } = new List<WarehouseStockOwner>();
 }

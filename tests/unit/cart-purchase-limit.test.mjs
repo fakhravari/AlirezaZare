@@ -37,8 +37,8 @@ for (const variantId of [12, null]) {
 test('cart save and order creation recheck the total for each product and variant', () => {
   const save = readFileSync('Data/Infrastructure/Account/AccountDataCommands.cs', 'utf8');
   const checkout = readFileSync('Data/Infrastructure/Account/AccountCheckoutData.cs', 'utf8');
-  const start = save.indexOf('Task<AccountCartSaveResult> SaveCartAsync');
-  const validation = save.indexOf('AccountCartSaveResult.PurchaseLimit', start);
+  const start = save.indexOf('Task<AccountCartSaveStatus> SaveCartAsync');
+  const validation = save.indexOf('AccountCartSaveStatus.PurchaseLimit', start);
   assert.ok(start >= 0 && validation > save.indexOf('BeginTransactionAsync', start) && validation < save.indexOf('ExecuteDeleteAsync', start));
   assert.match(save, /GroupBy\(line => new \{ line\.ProductId, line\.VariantId \}\)/);
   assert.match(save, /group\.Sum\(line => \(long\)line\.Quantity\) > limit\.Value/);

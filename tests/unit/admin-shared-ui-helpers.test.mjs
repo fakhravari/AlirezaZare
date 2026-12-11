@@ -54,9 +54,9 @@ test('contact messages render and report loading errors through shared helpers',
   await page.evaluate(() => AdminContactMessages.initialize(document));
   await page.getByText('<نام>', {exact: true}).waitFor();
   assert.equal(await page.locator('[data-contact-rows] tr').count(), 1);
-  assert.equal(await page.locator('[data-contact-rows] td').nth(5).textContent(), 'جدید');
+  assert.equal(await page.locator('[data-contact-rows] td').nth(7).textContent(), 'جدید');
   assert.equal(await page.locator('[data-contact-filter] option[value="new"]').textContent(), 'جدید');
-  assert.equal(await page.locator('[data-contact-rows] td').nth(1).locator('*').count(), 0);
+  assert.equal(await page.locator('[data-contact-rows] td').nth(3).locator('*').count(), 0);
   await page.getByRole('button', {name: 'نمایش'}).click();
   assert.equal(await page.evaluate(() => window.modalOpened), true);
   assert.equal(await page.locator('[data-contact-body]').textContent(), 'متن پیام');

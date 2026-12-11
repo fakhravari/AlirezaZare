@@ -7,7 +7,8 @@ namespace Shop.Data.Infrastructure.Warehouse;
 
 internal static class WarehouseVoucherSnapshot
 {
-    public static async Task<string> CaptureAsync(ShopDbContext db, decimal voucherId, CancellationToken cancellationToken, decimal[]? orderIds = null)
+    public static async Task<string> CaptureAsync(ShopDbContext db, decimal voucherId,
+        CancellationToken cancellationToken, decimal[]? orderIds = null)
     {
         Voucher document = await db.Vouchers.AsNoTracking().Include(x => x.Lines).Include(x => x.StatusReference)
             .SingleAsync(x => x.Id == voucherId, cancellationToken);

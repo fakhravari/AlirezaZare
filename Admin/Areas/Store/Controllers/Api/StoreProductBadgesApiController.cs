@@ -1,5 +1,7 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store.Contracts;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Store.Controllers.Api;
 
@@ -53,8 +55,8 @@ public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData 
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
     {
         var result = await data.DeleteBadgeAsync(id, ct);
-        if (result == ProductBadgeDeleteResult.NotFound) return NotFound();
-        if (result == ProductBadgeDeleteResult.Assigned)
+        if (result == ProductBadgeDeleteStatus.NotFound) return NotFound();
+        if (result == ProductBadgeDeleteStatus.Assigned)
             return Conflict(new { title = "این نشان به کالا تخصیص دارد؛ ابتدا تخصیص آن را بردارید." });
         return Ok(new { deleted = true });
     }
@@ -67,7 +69,10 @@ public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData 
         if (q.Length > 100 || page is < 1 or > 100000 || badgeId is < 1 || (badgeId.HasValue && withoutBadge))
             return BadRequest();
         var (total, rows) = await data.ReadProductsAsync(q, badgeId, withoutBadge, (page - 1) * 30, 30, ct);
-        var items = rows.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductBadgeProductData row) { return new { row.Id, Name = row.Name, code = row.Code, IdBadge = row.BadgeId }; });
+        var items = rows.Select(row =>
+        {
+            return new { row.Id, Name = row.Name, code = row.Code, IdBadge = row.BadgeId };
+        });
         return Ok(new { items, total, page, pageSize = 30 });
     }
 
@@ -76,8 +81,8 @@ public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData 
     public async Task<IActionResult> Assign(long id, [FromBody] AssignmentInput input, CancellationToken ct)
     {
         var result = await data.AssignAsync(id, input.BadgeId, ct);
-        if (result == ProductBadgeAssignmentResult.ProductNotFound) return NotFound();
-        if (result == ProductBadgeAssignmentResult.BadgeNotFound)
+        if (result == ProductBadgeAssignmentStatus.ProductNotFound) return NotFound();
+        if (result == ProductBadgeAssignmentStatus.BadgeNotFound)
             return BadRequest(new { title = "نشان انتخاب‌شده معتبر نیست." });
         return Ok(new { saved = true });
     }
@@ -86,11 +91,15 @@ public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData 
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignMany([FromBody] ProductBadgeAssignment[]? assignments, CancellationToken ct)
     {
-        if (assignments is null || assignments.Length is < 1 or > 100 || assignments.Any(item => item is null || item.ProductId <= 0 || item.BadgeId is <= 0) || assignments.Select(item => item.ProductId).Distinct().Count() != assignments.Length)
+        if (assignments is null || assignments.Length is < 1 or > 100 ||
+            assignments.Any(item => item is null || item.ProductId <= 0 || item.BadgeId is <= 0) ||
+            assignments.Select(item => item.ProductId).Distinct().Count() != assignments.Length)
             return BadRequest(new { title = "فهرست کالاها معتبر نیست." });
         var result = await data.AssignManyAsync(assignments, ct);
-        if (result == ProductBadgeAssignmentResult.ProductNotFound) return NotFound(new { title = "یکی از کالاها پیدا نشد." });
-        if (result == ProductBadgeAssignmentResult.BadgeNotFound) return BadRequest(new { title = "یکی از نشان‌ها معتبر نیست." });
+        if (result == ProductBadgeAssignmentStatus.ProductNotFound)
+            return NotFound(new { title = "یکی از کالاها پیدا نشد." });
+        if (result == ProductBadgeAssignmentStatus.BadgeNotFound)
+            return BadRequest(new { title = "یکی از نشان‌ها معتبر نیست." });
         return Ok(new { saved = assignments.Length });
     }
 
@@ -107,5 +116,6 @@ public sealed class StoreProductBadgesApiController(IStoreProductBadgeAdminData 
     public sealed record BadgeInput(string? Title, string? BackgroundColor, string? TextColor, string? BorderColor);
 
     public sealed record AssignmentInput(long? BadgeId);
+
     public sealed record RemoveFilteredInput(long BadgeId, string? Search);
 }

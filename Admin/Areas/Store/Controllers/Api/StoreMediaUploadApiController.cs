@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using FluentFTP;
 using ImageMagick;
 using Microsoft.AspNetCore.Authorization;
@@ -54,26 +55,29 @@ public sealed class StoreMediaUploadApiController(
         foreach ((string kind, string folder) in LibraryFolders)
         {
             var entries = await ftp.GetListing($"/content/{folder}", FtpListOption.Recursive, cancellationToken);
-            foreach (var entry in entries.Where(delegate (global::FluentFTP.FtpListItem item)
-            {
-                return item.Type == FtpObjectType.File &&
-                                                        new[] { ".webp", ".jpg", ".jpeg", ".png", ".svg" }.Contains(
-                                                            Path.GetExtension(item.Name),
-                                                            StringComparer.OrdinalIgnoreCase) &&
-                                                        !item.Name.EndsWith("-thumbnail.webp",
-                                                            StringComparison.OrdinalIgnoreCase);
-            }))
+            foreach (var entry in entries.Where(item =>
+                     {
+                         return item.Type == FtpObjectType.File &&
+                                new[] { ".webp", ".jpg", ".jpeg", ".png", ".svg" }.Contains(
+                                    Path.GetExtension(item.Name),
+                                    StringComparer.OrdinalIgnoreCase) &&
+                                !item.Name.EndsWith("-thumbnail.webp",
+                                    StringComparison.OrdinalIgnoreCase);
+                     }))
             {
                 string path = entry.FullName.TrimStart('/');
                 string thumbnailPath = entry.Name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
                     ? path[..^5] + "-thumbnail.webp"
                     : path;
                 bool canDelete = TryGetLibraryPaths(path, folder, out _, out _);
-                items.Add(new MediaLibraryItem(kind, path, entry.Name, entry.Size, entry.Modified, ContentCdn.ToUrl(path, cdnBaseUrl), ContentCdn.ToUrl(thumbnailPath, cdnBaseUrl), canDelete));
+                items.Add(new MediaLibraryItem(kind, path, entry.Name, entry.Size, entry.Modified,
+                    ContentCdn.ToUrl(path, cdnBaseUrl), ContentCdn.ToUrl(thumbnailPath, cdnBaseUrl), canDelete));
             }
         }
 
-        return Ok(items.OrderByDescending(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMediaUploadApiController.MediaLibraryItem item) { return item.ModifiedUtc; }).ThenBy(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreMediaUploadApiController.MediaLibraryItem item) { return item.Kind; }).ToArray());
+        return Ok(items
+            .OrderByDescending(
+                item => { return item.ModifiedUtc; }).ThenBy(item => { return item.Kind; }).ToArray());
     }
 
     [HttpPost("delete")]
@@ -121,7 +125,7 @@ public sealed class StoreMediaUploadApiController(
 
         string relative = path[prefix.Length..];
         string[] segments = relative.Split('/');
-        if (segments.Length is < 1 or > 2 || segments.Any(delegate (string segment) { return segment.Length == 0; }) ||
+        if (segments.Length is < 1 or > 2 || segments.Any(segment => { return segment.Length == 0; }) ||
             (segments.Length == 2 && (folder != "sliders" || segments[0] != "mobile")) ||
             !System.Text.RegularExpressions.Regex.IsMatch(segments[^1], "^[a-f0-9]{32}\\.webp$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return false;
@@ -210,14 +214,15 @@ public sealed class StoreMediaUploadApiController(
             if (video)
             {
                 var images = await productImages.ReadImagesAsync(productId.Value, cancellationToken);
-                if (!images.Any(delegate (global::Shop.Data.Application.Store.Contracts.ProductImageData item) { return item.IsDefault; }))
+                if (!images.Any(item => { return item.IsDefault; }))
                     return Conflict(new { title = "ابتدا تصویر اصلی کالا را ثبت کنید." });
             }
         }
 
         long maxBytes = video ? 50_000_000 : 10_000_000;
         if (file is null || file.Length <= 0 || file.Length > maxBytes)
-            return BadRequest(new { title = video ? "حجم ویدئو باید حداکثر ۵۰ مگابایت باشد." : "حجم فایل باید حداکثر ۱۰ مگابایت باشد." });
+            return BadRequest(new
+                { title = video ? "حجم ویدئو باید حداکثر ۵۰ مگابایت باشد." : "حجم فایل باید حداکثر ۱۰ مگابایت باشد." });
 
         await using var stream = file.OpenReadStream();
         byte[] header = new byte[12];
@@ -298,18 +303,18 @@ public sealed class StoreMediaUploadApiController(
             if (kind == "slider" || document || video || !string.IsNullOrEmpty(brandKey) ||
                 !string.IsNullOrEmpty(paymentInstitutionCode) || kind == "country" || kind == "article")
             {
-            var registration = new MediaUploadRegistration(kind ?? string.Empty, path, productId, title, sliderUrl,
-                Request.Form["showOnMobile"] == "true", Request.Form["showOnDesktop"] == "true", brandKey,
-                countryCode, articleKey, paymentInstitutionCode, document, video);
-            if (!await mediaData.SaveUploadAsync(registration, cancellationToken))
-            {
-                await CleanupUploadedAsync(ftp, uploaded);
-                string error = video ? "رسانهٔ کالا دیگر وجود ندارد؛ دوباره تلاش کنید." :
-                    !string.IsNullOrEmpty(paymentInstitutionCode) ? "درگاه دیگر وجود ندارد؛ دوباره تلاش کنید." :
-                    !string.IsNullOrEmpty(brandKey) ? "برند دیگر وجود ندارد؛ دوباره تلاش کنید." :
-                    "رکورد دیگر وجود ندارد؛ دوباره تلاش کنید.";
-                return Conflict(new { title = error });
-            }
+                var registration = new MediaUploadRegistration(kind ?? string.Empty, path, productId, title, sliderUrl,
+                    Request.Form["showOnMobile"] == "true", Request.Form["showOnDesktop"] == "true", brandKey,
+                    countryCode, articleKey, paymentInstitutionCode, document, video);
+                if (!await mediaData.SaveUploadAsync(registration, cancellationToken))
+                {
+                    await CleanupUploadedAsync(ftp, uploaded);
+                    string error = video ? "رسانهٔ کالا دیگر وجود ندارد؛ دوباره تلاش کنید." :
+                        !string.IsNullOrEmpty(paymentInstitutionCode) ? "درگاه دیگر وجود ندارد؛ دوباره تلاش کنید." :
+                        !string.IsNullOrEmpty(brandKey) ? "برند دیگر وجود ندارد؛ دوباره تلاش کنید." :
+                        "رکورد دیگر وجود ندارد؛ دوباره تلاش کنید.";
+                    return Conflict(new { title = error });
+                }
 
                 databaseStarted = true;
             }
@@ -355,11 +360,11 @@ public sealed class StoreMediaUploadApiController(
     private static bool ValidSlider(string? title, string? url)
     {
         return !string.IsNullOrWhiteSpace(title) && title.Trim().Length <= 200 &&
-        !string.IsNullOrWhiteSpace(url) && url.Length <= 1000 && !url.Any(char.IsControl) &&
-        ((url.StartsWith("/", StringComparison.Ordinal) && !url.StartsWith("//", StringComparison.Ordinal) &&
-          !url.Contains('\\')) ||
-         (Uri.TryCreate(url, UriKind.Absolute, out var parsed) &&
-          (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps)));
+               !string.IsNullOrWhiteSpace(url) && url.Length <= 1000 && !url.Any(char.IsControl) &&
+               ((url.StartsWith("/", StringComparison.Ordinal) && !url.StartsWith("//", StringComparison.Ordinal) &&
+                 !url.Contains('\\')) ||
+                (Uri.TryCreate(url, UriKind.Absolute, out var parsed) &&
+                 (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps)));
     }
 
     [HttpGet("sliders")]
@@ -368,9 +373,13 @@ public sealed class StoreMediaUploadApiController(
         var slides = await mediaData.ReadSlidersAsync(ct);
         string cdn = await mediaCdn.GetBaseUrlAsync(ct);
 
-        return Ok(slides.Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreSliderData x)
+        return Ok(slides.Select(x =>
         {
-            return new { x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive, imageUrl = ContentCdn.ToUrl(x.ImagePath, cdn) };
+            return new
+            {
+                x.Id, x.Title, x.Url, x.ImagePath, x.ShowOnMobile, x.ShowOnDesktop, x.IsActive,
+                imageUrl = ContentCdn.ToUrl(x.ImagePath, cdn)
+            };
         }));
     }
 

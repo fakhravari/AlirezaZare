@@ -35,11 +35,11 @@ public sealed record AccountData(
         foreach (var coupon in data.Coupons)
             if (coupon is null || string.IsNullOrWhiteSpace(coupon.Id) || !ids.Add(coupon.Id) ||
                 string.IsNullOrWhiteSpace(coupon.Code) || !codes.Add(coupon.Code) ||
-                coupon.Code.Any(delegate (char c) { return !(c is >= 'A' and <= 'Z' or >= '0' and <= '9'); }) ||
+                coupon.Code.Any(c => { return !(c is >= 'A' and <= 'Z' or >= '0' and <= '9'); }) ||
                 coupon.DiscountPercent is <= 0 or >= 100 || coupon.ExpiresOn == default ||
                 coupon.UsageLimit < 1 || coupon.OrderIds is null ||
                 coupon.OrderIds.Distinct(StringComparer.OrdinalIgnoreCase).Count() != coupon.OrderIds.Count ||
-                coupon.OrderIds.Any(delegate (string id) { return !orders.Contains(id); }))
+                coupon.OrderIds.Any(id => { return !orders.Contains(id); }))
                 throw new InvalidDataException("Invalid coupon or order reference.");
 
         return data;
@@ -75,36 +75,37 @@ public static class AccountOrderStatus
 
     public static bool IsKnown(string status)
     {
-        return status is PendingPayment or PaymentConfirmed or WarehouseConfirmed or InTransit or ShippedToPost or Delivered or Cancelled;
+        return status is PendingPayment or PaymentConfirmed or WarehouseConfirmed or InTransit or ShippedToPost
+            or Delivered or Cancelled;
     }
 
     public static string Label(string status)
     {
         return status switch
-    {
-        PendingPayment => "در انتظار پرداخت",
-        PaymentConfirmed => "تایید پرداخت",
-        WarehouseConfirmed => "تایید انبار",
-        InTransit => "در حال ارسال",
-        ShippedToPost => "ارسال شد به پست",
-        Delivered => "تحویل‌شده",
-        Cancelled => "لغوشده",
-        _ => "نامشخص"
-    };
+        {
+            PendingPayment => "در انتظار پرداخت",
+            PaymentConfirmed => "تایید پرداخت",
+            WarehouseConfirmed => "تایید انبار",
+            InTransit => "در حال ارسال",
+            ShippedToPost => "ارسال شد به پست",
+            Delivered => "تحویل‌شده",
+            Cancelled => "لغوشده",
+            _ => "نامشخص"
+        };
     }
 
     public static string Icon(string status)
     {
         return status switch
-    {
-        PendingPayment => "bi-hourglass-split",
-        PaymentConfirmed => "bi-credit-card",
-        WarehouseConfirmed => "bi-box-seam",
-        InTransit or ShippedToPost => "bi-truck",
-        Delivered => "bi-check-circle-fill",
-        Cancelled => "bi-x-circle-fill",
-        _ => "bi-question-circle"
-    };
+        {
+            PendingPayment => "bi-hourglass-split",
+            PaymentConfirmed => "bi-credit-card",
+            WarehouseConfirmed => "bi-box-seam",
+            InTransit or ShippedToPost => "bi-truck",
+            Delivered => "bi-check-circle-fill",
+            Cancelled => "bi-x-circle-fill",
+            _ => "bi-question-circle"
+        };
     }
 }
 

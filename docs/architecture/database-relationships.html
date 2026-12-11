@@ -72,15 +72,13 @@ a { color: #125c92; }
 <p>سبد و سفارش ساختارهای جداگانه‌اند. ردیف سبد کالا، تنوع و طرح فروش را مشخص می‌کند؛ ردیف سفارش علاوه بر آن‌ها به نسخهٔ قیمت ارجاع دارد. متعلقات سبد با کلید سبد، کالا، طرح و رابطهٔ متعلقه گروه‌بندی می‌شوند و رابطهٔ آن‌ها به شکل ردیف فرزند <code dir="ltr">CartItem</code> نمایش داده نشده است. جزئیات عملیاتی در <a href="../store/cart.md">سبد</a> و <a href="../store/payment.md">پرداخت</a> قرار دارد.</p>
 <h2>۳. پرداخت و تخفیف</h2>
 <div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
-    Attempt["Store.PaymentAttempt"] --&gt;|IdOrder| Order["Store.Order"]
-    Attempt --&gt;|IdStatus| PayStatus["Store.PaymentAttemptStatus"]
+    Attempt["Store.OrderPayment"] --&gt;|IdOrder| Order["Store.Order"]
+    Attempt --&gt;|IdStatus| OrderStatus
     Order --&gt;|IdStatus| OrderStatus["Store.OrderStatus"]
     Attempt --&gt;|IdBank| Bank["Store.Bank"]
     Order --&gt;|IdCoupon| Coupon["Store.Coupon"]
-    Usage["Store.CouponUsage"] --&gt;|IdCoupon| Coupon
-    Usage --&gt;|IdCustomerOrder| Order
     Coupon --&gt;|IdProfile| Profile["Account.Profile"]</pre></div>
-<p>وضعیت سفارش و وضعیت تلاش پرداخت دو مرجع جدا هستند. <code dir="ltr">PaymentAttempt</code> به سفارش مربوط است و <code dir="ltr">CouponUsage</code> مصرف کد را به سفارش و کد مرتبط می‌کند. نمودار به معنی موفق بودن پرداخت یا وجود دادهٔ نمونه در محیط فعلی نیست؛ قرارداد رفتار در <a href="../store/payment.md">پرداخت</a> توضیح داده شده است.</p>
+<p>وضعیت سفارش و پرداخت جدا هستند. <code dir="ltr">OrderPayment</code> به سفارش و <code dir="ltr">Order.IdCoupon</code> به کوپن مرتبط است؛ مصرف از پرداخت تأییدشده محاسبه می‌شود. قرارداد رفتار در <a href="../store/payment.md">پرداخت</a> توضیح داده شده است.</p>
 <h2>۴. کالا و کاتالوگ</h2>
 <div class="diagram" dir="ltr"><pre class="mermaid">flowchart LR
     Product["Warehouse.Product"] --&gt;|IdCategory| Category["Store.Category"]

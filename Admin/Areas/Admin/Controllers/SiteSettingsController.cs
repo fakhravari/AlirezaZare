@@ -1,15 +1,18 @@
+using Shop.Data.Application.Store.Models;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store;
 using Shop.Data.Application.Store.Contracts;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = "system.full-access")]
-public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDataProtectionProvider protection) : Controller
+public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDataProtectionProvider protection)
+    : Controller
 {
     [HttpGet]
     public IActionResult Slider()
@@ -111,15 +114,16 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
             WhatsAppNumber = model.WhatsAppNumber, PublicEmail = model.PublicEmail,
             MediaCdnBaseUrl = model.MediaCdnBaseUrl, IdWarehouse = model.IdWarehouse,
             FooterDescription = model.FooterDescription, InstagramUrl = NormalizeOptionalUrl(model.InstagramUrl),
-            TelegramUrl = NormalizeOptionalUrl(model.TelegramUrl), LinkedInUrl = NormalizeOptionalUrl(model.LinkedInUrl),
+            TelegramUrl = NormalizeOptionalUrl(model.TelegramUrl),
+            LinkedInUrl = NormalizeOptionalUrl(model.LinkedInUrl),
             SmtpHost = model.SmtpHost, SmtpPort = model.SmtpPort, SmtpEnableSsl = model.SmtpEnableSsl,
             SmtpUsername = model.SmtpUsername, SmtpFrom = model.SmtpFrom, SmtpPassword = model.SmtpPassword,
             EmailVerificationCodeLifetimeMinutes = model.EmailVerificationCodeLifetimeMinutes,
             FtpHost = model.FtpHost, FtpPort = model.FtpPort, FtpUsername = model.FtpUsername,
             FtpPassword = model.FtpPassword
         }, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value, cancellationToken);
-        if (result == StoreSettingsSaveResult.NotFound) return NotFound();
-        if (result == StoreSettingsSaveResult.InvalidWarehouse)
+        if (result == StoreSettingsSaveStatus.NotFound) return NotFound();
+        if (result == StoreSettingsSaveStatus.InvalidWarehouse)
         {
             ModelState.AddModelError(nameof(model.IdWarehouse), "انبار باید انبار فروش فعال یک شرکت فعال باشد.");
             await PopulateWarehouses(cancellationToken);
@@ -134,9 +138,10 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
     private async Task PopulateWarehouses(CancellationToken cancellationToken)
     {
         ViewData["Warehouses"] = (await data.ReadSalesWarehousesAsync(cancellationToken))
-            .Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreSalesWarehouseData w)
+            .Select(w =>
             {
-                return new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = w.Id.ToString(), Text = w.Text };
+                return new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                    { Value = w.Id.ToString(), Text = w.Text };
             }).ToList();
     }
 

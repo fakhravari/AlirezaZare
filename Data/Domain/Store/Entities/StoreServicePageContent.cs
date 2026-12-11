@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class StoreContentPage
@@ -15,6 +17,9 @@ public sealed class StoreContentPage
 
 public sealed class StoreContentPageSection
 {
+    [JsonIgnore]
+    public StoreContentPage ContentPage { get; set; } = null!;
+
     public long Id { get; set; }
     public long IdContentPage { get; set; }
     public string SectionKey { get; set; } = "";
@@ -27,6 +32,9 @@ public sealed class StoreContentPageSection
 
 public sealed class StoreFaqItem
 {
+    [JsonIgnore]
+    public StoreContentPage ContentPage { get; set; } = null!;
+
     public long Id { get; set; }
     public long IdContentPage { get; set; }
     public string Question { get; set; } = "";

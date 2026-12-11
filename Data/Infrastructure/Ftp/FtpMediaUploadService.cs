@@ -29,11 +29,12 @@ public sealed class FtpMediaUploadService(ShopDbContext db, IDataProtectionProvi
 
             await db.StoreSiteIdentities.Where(identity =>
                     identity.Id == 1 && identity.FtpPassword == null && identity.FtpPasswordProtected == legacyPassword)
-                .ExecuteUpdateAsync(delegate (global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<global::Shop.Data.Domain.Store.Entities.StoreSiteIdentity> update)
-                {
-                    update.SetProperty(identity => identity.FtpPassword, password)
-                    .SetProperty(identity => identity.FtpPasswordProtected, (string?)null);
-                }, cancellationToken);
+                .ExecuteUpdateAsync(
+                    update =>
+                    {
+                        update.SetProperty(identity => identity.FtpPassword, password)
+                            .SetProperty(identity => identity.FtpPasswordProtected, (string?)null);
+                    }, cancellationToken);
 
             settings = RequireValidSettings(await ReadSettings(cancellationToken), allowLegacyPassword: false,
                 "تنظیمات FTP تغییر کرده است؛ دوباره تلاش کنید.");

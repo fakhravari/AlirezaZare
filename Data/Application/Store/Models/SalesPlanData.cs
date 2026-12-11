@@ -3,15 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Shop.Data.Application.Store.Models;
 
-/// <summary>
-/// Transport contract for a set of sales plans and product/plan offers.
-/// Amounts are whole toman (IRT); timestamps must be UTC.
-/// </summary>
-public sealed record SalesPlanCatalog(
-    int SchemaVersion,
-    string Currency,
-    IReadOnlyList<SalesPlan> Plans,
-    IReadOnlyList<ProductSalesOffer> Offers)
+public sealed record SalesPlanCatalog(int SchemaVersion, string Currency, IReadOnlyList<SalesPlan> Plans, IReadOnlyList<ProductSalesOffer> Offers)
 {
     public IReadOnlyList<ProductInventoryVariant> InventoryVariants { get; init; } = [];
 
@@ -30,10 +22,10 @@ public sealed record SalesPlanCatalog(
 
     public static SalesPlanCatalog ParseConfiguration(string json, string catalogJson)
     {
-        SalesPlanCatalog configured = JsonSerializer.Deserialize<SalesPlanCatalog>(json, JsonOptions) ??
-                                      throw new InvalidDataException("Missing sales-plan configuration.");
+        SalesPlanCatalog configured = JsonSerializer.Deserialize<SalesPlanCatalog>(json, JsonOptions) ?? throw new InvalidDataException("Missing sales-plan configuration.");
         if (configured.Plans is null || configured.Offers is null)
             throw new InvalidDataException("Sales-plan configuration must include plans and offers.");
+
         using JsonDocument catalogDocument = JsonDocument.Parse(catalogJson);
         JsonElement products = catalogDocument.RootElement.GetProperty("products");
         List<ProductSalesOffer> defaultOffers = [];
@@ -51,8 +43,7 @@ public sealed record SalesPlanCatalog(
             HashSet<string> ids = [];
             HashSet<string> requiredIds = [];
             Dictionary<string, decimal> accessoryPrices = new(StringComparer.Ordinal);
-            JsonElement accessoryArray = product.TryGetProperty("accessories", out JsonElement accessoryElement) &&
-                                         accessoryElement.ValueKind == JsonValueKind.Array
+            JsonElement accessoryArray = product.TryGetProperty("accessories", out JsonElement accessoryElement) && accessoryElement.ValueKind == JsonValueKind.Array
                 ? accessoryElement
                 : default;
             if (accessoryArray.ValueKind == JsonValueKind.Array)
@@ -68,36 +59,38 @@ public sealed record SalesPlanCatalog(
             accessoryIds[id] = ids;
             requiredAccessoryIds[id] = requiredIds;
             accessoryPricesByProduct[id] = accessoryPrices;
-            defaultOffers.Add(new(id, "regular", listAmount, discount,
-                product.GetProperty("stockQuantity").GetInt32(),
-                product.GetProperty("maxCartQuantity").GetInt32(), true)
+            defaultOffers.Add(new(id, "regular", listAmount, discount, product.GetProperty("stockQuantity").GetInt32(), product.GetProperty("maxCartQuantity").GetInt32(), true)
             {
                 AccessoryPriceAmounts = accessoryPrices,
                 AccessoryIds = ids.ToArray()
             });
         }
 
-        if (configured.Offers.Any(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer offer) { return offer is null || offer.SalesPlanId == "regular"; }))
-            throw new InvalidDataException(
-                "The default-plan offer is derived from the product catalog and cannot be duplicated.");
+        if (configured.Offers.Any(offer => { return offer is null || offer.SalesPlanId == "regular"; }))
+            throw new InvalidDataException("The default-plan offer is derived from the product catalog and cannot be duplicated.");
+
         List<ProductSalesOffer> configuredOffers = [];
         foreach (ProductSalesOffer offer in configured.Offers)
         {
             if (!accessoryIds.TryGetValue(offer.ProductId, out HashSet<string>? productAccessoryIds) ||
                 productAccessoryIds is null)
                 throw new InvalidDataException("An offer references an unknown product.");
+
             Dictionary<string, decimal> resolvedPrices = new(accessoryPricesByProduct[offer.ProductId], StringComparer.Ordinal);
             IReadOnlyDictionary<string, decimal> overrides = offer.AccessoryPriceAmounts ?? new Dictionary<string, decimal>();
-            if (overrides.Keys.Any(delegate (string key) { return !productAccessoryIds.Contains(key); }))
+            if (overrides.Keys.Any(key => { return !productAccessoryIds.Contains(key); }))
                 throw new InvalidDataException("An offer references an unknown accessory.");
+
             foreach ((string accessoryId, decimal amount) in overrides)
                 resolvedPrices[accessoryId] = amount;
+
             string[] selectedAccessoryIds = offer.AccessoryIds?.ToArray() ?? productAccessoryIds.ToArray();
             if (selectedAccessoryIds.Distinct(StringComparer.Ordinal).Count() != selectedAccessoryIds.Length ||
-                selectedAccessoryIds.Any(delegate (string id) { return !productAccessoryIds.Contains(id); }) ||
+                selectedAccessoryIds.Any(id => { return !productAccessoryIds.Contains(id); }) ||
                 requiredAccessoryIds[offer.ProductId]
-                    .Any(delegate (string id) { return !selectedAccessoryIds.Contains(id, StringComparer.Ordinal); }))
+                    .Any(id => { return !selectedAccessoryIds.Contains(id, StringComparer.Ordinal); }))
                 throw new InvalidDataException("An offer has an invalid or incomplete accessory selection.");
+
             configuredOffers.Add(offer with
             {
                 AccessoryPriceAmounts = resolvedPrices, AccessoryIds = selectedAccessoryIds
@@ -146,17 +139,21 @@ public sealed record SalesPlanCatalog(
             if (offer.ProductId <= 0 || !productIds.Contains(offer.ProductId) ||
                 !planIds.Contains(offer.SalesPlanId) || !offerKeys.Add(key) ||
                 offer.PriceAmount < 0 || offer.PriceAmount != decimal.Truncate(offer.PriceAmount) ||
-                offer.AccessoryPriceAmounts is null || offer.AccessoryPriceAmounts.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> price)
-                {
-                    return string.IsNullOrWhiteSpace(price.Key) || price.Value < 0 || price.Value != decimal.Truncate(price.Value);
-                }) ||
+                offer.AccessoryPriceAmounts is null || offer.AccessoryPriceAmounts.Any(
+                    price =>
+                    {
+                        return string.IsNullOrWhiteSpace(price.Key) || price.Value < 0 ||
+                               price.Value != decimal.Truncate(price.Value);
+                    }) ||
                 offer.AccessoryIds is { } configuredAccessoryIds &&
                 (configuredAccessoryIds.Any(string.IsNullOrWhiteSpace) ||
                  configuredAccessoryIds.Distinct(StringComparer.Ordinal).Count() != configuredAccessoryIds.Count) ||
-                offer.SpecificationOverrides is null || offer.SpecificationOverrides.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, string> specification)
-                {
-                    return string.IsNullOrWhiteSpace(specification.Key) || specification.Key.Length > 80 || string.IsNullOrWhiteSpace(specification.Value) || specification.Value.Length > 240;
-                }) ||
+                offer.SpecificationOverrides is null || offer.SpecificationOverrides.Any(
+                    specification =>
+                    {
+                        return string.IsNullOrWhiteSpace(specification.Key) || specification.Key.Length > 80 ||
+                               string.IsNullOrWhiteSpace(specification.Value) || specification.Value.Length > 240;
+                    }) ||
                 offer.DiscountPercent is < 0 or >= 100 ||
                 offer.StockQuantity < 0 || offer.MaxPurchaseQuantity < 1)
                 throw new InvalidDataException("Invalid, duplicate, or unreferenced product sales offer.");
@@ -170,18 +167,31 @@ public sealed record SalesPlanCatalog(
                 string.IsNullOrWhiteSpace(variant.Name) || variant.Name.Length > 300 ||
                 variant.StockBySalesPlan is null || variant.PriceBySalesPlan is null ||
                 variant.DiscountBySalesPlan is null || variant.DisabledSalesPlanIds is null ||
-                variant.DisabledSalesPlanIds.Any(delegate (string planId) { return !planIds.Contains(planId); }) ||
-                variant.StockBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> stock)
-                {
-                    return !planIds.Contains(stock.Key) || stock.Value < 0 || stock.Value != decimal.Truncate(stock.Value * 1000m) / 1000m;
-                }) ||
-                variant.PriceBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> price) { return !planIds.Contains(price.Key) || price.Value < 0 || price.Value != decimal.Truncate(price.Value); }) ||
-                variant.DiscountBySalesPlan.Any(delegate (global::System.Collections.Generic.KeyValuePair<string, decimal> discount) { return !planIds.Contains(discount.Key) || discount.Value is < 0 or >= 100; }))
+                variant.DisabledSalesPlanIds.Any(planId => { return !planIds.Contains(planId); }) ||
+                variant.StockBySalesPlan.Any(
+                    stock =>
+                    {
+                        return !planIds.Contains(stock.Key) || stock.Value < 0 ||
+                               stock.Value != decimal.Truncate(stock.Value * 1000m) / 1000m;
+                    }) ||
+                variant.PriceBySalesPlan.Any(
+                    price =>
+                    {
+                        return !planIds.Contains(price.Key) || price.Value < 0 ||
+                               price.Value != decimal.Truncate(price.Value);
+                    }) ||
+                variant.DiscountBySalesPlan.Any(
+                    discount =>
+                    {
+                        return !planIds.Contains(discount.Key) || discount.Value is < 0 or >= 100;
+                    }))
                 throw new InvalidDataException("Invalid warehouse inventory variant or plan-specific price.");
+
             if (variant.Attributes is { } attributes)
             {
                 if (attributes.ValueKind != JsonValueKind.Array || attributes.GetArrayLength() is < 1 or > 12)
                     throw new InvalidDataException("Inventory variant attributes must be a non-empty array.");
+
                 HashSet<string> keys = new(StringComparer.Ordinal);
                 foreach (JsonElement attribute in attributes.EnumerateArray())
                 {
@@ -202,7 +212,7 @@ public sealed record SalesPlanCatalog(
             }
         }
 
-        string defaultPlanId = Plans.Single(delegate (global::Shop.Data.Application.Store.Models.SalesPlan plan) { return plan.IsDefault; }).Id;
+        string defaultPlanId = Plans.Single(plan => { return plan.IsDefault; }).Id;
         foreach (int productId in productIds)
             if (!offerKeys.Contains($"{productId}:{defaultPlanId}"))
                 throw new InvalidDataException("Every catalog product must have a default-plan offer.");
@@ -213,15 +223,14 @@ public sealed record SalesPlanCatalog(
         if (!IsUtc(nowUtc)) throw new ArgumentException("Quote time must be UTC.", nameof(nowUtc));
         if (quantity < 1) throw new ArgumentOutOfRangeException(nameof(quantity));
 
-        string planId = requestedPlanId ?? Plans.Single(delegate (global::Shop.Data.Application.Store.Models.SalesPlan plan) { return plan.IsDefault; }).Id;
-        SalesPlan plan = Plans.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.SalesPlan candidate) { return candidate.Id == planId; }) ??
-                         throw new SalesPlanUnavailableException("unknown-plan");
+        string planId = requestedPlanId ?? Plans.Single(plan => { return plan.IsDefault; }).Id;
+        SalesPlan plan = Plans.SingleOrDefault(candidate => { return candidate.Id == planId; }) ?? throw new SalesPlanUnavailableException("unknown-plan");
         if (!plan.IsEnabled ||
             (plan.StartsAtUtc is { } starts && nowUtc < starts) ||
             (plan.EndsAtUtc is { } ends && nowUtc >= ends))
             throw new SalesPlanUnavailableException("inactive-plan");
 
-        ProductSalesOffer offer = Offers.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer candidate) { return candidate.ProductId == productId && candidate.SalesPlanId == plan.Id; })
+        ProductSalesOffer offer = Offers.SingleOrDefault(candidate => { return candidate.ProductId == productId && candidate.SalesPlanId == plan.Id; })
                                   ?? throw new SalesPlanUnavailableException("product-not-in-plan");
         if (!offer.IsEnabled) throw new SalesPlanUnavailableException("offer-disabled");
         if (offer.StockQuantity < quantity) throw new SalesPlanUnavailableException("insufficient-stock");
@@ -262,10 +271,13 @@ public sealed record ProductInventoryVariant(
     public long? GroupId { get; init; }
     public string? GroupName { get; init; }
     public int MaxCartQuantity { get; init; }
+
     public IReadOnlyDictionary<string, decimal> FinalPriceBySalesPlan { get; init; } =
         new Dictionary<string, decimal>();
 
-    public IReadOnlyDictionary<string, decimal> PriceVersionIdsBySalesPlan { get; init; } = new Dictionary<string, decimal>();
+    public IReadOnlyDictionary<string, decimal> PriceVersionIdsBySalesPlan { get; init; } =
+        new Dictionary<string, decimal>();
+
     public IReadOnlyList<string> DisabledSalesPlanIds { get; init; } = [];
 }
 
@@ -291,20 +303,21 @@ public sealed record ProductSalesOffer(
     bool IsEnabled)
 {
     public int MaxCartQuantity { get; init; }
+
     public decimal PriceBeforeDiscountAmount
     {
-        get
-        {
-            return PriceAmount;
-        }
+        get { return PriceAmount; }
     }
+
     public decimal FinalPriceAmount { get; init; }
 
     public IReadOnlyDictionary<string, decimal> AccessoryPriceAmounts { get; init; } =
         new Dictionary<string, decimal>();
 
     public decimal PriceVersionId { get; init; }
-    public IReadOnlyDictionary<string, decimal> AccessoryPriceVersionIds { get; init; } = new Dictionary<string, decimal>();
+
+    public IReadOnlyDictionary<string, decimal> AccessoryPriceVersionIds { get; init; } =
+        new Dictionary<string, decimal>();
 
     public IReadOnlyList<string>? AccessoryIds { get; init; }
     public IReadOnlyDictionary<string, string> SpecificationOverrides { get; init; } = new Dictionary<string, string>();
@@ -338,10 +351,7 @@ public sealed record SalesPlanCartLine(
 
     public string LineKey
     {
-        get
-        {
-            return SalesPlanLineIdentity.Create(ProductId, SalesPlanId, VariantId);
-        }
+        get { return SalesPlanLineIdentity.Create(ProductId, SalesPlanId, VariantId); }
     }
 }
 

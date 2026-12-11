@@ -9,14 +9,15 @@ public abstract class PageController : Controller
 {
     protected async Task<IActionResult> PageAsync(PageModel model)
     {
-        SiteIdentityOptions identity = HttpContext.RequestServices.GetRequiredService<IOptions<SiteIdentityOptions>>().Value;
+        SiteIdentityOptions identity =
+            HttpContext.RequestServices.GetRequiredService<IOptions<SiteIdentityOptions>>().Value;
 
         string StoreName(string value)
         {
             return value.Replace("فروشگاه برق و ابزار ندا اولیائی", identity.StoreName,
-                StringComparison.Ordinal)
-            .Replace("فروشگاه ندا اولیائی", identity.StoreName, StringComparison.Ordinal)
-            .Replace("ندا اولیائی", identity.DisplayName, StringComparison.Ordinal);
+                    StringComparison.Ordinal)
+                .Replace("فروشگاه ندا اولیائی", identity.StoreName, StringComparison.Ordinal)
+                .Replace("ندا اولیائی", identity.DisplayName, StringComparison.Ordinal);
         }
 
         model = model with
@@ -39,7 +40,7 @@ public abstract class PageController : Controller
             var managed = new ManagedPageContent(page.Id, page.PageKey, page.RoutePath, title, description,
                 true,
                 page.Sections
-                    .Select(delegate (global::Shop.Data.Application.Store.Contracts.ManagedPageSectionData x) { return new ManagedPageSection(x.Id, x.SectionKey, x.Heading, x.Body, x.SortOrder, true); })
+                    .Select(x => { return new ManagedPageSection(x.Id, x.SectionKey, x.Heading, x.Body, x.SortOrder, true); })
                     .ToArray());
             var crumbList = model.Seo.Breadcrumbs?.ToArray();
             if (crumbList is { Length: > 0 }) crumbList[^1] = crumbList[^1] with { Name = title };

@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Antiforgery;
@@ -23,15 +24,26 @@ public sealed class PaymentController(PaymentService payments, IAntiforgery anti
     [HttpPost("orders/{orderId:long}/start")]
     [Authorize(AuthenticationSchemes = "ShopCookie")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Start(long orderId, CancellationToken ct)
+    public async Task<IActionResult> Start(long orderId, [FromBody] PaymentStartRequest request, CancellationToken ct)
     {
         long profileId = long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
-        PaymentStartResult result = await payments.StartAsync(orderId, profileId, ct);
+        PaymentStartResult result = await payments.StartAsync(orderId, profileId, request.IdRequest, ct);
 
         return result.Status switch
         {
             "redirect" => Ok(new { redirectUrl = result.RedirectUri!.AbsoluteUri }),
             "not-found" => NotFound(),
+            "invalid-request" => BadRequest(new { code = result.Status }),
+            "coupon-limit-reached" => Conflict(new
+            {
+                code = result.Status,
+                message = "ظرفیت کد تخفیف تکمیل شده است. برای بررسی سفارش با پشتیبانی تماس بگیرید."
+            }),
+            "coupon-unavailable" => Conflict(new
+            {
+                code = result.Status,
+                message = "کد تخفیف دیگر برای این سفارش معتبر نیست. برای بررسی سفارش با پشتیبانی تماس بگیرید."
+            }),
             "amount-mismatch" => Conflict(new
             {
                 code = result.Status,
@@ -46,13 +58,24 @@ public sealed class PaymentController(PaymentService payments, IAntiforgery anti
         };
     }
 
+    public sealed record PaymentStartRequest(Guid IdRequest);
+
     [AllowAnonymous]
     [HttpGet("callback/{attemptId:decimal}")]
     public async Task<IActionResult> Callback(decimal attemptId, CancellationToken ct)
     {
         IReadOnlyDictionary<string, IReadOnlyList<string>> callback = Request.Query.ToDictionary(
-            delegate (global::System.Collections.Generic.KeyValuePair<string, global::Microsoft.Extensions.Primitives.StringValues> item) { return item.Key; },
-            delegate (global::System.Collections.Generic.KeyValuePair<string, global::Microsoft.Extensions.Primitives.StringValues> item) { return (IReadOnlyList<string>)item.Value.Select(delegate (string? value) { return value ?? string.Empty; }).ToArray(); },
+            item =>
+            {
+                return item.Key;
+            },
+            item =>
+            {
+                return (IReadOnlyList<string>)item.Value.Select(value =>
+                {
+                    return value ?? string.Empty;
+                }).ToArray();
+            },
             StringComparer.OrdinalIgnoreCase);
         string result = await payments.VerifyAsync(attemptId, callback, ct);
 
@@ -60,7 +83,34 @@ public sealed class PaymentController(PaymentService payments, IAntiforgery anti
         {
             "verified" => Ok(new { status = result }),
             "not-found" => NotFound(),
-            "not-ready" or "order-conflict" or "failed" => Conflict(new { status = result }),
+            "precheck-coupon-limit-reached" => Conflict(new
+            {
+                status = result,
+                message =
+                    "ظرفیت کد تخفیف تکمیل شده و پرداخت تأیید نشده است. اگر وجه از حساب شما کسر شده، برای بررسی با پشتیبانی تماس بگیرید."
+            }),
+            "precheck-coupon-unavailable" => Conflict(new
+            {
+                status = result,
+                message =
+                    "کد تخفیف دیگر برای این سفارش معتبر نیست و پرداخت تأیید نشده است. اگر وجه از حساب شما کسر شده، برای بررسی با پشتیبانی تماس بگیرید."
+            }),
+            "precheck-stock-unavailable" => Conflict(new
+            {
+                status = result,
+                message =
+                    "موجودی یا تنظیمات انبار سفارش تغییر کرده و پرداخت تأیید نشده است. اگر وجه از حساب شما کسر شده، برای بررسی با پشتیبانی تماس بگیرید."
+            }),
+            "coupon-review-required" => Conflict(new
+            {
+                status = result, message = "پرداخت ثبت شد، اما سفارش نیاز به بررسی دارد. لطفاً با پشتیبانی تماس بگیرید."
+            }),
+            "order-conflict" or "not-ready" => Conflict(new
+            {
+                status = result,
+                message = "پرداخت تأیید نشده است. اگر وجه از حساب شما کسر شده، برای بررسی با پشتیبانی تماس بگیرید."
+            }),
+            "failed" => Conflict(new { status = result }),
             _ => StatusCode(StatusCodes.Status503ServiceUnavailable, new { status = result })
         };
     }

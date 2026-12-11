@@ -7,7 +7,8 @@ using Shop.Data.Infrastructure.Persistence;
 
 namespace Shop.Data.Infrastructure.Media;
 
-public sealed class StoreMediaCdnBaseUrlProvider(ShopDbContext dbContext, IOptions<MediaCdnOptions> options) : IMediaCdnBaseUrlProvider
+public sealed class StoreMediaCdnBaseUrlProvider(ShopDbContext dbContext, IOptions<MediaCdnOptions> options)
+    : IMediaCdnBaseUrlProvider
 {
     private string? _requestBaseUrl;
 

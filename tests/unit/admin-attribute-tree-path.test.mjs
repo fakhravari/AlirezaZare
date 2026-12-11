@@ -23,5 +23,5 @@ test('attribute tree table shows a database-derived path column', {skip: !exists
   await page.waitForTimeout(500);
   assert.equal(await row.count(), 1, `${await page.locator("[data-admin-status]").textContent()} | ${errors.join(";")}`);
   assert.equal(await row.locator('td').count(), 9);
-  assert.equal(await row.locator('td').nth(2).textContent(), 'ویژگی‌های کالا / رنگ');
+  assert.equal(await row.locator('td').nth(3).textContent(), 'ویژگی‌های کالا / رنگ');
 });

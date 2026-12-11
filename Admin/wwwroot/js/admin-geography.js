@@ -99,7 +99,7 @@
                 cities: [["شناسه", "id"], ["نام فارسی", "nameFa"], ["نام انگلیسی", "nameEn"], ["کشور / استان", "parentName"], ["شناسه کشور", "countryId"], ["شناسه استان", "provinceId"], ["عرض جغرافیایی", "latitude"], ["طول جغرافیایی", "longitude"], ["مرکز استان", "isProvinceCenter"]]
             }[kind];
             const headings = page.querySelector("thead tr");
-            headings.replaceChildren(...[...columns.map(column => column[0]), "عملیات"].map(title => {
+            headings.replaceChildren(...["عملیات", ...columns.map(column => column[0])].map(title => {
                 const th = document.createElement("th"); th.scope = "col"; th.textContent = title; return th;
             }));
             rows.replaceChildren(); const query = normalize(search.value);
@@ -148,7 +148,7 @@
                     window.setTimeout(() => form.elements.nameFa.focus(), 150);
                 });
                 del.addEventListener("click", async () => { if (busy || !available) return; busy = true; try { const result = await request(`${api}/${kind}/${item.id}`, "DELETE"); ui.notify(result.message, "success"); reset(); await refresh(); } catch (error) { await handleMutationError(error); } finally { busy = false; } });
-                td.append(edit, del); tr.append(td); rows.append(tr);
+                td.append(edit, del); tr.prepend(td); rows.append(tr);
             }
             ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
             const buttons = table.closest(".dt-container")?.querySelector(".dt-buttons");

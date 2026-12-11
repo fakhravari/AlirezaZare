@@ -1,3 +1,4 @@
+using Shop.Data.Application.Admin.Models;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Admin.Contracts;

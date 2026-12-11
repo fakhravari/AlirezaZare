@@ -1,3 +1,4 @@
+using Shop.Data.Application.Account.Models;
 using System.Net.Mail;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
@@ -40,10 +41,15 @@ public sealed partial class EmailVerificationController(
 
         try
         {
-            var emailBody = $"کد تأیید شما: {codeResult.Code}\n\nاین کد تا {lifetimeMinutes} دقیقه معتبر است. اگر این درخواست از طرف شما نبوده، این پیام را نادیده بگیرید.";
+            var emailBody =
+                $"کد تأیید شما: {codeResult.Code}\n\nاین کد تا {lifetimeMinutes} دقیقه معتبر است. اگر این درخواست از طرف شما نبوده، این پیام را نادیده بگیرید.";
             await emailSender.SendAsync(email, "کد تأیید فروشگاه برق شیراز", emailBody, cancellationToken);
 
-            return Ok(new { message = $"ایمیل حاوی کد تأیید ارسال شد؛ کد تا {lifetimeMinutes} دقیقه اعتبار دارد و در این مدت ایمیل دیگری ارسال نمی‌شود." });
+            return Ok(new
+            {
+                message =
+                    $"ایمیل حاوی کد تأیید ارسال شد؛ کد تا {lifetimeMinutes} دقیقه اعتبار دارد و در این مدت ایمیل دیگری ارسال نمی‌شود."
+            });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -55,7 +61,8 @@ public sealed partial class EmailVerificationController(
         {
             await codes.RemoveAsync(email, CancellationToken.None);
 
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = "email-unavailable", message = "ارسال ایمیل در حال حاضر ممکن نیست." });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { code = "email-unavailable", message = "ارسال ایمیل در حال حاضر ممکن نیست." });
         }
     }
 
@@ -97,7 +104,9 @@ public sealed partial class EmailVerificationController(
     [HttpGet("session")]
     public IActionResult Session()
     {
-        return User.Identity?.IsAuthenticated == true ? Ok(new { authenticated = true, email = User.FindFirstValue(ClaimTypes.Email) }) : Ok(new { authenticated = false });
+        return User.Identity?.IsAuthenticated == true
+            ? Ok(new { authenticated = true, email = User.FindFirstValue(ClaimTypes.Email) })
+            : Ok(new { authenticated = false });
     }
 
     [HttpPost("logout")]
@@ -117,7 +126,8 @@ public sealed partial class EmailVerificationController(
     {
         try
         {
-            return email.Length <= 254 && new MailAddress(email).Address.Equals(email, StringComparison.OrdinalIgnoreCase);
+            return email.Length <= 254 &&
+                   new MailAddress(email).Address.Equals(email, StringComparison.OrdinalIgnoreCase);
         }
         catch (FormatException)
         {

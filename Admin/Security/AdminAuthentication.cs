@@ -1,3 +1,4 @@
+using Shop.Data.Application.Admin.Models;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Shop.Data.Application.Admin.Contracts;
+using Shop.Data.Application.Admin.Models.Enums;
 
 namespace Shop.Admin.Security;
 
@@ -30,7 +32,16 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
         foreach (long warehouseId in user.WarehouseIds)
             claims.Add(new Claim("admin_warehouse", warehouseId.ToString()));
 
-        var children = user.AllPermissions.GroupBy(delegate (global::Shop.Data.Application.Admin.Contracts.AdminPermissionData x) { return x.ParentPermissionKey ?? ""; }).ToDictionary(delegate (global::System.Linq.IGrouping<string, global::Shop.Data.Application.Admin.Contracts.AdminPermissionData> x) { return x.Key; }, delegate (global::System.Linq.IGrouping<string, global::Shop.Data.Application.Admin.Contracts.AdminPermissionData> x) { return x.ToArray(); }, StringComparer.OrdinalIgnoreCase);
+        var children = user.AllPermissions
+            .GroupBy(x => { return x.ParentPermissionKey ?? ""; }).ToDictionary(
+                x =>
+                {
+                    return x.Key;
+                },
+                x =>
+                {
+                    return x.ToArray();
+                }, StringComparer.OrdinalIgnoreCase);
         var granted = new Dictionary<string, AdminPermissionData>(StringComparer.OrdinalIgnoreCase);
 
         void Grant(AdminPermissionData permission)
@@ -42,7 +53,8 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
                     Grant(descendant);
         }
 
-        foreach (AdminRoleData role in user.Roles.Where(delegate (global::Shop.Data.Application.Admin.Contracts.AdminRoleData x) { return x.IsActive; }))
+        foreach (AdminRoleData role in user.Roles.Where(
+                     x => { return x.IsActive; }))
         {
             claims.Add(new Claim(ClaimTypes.Role, role.RoleKey));
             if (role.RoleKey == "system.full-access")
@@ -52,15 +64,17 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
                 continue;
             }
 
-            foreach (AdminRolePermissionData permission in role.Permissions.Where(delegate (global::Shop.Data.Application.Admin.Contracts.AdminRolePermissionData x) { return x.Permission.IsActive; }))
+            foreach (AdminRolePermissionData permission in role.Permissions.Where(
+                         x => { return x.Permission.IsActive; }))
                 Grant(permission.Permission);
         }
 
-        foreach (AdminPermissionData permission in granted.Values.Where(delegate (global::Shop.Data.Application.Admin.Contracts.AdminPermissionData x)
-        {
-            return !string.IsNullOrWhiteSpace(x.Area) && !string.IsNullOrWhiteSpace(x.Controller) && !string.IsNullOrWhiteSpace(x.Action);
-        }))
-            claims.Add(new Claim("admin_permission", RoutePermission(permission.Area ?? "", permission.Controller ?? "", permission.Action ?? "", permission.FeatureKey)));
+        foreach (AdminPermissionData permission in granted.Values.Where(
+                     x => { return !string.IsNullOrWhiteSpace(x.Area) && !string.IsNullOrWhiteSpace(x.Controller) &&
+                                !string.IsNullOrWhiteSpace(x.Action); }))
+            claims.Add(new Claim("admin_permission",
+                RoutePermission(permission.Area ?? "", permission.Controller ?? "", permission.Action ?? "",
+                    permission.FeatureKey)));
 
         var identity = new ClaimsIdentity(claims, "AdminCookie");
 
@@ -69,11 +83,16 @@ public sealed class AdminAuthentication(IAdminIdentityData data)
 
     public static string RoutePermission(string area, string controller, string action, string? featureKey = null)
     {
-        return string.IsNullOrWhiteSpace(featureKey) ? $"{area}:{controller}:{action}" : $"{area}:{controller}:{action}:{featureKey}";
+        return string.IsNullOrWhiteSpace(featureKey)
+            ? $"{area}:{controller}:{action}"
+            : $"{area}:{controller}:{action}:{featureKey}";
     }
 }
 
-public sealed class AdminBootstrapper(IServiceScopeFactory scopeFactory, IConfiguration configuration, ILogger<AdminBootstrapper> logger) : IHostedService
+public sealed class AdminBootstrapper(
+    IServiceScopeFactory scopeFactory,
+    IConfiguration configuration,
+    ILogger<AdminBootstrapper> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -85,18 +104,19 @@ public sealed class AdminBootstrapper(IServiceScopeFactory scopeFactory, IConfig
 
         if (password.Length < 12 || password.Length > 200)
         {
-            logger.LogError("AdminBootstrap password must be between 12 and 200 characters; no initial system user was created.");
+            logger.LogError(
+                "AdminBootstrap password must be between 12 and 200 characters; no initial system user was created.");
             return;
         }
 
         using IServiceScope scope = scopeFactory.CreateScope();
         var data = scope.ServiceProvider.GetRequiredService<IAdminIdentityData>();
         var result = await data.BootstrapAsync(userName, password, displayName, cancellationToken);
-        if (result == AdminBootstrapResult.SchemaMissing)
+        if (result == AdminBootstrapStatus.SchemaMissing)
         {
             logger.LogError("Admin schema is not installed; the configured initial system user was not created.");
         }
-        else if (result == AdminBootstrapResult.Created)
+        else if (result == AdminBootstrapStatus.Created)
             logger.LogInformation("Created the initial system user from AdminBootstrap configuration.");
     }
 
@@ -115,6 +135,7 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
         }
+
         await base.RedirectToLogin(context);
     }
 
@@ -125,6 +146,7 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
         }
+
         await base.RedirectToAccessDenied(context);
     }
 
@@ -137,6 +159,7 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
             await RejectAsync(context);
             return;
         }
+
         var identity = await data.ReadActiveAsync(userId, context.HttpContext.RequestAborted);
         if (identity is null || identity.SecurityStamp != stamp)
         {
@@ -144,6 +167,7 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
 
             return;
         }
+
         ClaimsPrincipal current = context.Principal!;
         ClaimsPrincipal refreshed = AdminAuthentication.CreatePrincipal(identity);
         if (!ClaimsMatch(current, refreshed))
@@ -155,8 +179,12 @@ public sealed class AdminCookieEvents(IAdminIdentityData data) : CookieAuthentic
 
     private static bool ClaimsMatch(ClaimsPrincipal current, ClaimsPrincipal refreshed)
     {
-        string[] currentClaims = current.Claims.Select(delegate (global::System.Security.Claims.Claim claim) { return claim.Type + "\0" + claim.Value; }).OrderBy(delegate (string value) { return value; }, StringComparer.Ordinal).ToArray();
-        string[] refreshedClaims = refreshed.Claims.Select(delegate (global::System.Security.Claims.Claim claim) { return claim.Type + "\0" + claim.Value; }).OrderBy(delegate (string value) { return value; }, StringComparer.Ordinal).ToArray();
+        string[] currentClaims = current.Claims
+            .Select(claim => { return claim.Type + "\0" + claim.Value; })
+            .OrderBy(value => { return value; }, StringComparer.Ordinal).ToArray();
+        string[] refreshedClaims = refreshed.Claims
+            .Select(claim => { return claim.Type + "\0" + claim.Value; })
+            .OrderBy(value => { return value; }, StringComparer.Ordinal).ToArray();
 
         return currentClaims.SequenceEqual(refreshedClaims, StringComparer.Ordinal);
     }
@@ -172,7 +200,7 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
 {
     public Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
-        if (context.Filters.Any(delegate (global::Microsoft.AspNetCore.Mvc.Filters.IFilterMetadata filter) { return filter is IAllowAnonymousFilter; }))
+        if (context.Filters.Any(filter => { return filter is IAllowAnonymousFilter; }))
             return Task.CompletedTask;
 
         var route = context.RouteData.Values;
@@ -273,7 +301,8 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
 
         if (string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase) &&
             string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase) &&
-            (string.Equals(action, "PriceVariations", StringComparison.OrdinalIgnoreCase) || string.Equals(action, "DisplayFeatures", StringComparison.OrdinalIgnoreCase)))
+            (string.Equals(action, "PriceVariations", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(action, "DisplayFeatures", StringComparison.OrdinalIgnoreCase)))
         {
             action = "Attributes";
             feature = null;
@@ -327,7 +356,8 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
         string required = AdminAuthentication.RoutePermission(area, controller, action, feature);
         ClaimsPrincipal user = context.HttpContext.User;
         if (user.Identity?.IsAuthenticated == true
-            && (user.IsInRole("system.full-access") || user.FindAll("admin_permission").Any(delegate (global::System.Security.Claims.Claim claim) { return string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase); })))
+            && (user.IsInRole("system.full-access") || user.FindAll("admin_permission")
+                .Any(claim => { return string.Equals(claim.Value, required, StringComparison.OrdinalIgnoreCase); })))
             return Task.CompletedTask;
 
         context.Result = new ForbidResult();

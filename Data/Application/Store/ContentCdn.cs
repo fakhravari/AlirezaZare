@@ -10,8 +10,7 @@ public static class ContentCdn
 
         string cdnBaseUrl = MediaCdnOptions.NormalizeBaseUrl(baseUrl);
         string path = value.Trim();
-        if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
             if (!Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute)) return value;
 
@@ -22,7 +21,6 @@ public static class ContentCdn
         }
 
         path = path.TrimStart('~', '/');
-
         return path.StartsWith("content/", StringComparison.OrdinalIgnoreCase) ? cdnBaseUrl + path : value;
     }
 

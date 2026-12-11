@@ -1,3 +1,4 @@
+using Shop.Data.Application.Warehouse.Models;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Warehouse.Contracts;
@@ -13,7 +14,8 @@ public sealed class VouchersApiController(IWarehouseVouchersAdminData data) : Ad
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] long? warehouseId, [FromQuery] string? status,
         [FromQuery] string? q, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize, [FromQuery] string? direction = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
+        [FromQuery] string? direction = null,
         CancellationToken cancellationToken = default)
     {
         return Respond(await data.List(warehouseId, status, q, from, to, page, pageSize, direction, cancellationToken));

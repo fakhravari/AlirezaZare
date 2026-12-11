@@ -1,3 +1,7 @@
+using WarehouseEntity = Shop.Data.Domain.Warehouse.Entities.Warehouse;
+
+using System.Text.Json.Serialization;
+
 namespace Shop.Data.Domain.Admin.Entities;
 
 public sealed class AdminSystemUser
@@ -29,6 +33,9 @@ public sealed class AdminRole
 
 public sealed class AdminPermission
 {
+    [JsonIgnore]
+    public AdminPermission? Parent { get; set; }
+
     public long Id { get; set; }
     public string PermissionKey { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
@@ -59,6 +66,9 @@ public sealed class AdminRolePermission
 
 public sealed class AdminSystemUserWarehouse
 {
+    [JsonIgnore]
+    public WarehouseEntity Warehouse { get; set; } = null!;
+
     public long Id { get; set; }
     public long IdUser { get; set; }
     public long IdWarehouse { get; set; }

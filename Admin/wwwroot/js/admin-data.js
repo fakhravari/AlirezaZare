@@ -900,7 +900,7 @@
         body.replaceChildren();
         rows.forEach((item, index) => {
             const row = document.createElement("tr");
-            if (page.dataset.adminSection === "products") {
+            if (page.dataset.adminSection === "products" || ["orders", "stock", "customers"].includes(page.dataset.adminPage)) {
                 const rowNumber = document.createElement("td");
                 rowNumber.textContent = ui.formatNumber((Number(page.dataset.adminPageNumber || "1") - 1) * pageSize + index + 1);
                 row.append(rowNumber);
@@ -1122,7 +1122,7 @@
                 minimum.dataset.adminMinimum = String(index); minimum.textContent = "تنظیم حداقل";
                 actions.append(minimum);
             }
-            if (productDetails) row.insertBefore(actions, row.children[1]); else row.append(actions);
+            row.prepend(actions);
             body.append(row);
         });
         empty?.classList.toggle("d-none", rows.length > 0);
@@ -1147,7 +1147,7 @@
                 const url = document.createElement("td"); url.dir = "ltr"; url.textContent = slide.url || "—";
                 const state = document.createElement("td"), toggle = document.createElement("button"); toggle.type = "button"; toggle.className = `btn btn-sm ${slide.isActive ? "btn-success" : "btn-default"}`; toggle.dataset.sliderStatus = String(slide.id); toggle.dataset.adminConfirm = `بنر «${slide.title}» ${slide.isActive ? "غیرفعال" : "فعال"} شود؟`; toggle.textContent = slide.isActive ? "فعال" : "غیرفعال"; state.append(toggle);
                 const actions = document.createElement("td"), edit = document.createElement("button"); edit.type = "button"; edit.className = "btn btn-default btn-sm"; edit.dataset.sliderEdit = String(slide.id); edit.dataset.sliderDevice = device; edit.textContent = "ویرایش";
-                actions.append(edit); row.append(imageCell, title, url, state, actions); return row;
+                actions.append(edit); row.append(actions, imageCell, title, url, state); return row;
             };
             for (const slide of slides) {
                 if (slide.showOnMobile) mobile.append(makeRow(slide, "mobile"));
@@ -1497,7 +1497,7 @@
             groupRow.setAttribute("aria-level", "1");
             groupRow.setAttribute("aria-expanded", String(expanded));
             const groupCell = document.createElement("td");
-            groupCell.colSpan = 8;
+            groupCell.colSpan = 9;
             const toggle = document.createElement("button");
             toggle.type = "button";
             toggle.className = "admin-category-toggle admin-attribute-group-toggle";
@@ -1514,9 +1514,7 @@
                 textContent: ui.formatNumber(group.items.length)
             }));
             groupCell.append(toggle);
-            const groupActions = document.createElement("td");
-            groupActions.className = "admin-row-actions";
-            groupRow.append(groupCell, groupActions);
+            groupRow.append(groupCell);
             body.append(groupRow);
 
             if (!expanded) continue;
@@ -1577,7 +1575,7 @@
                     setIconAction(status, item.isActive ? "خروج از انتشار" : "انتشار", item.isActive ? "fa-eye-slash" : "fa-paper-plane");
                     actions.append(status);
                 }
-                row.append(actions);
+                row.prepend(actions);
                 body.append(row);
             }
         }
@@ -1783,6 +1781,7 @@
                 }
             }
             const rows = Array.isArray(result?.items) ? result.items : [];
+            page.dataset.adminPageNumber = String(pageNumber);
             renderRows(page, rows, item => [
                 `${item.companyName} / ${item.warehouseName} (${item.warehouseCode})`, item.storeProductKey,
                 item.variantName ? `${item.productName} ـ ${item.variantName}` : item.productName,
@@ -1829,9 +1828,9 @@
                 statusFilter.value = selected;
             }
 
-            renderRows(page, rows, item => [item.orderNumber, item.customerName, item.statusName || item.status,
+            renderRows(page, rows, item => [item.orderNumber, `${item.customerName || "—"} / ${ui.formatNumber(item.customerId)}`, item.statusName || item.status,
                 item.bankName || "—", ui.formatNumber(item.itemCount), ui.formatNumber(item.totalAmount),
-                ui.formatDateTime(item.createdAtUtc)]);
+                ui.formatDateTime(item.createdAtUtc), item.paidAtUtc ? ui.formatDateTime(item.paidAtUtc) : "—"]);
             updateCount(page, 0, rows.length, false);
             updatePagination(page, result.page, result.hasNext, Math.ceil((result.total ?? 0) / (result.pageSize ?? pageSize)), target => loadOrders(page, target));
             status(page, "سفارش‌ها از دیتابیس دریافت شدند.");
@@ -1856,6 +1855,7 @@
             const result = await ui.getJson(api, { signal: controller.signal });
             if (!page.isConnected || requests.get(page) !== controller) return;
             const rows = result.items || [];
+            page.dataset.adminPageNumber = String(result.page ?? pageNumber);
             renderRows(page, rows, item => [`${item.firstName} ${item.lastName}`.trim(), item.email, item.password?.startsWith("AQAAAA") ? "رمز هش‌شده" : item.password, item.phone, ui.formatNumber(item.orderCount)]);
             updateCount(page, 0, rows.length, false);
             updatePagination(page, result.page, result.hasNext, Math.ceil((result.total ?? 0) / (result.pageSize ?? pageSize)), target => loadCustomers(page, target));
@@ -1885,7 +1885,7 @@
                 edit.type = "button"; edit.className = "btn btn-sm btn-default me-1"; edit.dataset.faqEdit = String(index); edit.textContent = "ویرایش";
                 remove.type = "button"; remove.className = "btn btn-sm btn-danger"; remove.dataset.faqDelete = String(index); remove.dataset.adminConfirm = "این پرسش متداول حذف شود؟"; remove.textContent = "حذف";
                 ui.withIcon(edit, "fa-pen-to-square"); ui.withIcon(remove, "fa-trash-can");
-                cell.append(edit, remove); row.append(cell); body.append(row);
+                cell.append(edit, remove); row.prepend(cell); body.append(row);
             });
             ui.refreshDataTable(page.querySelector("[data-admin-datatable]"));
             status(page, rows.length ? "" : "پرسشی ثبت نشده است.");
@@ -1901,7 +1901,7 @@
         rows.replaceChildren();
         for (const value of page.__magReferences?.[key] || []) {
             const row = document.createElement("tr"), text = document.createElement("td"), actions = document.createElement("td"), remove = document.createElement("button");
-            text.textContent = value; remove.type = "button"; remove.className = "btn btn-sm btn-danger"; remove.dataset.magReferenceDelete = value; remove.dataset.magReferenceDeleteKind = kind; remove.textContent = "حذف"; ui.withIcon(remove, "fa-trash-can"); actions.append(remove); row.append(text, actions); rows.append(row);
+            text.textContent = value; remove.type = "button"; remove.className = "btn btn-sm btn-danger"; remove.dataset.magReferenceDelete = value; remove.dataset.magReferenceDeleteKind = kind; remove.textContent = "حذف"; ui.withIcon(remove, "fa-trash-can"); actions.append(remove); row.append(actions, text); rows.append(row);
         }
         ui.refreshDataTable?.(table);
         page.querySelector("[data-mag-reference-form] label").textContent = `مقدار تازه برای ${label}`;
@@ -1928,7 +1928,7 @@
                 for (const text of [item.title, item.articleKey, ui.formatNumber(item.count), item.isPublished ? "منتشرشده" : "پیش‌نویس"]) { const td = document.createElement("td"); td.textContent = text; tr.append(td); }
                 const td = document.createElement("td");
                 for (const [label, action, icon] of [["ویرایش", "edit", "fa-pen-to-square"], ["تصویر", "image", "fa-image"], ["حذف", "delete", "fa-trash-can"]]) { const button = document.createElement("button"); button.type = "button"; button.className = `btn btn-sm ${action === "delete" ? "btn-danger" : "btn-default"} me-1`; button.dataset.magAction = action; if (action === "delete") button.dataset.adminConfirm = "مقاله حذف شود؟"; button.dataset.id = item.id; button.dataset.articleKey = item.articleKey; button.dataset.articleTitle = item.title; button.textContent = label; ui.withIcon(button, icon); td.append(button); }
-                tr.append(td); body.append(tr);
+                tr.prepend(td); body.append(tr);
             });
             ui.refreshDataTable(body.closest("table"));
             statusNode.textContent = rows.length ? "" : "مقاله‌ای ثبت نشده است.";
@@ -1949,16 +1949,16 @@
         ui.destroyDataTable(table); body.replaceChildren();
         create.disabled = !selectedKey || !root.__servicePageDetail;
         if (!selectedKey) {
-            setServiceTableHead(root, ["خدمت", "عنوان صفحه", "نشانی", "ردیف‌های محتوا", "وضعیت", "عملیات"]);
+            setServiceTableHead(root, ["عملیات", "خدمت", "عنوان صفحه", "نشانی", "ردیف‌های محتوا", "وضعیت"]);
             for (const item of pages) {
                 const row = document.createElement("tr");
                 for (const value of [servicePageLabels[item.pageKey] || item.pageKey, item.title, item.routePath, ui.formatNumber(item.sectionCount), item.published ? "منتشرشده" : "پیش‌نویس"]) { const cell = document.createElement("td"); cell.textContent = value; row.append(cell); }
                 const actionCell = document.createElement("td"), edit = document.createElement("button");
-                edit.type = "button"; edit.className = "btn btn-sm btn-default"; edit.dataset.servicePageEdit = item.pageKey; edit.textContent = "ویرایش صفحه"; ui.withIcon(edit, "fa-pen-to-square"); actionCell.append(edit); row.append(actionCell); body.append(row);
+                edit.type = "button"; edit.className = "btn btn-sm btn-default"; edit.dataset.servicePageEdit = item.pageKey; edit.textContent = "ویرایش صفحه"; ui.withIcon(edit, "fa-pen-to-square"); actionCell.append(edit); row.prepend(actionCell); body.append(row);
             }
             statusNode.textContent = `${ui.formatNumber(pages.length)} خدمت در فهرست است.`;
         } else {
-            setServiceTableHead(root, ["خدمت", "عنوان صفحه", "ردیف", "محتوای بخش", "وضعیت صفحه", "عملیات"]);
+            setServiceTableHead(root, ["عملیات", "خدمت", "عنوان صفحه", "ردیف", "محتوای بخش", "وضعیت صفحه"]);
             const item = pages.find(page => page.pageKey === selectedKey), detail = root.__servicePageDetail;
             (detail?.sections || []).forEach((section, index) => {
                 const row = document.createElement("tr");
@@ -1972,7 +1972,7 @@
                 if ((detail.sections || []).length <= 1) { remove.disabled = true; remove.title = "هر صفحه باید دست‌کم یک ردیف محتوا داشته باشد."; remove.removeAttribute("data-admin-confirm"); }
                 up.type = down.type = "button"; up.className = down.className = "btn btn-sm btn-default"; up.dataset.serviceSectionReorder = "up"; down.dataset.serviceSectionReorder = "down"; up.dataset.servicePageKey = down.dataset.servicePageKey = selectedKey; up.dataset.serviceSectionKey = down.dataset.serviceSectionKey = section.sectionKey;
                 up.disabled = index === 0; down.disabled = index === detail.sections.length - 1; up.title = "انتقال به بالا"; down.title = "انتقال به پایین"; up.setAttribute("aria-label", "انتقال ردیف به بالا"); down.setAttribute("aria-label", "انتقال ردیف به پایین"); ui.withIcon(up, "fa-arrow-up"); ui.withIcon(down, "fa-arrow-down");
-                actions.append(edit, remove, up, down); actionCell.append(actions); row.append(actionCell); body.append(row);
+                actions.append(edit, remove, up, down); actionCell.append(actions); row.prepend(actionCell); body.append(row);
             });
             statusNode.textContent = `${servicePageLabels[selectedKey] || selectedKey} · ${ui.formatNumber((detail?.sections || []).length)} ردیف محتوا`;
         }
@@ -1990,7 +1990,7 @@
         const actions = document.createElement("td"), save = document.createElement("button"), cancel = document.createElement("button");
         save.type = "button"; save.className = "btn btn-sm btn-primary me-1"; save.dataset.serviceSectionSave = ""; save.textContent = "ذخیره";
         cancel.type = "button"; cancel.className = "btn btn-sm btn-default"; cancel.dataset.serviceSectionCancel = ""; cancel.textContent = "انصراف";
-        actions.append(save, cancel); row.append(service, pageTitle, number, headingCell, statusCell, actions); body.append(row); heading.focus();
+        actions.append(save, cancel); row.append(actions, service, pageTitle, number, headingCell, statusCell); body.append(row); heading.focus();
     }
     async function loadServicePages(selectedKey = "") {
         const root = document.querySelector("[data-service-pages]"); if (!root) return;
@@ -2377,7 +2377,7 @@
                     inputs.push(input); input.addEventListener("input", () => updatePurchaseLimitBulk(page));
                 }
                 const entry = { id: item.id, min: inputs[0], max: inputs[1], originalMin: inputs[0].value, originalMax: inputs[1].value }; page.__purchaseLimitRows.push(entry); row.__purchaseLimitEntry = entry;
-                const actions = document.createElement("td"), button = document.createElement("button"); button.type = "button"; button.className = "btn btn-primary btn-sm"; button.textContent = "ذخیره"; button.dataset.purchaseLimitsSave = String(item.id); actions.append(button); row.append(actions); body.append(row);
+                const actions = document.createElement("td"), button = document.createElement("button"); button.type = "button"; button.className = "btn btn-primary btn-sm"; button.textContent = "ذخیره"; button.dataset.purchaseLimitsSave = String(item.id); actions.append(button); row.prepend(actions); body.append(row);
             }
             updatePurchaseLimitBulk(page);
             status(page, result.items?.length ? "" : "کالایی پیدا نشد.");
@@ -3044,8 +3044,10 @@
                         "شناسه حواله": order.idVoucher || "ثبت نشده",
                         "نشانی ثبت‌شده": Object.values(address).filter(value => typeof value === "string" && value).join("، ") || "نشانی ثبت نشده است",
                         "وضعیت پرداخت": order.paymentStatusId === 4 ? "پرداخت تأییدشده" : order.paymentStatusId === 5 ? "در انتظار پرداخت" : "رکورد پرداخت ثبت نشده است",
-                        "بانک": order.bankName || "ثبت نشده",
-                        ...(order.payment ? { "شماره پیگیری": order.payment.idRef, "شناسه تراکنش": order.payment.idTransaction, "زمان واریز": ui.formatDateTime(order.payment.paidAtUtc), "زمان ثبت پرداخت": ui.formatDateTime(order.payment.createdAtUtc) } : {}),
+                        ...(order.verificationFailureReason ? { "علت تأیید نشدن پرداخت": order.verificationFailureReason } : {}),
+                        ...(order.payment && Number(order.idStatus) === 5 ? { "وضعیت بررسی": "رسید پرداخت ثبت شده است؛ سفارش همچنان در انتظار پرداخت و بررسی است." } : {}),
+                        "وضعیت رسید": order.payment ? "رسید ثبت شده است" : "رسید پرداخت تأییدشده‌ای ثبت نشده است",
+                        ...(order.payment ? { "بانک رسید": order.payment.bankName || "ثبت نشده", "مبلغ پرداخت‌شده (تومان)": order.payment.amount, "شماره پیگیری": order.payment.idRef || "ثبت نشده", "شناسه تراکنش": order.payment.idTransaction || "ثبت نشده", "زمان واریز": order.payment.paidAtUtc ? ui.formatDateTime(order.payment.paidAtUtc) : "ثبت نشده", "زمان ثبت پرداخت": ui.formatDateTime(order.payment.createdAtUtc) } : {}),
                         "اقلام سفارش": items.map(line => ({
                             "کالا": line.name, "تنوع": line.variantName || "—", "طرح فروش": line.salesPlan, "تعداد": line.quantity,
                             "قیمت واحد با متعلقات (تومان)": line.unitAmount, "جمع قلم (تومان)": Number(line.unitAmount) * Number(line.quantity),
@@ -3070,7 +3072,8 @@
                     }, { layout: "order", groups: [
                         { title: "مشخصات سفارش", keys: ["شماره سفارش", "مشتری", "وضعیت", "تاریخ ثبت سفارش", "تعداد اقلام"] },
                         { title: "خلاصه مالی", keys: ["جمع ثبت‌شده پیش از تخفیف", "تخفیف کوپن", "مبلغ قابل پرداخت (تومان)"] },
-                        { title: "پرداخت", keys: ["وضعیت پرداخت", "بانک", "شماره پیگیری", "شناسه تراکنش", "زمان واریز", "زمان ثبت پرداخت"] },
+                        { title: "وضعیت پرداخت", keys: ["وضعیت پرداخت", "وضعیت بررسی", "علت تأیید نشدن پرداخت"] },
+                        { title: "رسید پرداخت ثبت‌شده", keys: ["وضعیت رسید", "بانک رسید", "مبلغ پرداخت‌شده (تومان)", "شماره پیگیری", "شناسه تراکنش", "زمان واریز", "زمان ثبت پرداخت"] },
                         { title: "تحویل و نشانی", keys: ["شناسه حواله", "نشانی ثبت‌شده"] },
                         { title: "اقلام سفارش و نسخه‌های قیمت", keys: ["اقلام سفارش"] },
                         { title: "جزئیات قیمت هر جزء", keys: ["اجزای قیمت‌گذاری"] },

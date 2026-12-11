@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using System.Text.RegularExpressions;
 using FluentFTP;
 using ImageMagick;
@@ -30,10 +31,8 @@ public sealed class StoreProductImageApiController(
         if (!await data.ProductExistsAsync(productId, cancellationToken)) return NotFound();
         var images = await data.ReadImagesAsync(productId, cancellationToken);
         string cdnBaseUrl = await mediaCdn.GetBaseUrlAsync(cancellationToken);
-        var items = images.Select(delegate (global::Shop.Data.Application.Store.Contracts.ProductImageData image)
-        {
-            return new ProductImageItem(image.Id, image.Path, ContentCdn.ToUrl(image.Path, cdnBaseUrl), ContentCdn.ToUrl(image.ThumbnailPath, cdnBaseUrl), image.IsDefault, image.SortOrder);
-        }).ToArray();
+        var items = images.Select(image => { return new ProductImageItem(image.Id, image.Path, ContentCdn.ToUrl(image.Path, cdnBaseUrl),
+                ContentCdn.ToUrl(image.ThumbnailPath, cdnBaseUrl), image.IsDefault, image.SortOrder); }).ToArray();
 
         return Ok(new { images = items });
     }
@@ -46,8 +45,9 @@ public sealed class StoreProductImageApiController(
         CancellationToken cancellationToken)
     {
         if (images is not { Count: > 0 and <= MaximumFiles } ||
-            images.Any(delegate (global::Microsoft.AspNetCore.Http.IFormFile image) { return image.Length is <= 0 or > MaximumFileSize; }) ||
-            images.Sum(delegate (global::Microsoft.AspNetCore.Http.IFormFile image) { return image.Length; }) > MaximumRequestSize)
+            images.Any(image => { return image.Length is <= 0 or > MaximumFileSize; }) ||
+            images.Sum(image => { return image.Length; }) >
+            MaximumRequestSize)
             return BadRequest(new { title = "حداکثر ۱۰ تصویر و هرکدام حداکثر ۱۰ مگابایت انتخاب کنید." });
 
         string? productName = await data.ReadProductNameAsync(productId, cancellationToken);
@@ -84,10 +84,10 @@ public sealed class StoreProductImageApiController(
                 uploadedPaths.Add(remotePath);
             }
 
-            var uploads = preparedImages.Select(delegate (global::Shop.Admin.Areas.Store.Controllers.Api.StoreProductImageApiController.PreparedImage image)
-            {
-                return new ProductImageUploadData(image.MainPath, GetVariantPath(image.MainPath, "card"), image.ThumbnailPath);
-            }).ToArray();
+            var uploads = preparedImages
+                .Select(
+                    image => { return new ProductImageUploadData(image.MainPath, GetVariantPath(image.MainPath, "card"),
+                            image.ThumbnailPath); }).ToArray();
             if (!await data.AddImagesAsync(productId, productName, uploads, cancellationToken)) return NotFound();
 
             databaseSaved = true;
@@ -154,7 +154,8 @@ public sealed class StoreProductImageApiController(
         {
             logger.LogWarning(exception, "Product image files could not be deleted for product {ProductId}", productId);
 
-            return Problem(statusCode: 502, title: "تصویر از FTP حذف نشد؛ رکورد گالری حفظ شد. اتصال FTP را بررسی کنید.");
+            return Problem(statusCode: 502,
+                title: "تصویر از FTP حذف نشد؛ رکورد گالری حفظ شد. اتصال FTP را بررسی کنید.");
         }
 
         if (!await data.DeleteImageRecordAsync(productId, path, cancellationToken)) return NotFound();
@@ -200,7 +201,8 @@ public sealed class StoreProductImageApiController(
             resized.Resize(new MagickGeometry((uint)variant.Size, (uint)variant.Size) { Greater = true });
             resized.Strip();
             resized.Quality = 85;
-            variants.Add(new ImageVariant($"content/products/images/{variant.Folder}/{filename}", resized.ToByteArray(MagickFormat.WebP)));
+            variants.Add(new ImageVariant($"content/products/images/{variant.Folder}/{filename}",
+                resized.ToByteArray(MagickFormat.WebP)));
         }
 
         return new PreparedImage(variants[0].Path, variants[2].Path, variants);
@@ -219,8 +221,8 @@ public sealed class StoreProductImageApiController(
     private static bool IsValidImagePath(string? path, long productId)
     {
         return !string.IsNullOrWhiteSpace(path) && path.StartsWith(MainFolder, StringComparison.Ordinal) &&
-        Regex.IsMatch(path, $"^content/products/images/main/product-{productId}-[a-f0-9]{{32}}\\.webp$",
-            RegexOptions.CultureInvariant);
+               Regex.IsMatch(path, $"^content/products/images/main/product-{productId}-[a-f0-9]{{32}}\\.webp$",
+                   RegexOptions.CultureInvariant);
     }
 
     public sealed record ProductImageSelection(string Path);

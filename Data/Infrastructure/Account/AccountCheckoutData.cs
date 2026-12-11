@@ -5,10 +5,12 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Store.Contracts;
 using Shop.Data.Application.Account.Contracts;
+using Shop.Data.Application.Account.Models;
 using Shop.Data.Application.Store;
 using Shop.Data.Domain.Account.Entities;
 using Shop.Data.Domain.Store.Entities;
 using Shop.Data.Infrastructure.Persistence;
+using Shop.Data.Infrastructure.Store;
 using Shop.Data.Application.Store.Models;
 
 namespace Shop.Data.Infrastructure.Account;
@@ -19,7 +21,12 @@ public sealed class AccountCheckoutData(
     IStoreSalesPlanRepository purchaseConfigurations,
     IAccountDataCommands accountData) : IAccountCheckoutData
 {
-    private sealed record CheckoutLine(decimal ProductId, int Quantity, string SalesPlanId, JsonElement Options, long? VariantId);
+    private sealed record CheckoutLine(
+        decimal ProductId,
+        int Quantity,
+        string SalesPlanId,
+        JsonElement Options,
+        long? VariantId);
 
     private static readonly JsonSerializerOptions AccountStateJsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -36,13 +43,17 @@ public sealed class AccountCheckoutData(
         return (code ?? string.Empty).Trim().ToUpperInvariant();
     }
 
-    private static string CheckoutHash(long addressId, string paymentMethod, string? couponCode, IEnumerable<AccountCartLineData> items)
+    private static string CheckoutHash(long addressId, string paymentMethod, string? couponCode,
+        IEnumerable<AccountCartLineData> items)
     {
-        var normalized = items.OrderBy(item => item.ProductId).ThenBy(item => item.SalesPlanKey, StringComparer.Ordinal).Select(item => new
-        {
-            item.ProductId, item.SalesPlanKey, item.VariantId, item.Quantity, AccessoryIds = item.AccessoryIds.Order().ToArray()
-        }).ToArray();
-        string json = JsonSerializer.Serialize(new { addressId, paymentMethod, couponCode = NormalizeCouponCode(couponCode), items = normalized });
+        var normalized = items.OrderBy(item => item.ProductId).ThenBy(item => item.SalesPlanKey, StringComparer.Ordinal)
+            .Select(item => new
+            {
+                item.ProductId, item.SalesPlanKey, item.VariantId, item.Quantity,
+                AccessoryIds = item.AccessoryIds.Order().ToArray()
+            }).ToArray();
+        string json = JsonSerializer.Serialize(new
+            { addressId, paymentMethod, couponCode = NormalizeCouponCode(couponCode), items = normalized });
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
     }
 
@@ -50,10 +61,11 @@ public sealed class AccountCheckoutData(
     {
         return accountData.ProductVariantExistsAsync(productId, variantId, cancellationToken);
     }
+
     public async Task<CheckoutResult> QuoteCouponAsync(long profileId, string? couponCode, CancellationToken ct)
     {
         string code = NormalizeCouponCode(couponCode);
-        if (code.Length is < 1 or > 32 || code.Any(delegate (char character) { return !char.IsAsciiLetterOrDigit(character); }))
+        if (code.Length is < 1 or > 32 || code.Any(character => { return !char.IsAsciiLetterOrDigit(character); }))
             return CheckoutResult.BadRequest(new { code = "invalid-coupon" });
 
         var coupon = await db.AccountCoupons
@@ -63,26 +75,13 @@ public sealed class AccountCheckoutData(
             coupon.ExpiresOn < DateOnly.FromDateTime(DateTime.UtcNow))
             return CheckoutResult.NotFound(new { code = "coupon-unavailable" });
 
-        int uses = await db.StoreCouponUsages
-            .AsNoTracking()
-            .CountAsync(item => item.IdCoupon == coupon.Id, ct);
+        int uses = await CouponPaymentUsage.PaidOrders(db).CountAsync(item => item.IdCoupon == coupon.Id, ct);
         if (uses >= coupon.UsageLimit)
             return CheckoutResult.Conflict(new { code = "coupon-limit-reached" });
 
-        var storedRows = await db.AccountCarts
+        var storedRows = await db.AccountCartItems
             .AsNoTracking()
-            .Join(
-                db.AccountCartItems
-                    .AsNoTracking(),
-                cart => cart.Id,
-                item => item.IdCart,
-                (cart, item) => new { cart, item })
-            .Join(
-                db.SalesPlanReferences
-                    .AsNoTracking(),
-                cartItem => cartItem.item.IdSalesPlan,
-                plan => plan.Id,
-                (cartItem, plan) => new { cartItem.cart, cartItem.item, plan })
+            .Select(item => new { cart = item.Cart, item, plan = item.SalesPlan })
             .Where(cartItemPlan => cartItemPlan.cart.IdProfile == profileId)
             .Select(cartItemPlan => new
             {
@@ -116,8 +115,10 @@ public sealed class AccountCheckoutData(
             bool eligible = row.SalesPlanId == "regular" && quote.DiscountPercent <= 0;
             decimal unitAmount = quote.UnitAmount;
             ProductInventoryVariant[] productVariants =
-                catalog.InventoryVariants.Where(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.ProductId == row.IdProduct; }).ToArray();
-            ProductInventoryVariant? inventoryVariant = catalog.InventoryVariants.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.ProductId == row.IdProduct && variant.VariantId == row.IdVariant; });
+                catalog.InventoryVariants
+                    .Where(variant => { return variant.ProductId == row.IdProduct; }).ToArray();
+            ProductInventoryVariant? inventoryVariant = catalog.InventoryVariants.SingleOrDefault(
+                variant => { return variant.ProductId == row.IdProduct && variant.VariantId == row.IdVariant; });
             if (productVariants.Length > 0)
             {
                 if (inventoryVariant is null ||
@@ -134,44 +135,45 @@ public sealed class AccountCheckoutData(
             else if (row.IdVariant.HasValue)
                 return CheckoutResult.Conflict(new { code = "product-variant-unavailable" });
 
-            ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)row.IdProduct), row.SalesPlanId, row.IdVariant, ct);
+            ProductPurchaseConfiguration? configuration =
+                await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)row.IdProduct),
+                    row.SalesPlanId, row.IdVariant, ct);
             if (configuration is null)
                 return CheckoutResult.Conflict(new { code = "product-options-unavailable" });
 
-            if (configuration.MaxPurchaseQuantity > 0 && storedRows.Where(item => item.IdProduct == row.IdProduct && item.IdVariant == row.IdVariant).Sum(item => (long)item.Quantity) > configuration.MaxPurchaseQuantity)
+            if (configuration.MaxPurchaseQuantity > 0 &&
+                storedRows.Where(item => item.IdProduct == row.IdProduct && item.IdVariant == row.IdVariant)
+                    .Sum(item => (long)item.Quantity) > configuration.MaxPurchaseQuantity)
                 return CheckoutResult.Conflict(new { code = "purchase-limit" });
 
             decimal[] selectedAccessoryIds = (await db.AccountCartAccessories
-                .AsNoTracking()
-                .Join(
-                    db.StoreProductAccessories
-                        .AsNoTracking(),
-                    selected => selected.IdProductAccessory,
-                    link => link.Id,
-                    (selected, link) => new { selected, link })
-                .Join(
-                    db.StoreAccessories
-                        .AsNoTracking(),
-                    selectedLink => selectedLink.link.IdAccessory,
-                    accessory => accessory.Id,
-                    (selectedLink, accessory) => new { selectedLink.selected, selectedLink.link, accessory })
-                .Where(selectedAccessory => selectedAccessory.selected.IdCart == row.IdCart && selectedAccessory.selected.IdProduct == row.IdProduct && selectedAccessory.selected.IdSalesPlan == row.IdSalesPlan && selectedAccessory.link.IdProduct == row.IdProduct)
-                .Select(selectedAccessory => selectedAccessory.accessory.Id)
-                .ToListAsync(ct))
+                    .AsNoTracking()
+                    .Select(selected => new { selected, link = selected.ProductAccessory, accessory = selected.ProductAccessory.Accessory })
+                    .Where(selectedAccessory => selectedAccessory.selected.IdCart == row.IdCart &&
+                                                selectedAccessory.selected.IdProduct == row.IdProduct &&
+                                                selectedAccessory.selected.IdSalesPlan == row.IdSalesPlan &&
+                                                selectedAccessory.link.IdProduct == row.IdProduct)
+                    .Select(selectedAccessory => selectedAccessory.accessory.Id)
+                    .ToListAsync(ct))
                 .ToArray();
             string[] selectedAccessoryKeys = selectedAccessoryIds
-                .Select(delegate (decimal id) { return id.ToString(System.Globalization.CultureInfo.InvariantCulture); }).ToArray();
-            var offer = catalog.Offers.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer candidate) { return candidate.ProductId == row.IdProduct && candidate.SalesPlanId == row.SalesPlanId; });
+                .Select(id => { return id.ToString(System.Globalization.CultureInfo.InvariantCulture); })
+                .ToArray();
+            var offer = catalog.Offers.SingleOrDefault(
+                candidate => { return candidate.ProductId == row.IdProduct && candidate.SalesPlanId == row.SalesPlanId; });
             if (offer is null) return CheckoutResult.Conflict(new { code = "price-or-stock-changed" });
 
             if (selectedAccessoryKeys.Distinct(StringComparer.Ordinal).Count() != selectedAccessoryKeys.Length ||
-                configuration.Accessories.Any(delegate (global::Shop.Data.Application.Store.Models.ProductAccessoryRow accessory)
+                configuration.Accessories.Any(
+                    accessory => { return accessory.IsRequired &&
+                               !selectedAccessoryKeys.Contains(accessory.Key, StringComparer.Ordinal); }) ||
+                selectedAccessoryKeys.Any(key =>
                 {
-                    return accessory.IsRequired && !selectedAccessoryKeys.Contains(accessory.Key, StringComparer.Ordinal);
+                    return configuration.Accessories.All(
+                        accessory => { return accessory.Key != key; });
                 }) ||
-                selectedAccessoryKeys.Any(delegate (string key) { return configuration.Accessories.All(delegate (global::Shop.Data.Application.Store.Models.ProductAccessoryRow accessory) { return accessory.Key != key; }); }) ||
                 offer.AccessoryIds is { } allowedAccessories &&
-                selectedAccessoryKeys.Any(delegate (string key) { return !allowedAccessories.Contains(key, StringComparer.Ordinal); }))
+                selectedAccessoryKeys.Any(key => { return !allowedAccessories.Contains(key, StringComparer.Ordinal); }))
                 return CheckoutResult.Conflict(new { code = "invalid-product-options" });
 
             foreach (var accessory in configuration.Accessories)
@@ -204,49 +206,72 @@ public sealed class AccountCheckoutData(
         });
     }
 
-    public async Task<CheckoutResult> CheckoutAsync(long profileId, long addressId, string paymentMethod, string? requestedCouponCode, CancellationToken ct, Guid? idRequest = null, IReadOnlyList<AccountCartLineData>? expectedCart = null)
+    public async Task<CheckoutResult> CheckoutAsync(long profileId, long addressId, string paymentMethod,
+        string? requestedCouponCode, CancellationToken ct, Guid? idRequest = null,
+        IReadOnlyList<AccountCartLineData>? expectedCart = null)
     {
         if (addressId < 1 ||
             paymentMethod != "zarinpal") return CheckoutResult.BadRequest(new { code = "invalid-checkout" });
 
-        if (idRequest == Guid.Empty || (idRequest.HasValue != (expectedCart is not null))) return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
-        if (expectedCart is not null && (expectedCart.Count is < 1 or > 99 || expectedCart.Any(item => item is null || item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity < 1 || string.IsNullOrWhiteSpace(item.SalesPlanKey) || item.SalesPlanKey.Length > 64 || item.AccessoryIds is null || item.AccessoryIds.Any(id => id < 1) || item.AccessoryIds.Distinct().Count() != item.AccessoryIds.Count) || expectedCart.GroupBy(item => (item.ProductId, item.SalesPlanKey)).Any(group => group.Count() > 1)))
+        if (idRequest == Guid.Empty || (idRequest.HasValue != (expectedCart is not null)))
             return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
-        string? requestHash = expectedCart is null ? null : CheckoutHash(addressId, paymentMethod, requestedCouponCode, expectedCart);
+        if (expectedCart is not null && (expectedCart.Count is < 1 or > 99 || expectedCart.Any(item =>
+                item is null || item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity < 1 ||
+                string.IsNullOrWhiteSpace(item.SalesPlanKey) || item.SalesPlanKey.Length > 64 ||
+                item.AccessoryIds is null || item.AccessoryIds.Any(id => id < 1) ||
+                item.AccessoryIds.Distinct().Count() != item.AccessoryIds.Count) || expectedCart
+                .GroupBy(item => (item.ProductId, item.SalesPlanKey)).Any(group => group.Count() > 1)))
+            return CheckoutResult.BadRequest(new { code = "invalid-checkout-request" });
+        string? requestHash = expectedCart is null
+            ? null
+            : CheckoutHash(addressId, paymentMethod, requestedCouponCode, expectedCart);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         if (idRequest.HasValue)
         {
-            var existing = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [IdRequest] = {idRequest}").AsNoTracking().SingleOrDefaultAsync(ct);
+            var existing = await db.StoreCustomerOrders
+                .FromSqlInterpolated(
+                    $"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [IdRequest] = {idRequest}")
+                .AsNoTracking().SingleOrDefaultAsync(ct);
             if (existing is not null)
             {
-                if (existing.IdProfile != profileId) return CheckoutResult.Conflict(new { code = "checkout-request-conflict" });
-                return CheckoutResult.Ok(new { id = existing.Id, number = existing.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), recovered = true });
+                if (existing.IdProfile != profileId)
+                    return CheckoutResult.Conflict(new { code = "checkout-request-conflict" });
+                return CheckoutResult.Ok(new
+                {
+                    id = existing.Id, number = existing.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    recovered = true
+                });
             }
         }
+
         Data.Domain.Account.Entities.AccountCoupon? appliedCoupon = null;
         if (!string.IsNullOrWhiteSpace(requestedCouponCode))
         {
             string couponCode = NormalizeCouponCode(requestedCouponCode);
-            if (couponCode.Length is < 1 or > 32 || couponCode.Any(delegate (char character) { return !char.IsAsciiLetterOrDigit(character); }))
+            if (couponCode.Length is < 1 or > 32 || couponCode.Any(character => { return !char.IsAsciiLetterOrDigit(character); }))
                 return CheckoutResult.BadRequest(new { code = "invalid-coupon" });
 
-            appliedCoupon = await db.AccountCoupons.FromSqlInterpolated($"SELECT * FROM [Store].[Coupon] WITH (UPDLOCK, HOLDLOCK) WHERE [Code] = {couponCode}").AsNoTracking().SingleOrDefaultAsync(ct);
-            if (appliedCoupon is null || !appliedCoupon.Enabled || (appliedCoupon.IdProfile.HasValue && appliedCoupon.IdProfile != profileId) || appliedCoupon.ExpiresOn < DateOnly.FromDateTime(DateTime.UtcNow))
+            appliedCoupon = await db.AccountCoupons
+                .FromSqlInterpolated(
+                    $"SELECT * FROM [Store].[Coupon] WITH (UPDLOCK, HOLDLOCK) WHERE [Code] = {couponCode}")
+                .AsNoTracking().SingleOrDefaultAsync(ct);
+            if (appliedCoupon is null || !appliedCoupon.Enabled ||
+                (appliedCoupon.IdProfile.HasValue && appliedCoupon.IdProfile != profileId) ||
+                appliedCoupon.ExpiresOn < DateOnly.FromDateTime(DateTime.UtcNow))
                 return CheckoutResult.Conflict(new { code = "coupon-unavailable" });
         }
 
-        var cart = await db.AccountCarts.FromSqlInterpolated($"SELECT * FROM [Account].[Cart] WITH (UPDLOCK, HOLDLOCK) WHERE [IdProfile] = {profileId}").AsNoTracking().SingleOrDefaultAsync(ct);
+        var cart = await AccountCartLocks.ForUpdate(db, profileId).AsNoTracking().SingleOrDefaultAsync(ct);
         if (cart is null) return CheckoutResult.Conflict(new { code = "account-cart-empty-or-invalid" });
-        await db.AccountCartAccessories.FromSqlInterpolated($"SELECT * FROM [Account].[CartAccessory] WITH (UPDLOCK, HOLDLOCK) WHERE [IdCart] = {cart.Id}").AsNoTracking().Select(item => item.Id).ToListAsync(ct);
+        await db.AccountCartAccessories
+            .FromSqlInterpolated(
+                $"SELECT * FROM [Account].[CartAccessory] WITH (UPDLOCK, HOLDLOCK) WHERE [IdCart] = {cart.Id}")
+            .AsNoTracking().Select(item => item.Id).ToListAsync(ct);
         var storedCartRows = await db.AccountCartItems
             .AsNoTracking()
-            .Join(
-                db.SalesPlanReferences
-                    .AsNoTracking(),
-                item => item.IdSalesPlan,
-                plan => plan.Id,
-                (item, plan) => new { item, plan })
+            .Select(item => new { item, plan = item.SalesPlan })
             .Where(cartItemPlan => cartItemPlan.item.IdCart == cart.Id)
             .OrderBy(cartItemPlan => cartItemPlan.item.Id)
             .Select(cartItemPlan => new
@@ -268,19 +293,11 @@ public sealed class AccountCheckoutData(
         long[] storedSalesPlanIds = storedCartRows.Select(item => item.IdSalesPlan).Distinct().ToArray();
         var storedAccessoryRows = await db.AccountCartAccessories
             .AsNoTracking()
-            .Join(
-                db.StoreProductAccessories
-                    .AsNoTracking(),
-                selected => selected.IdProductAccessory,
-                link => link.Id,
-                (selected, link) => new { selected, link })
-            .Join(
-                db.StoreAccessories
-                    .AsNoTracking(),
-                selectedLink => selectedLink.link.IdAccessory,
-                accessory => accessory.Id,
-                (selectedLink, accessory) => new { selectedLink.selected, selectedLink.link, accessory })
-            .Where(selectedAccessory => storedCartIds.Contains(selectedAccessory.selected.IdCart) && storedProductIds.Contains(selectedAccessory.selected.IdProduct) && storedSalesPlanIds.Contains(selectedAccessory.selected.IdSalesPlan) && selectedAccessory.link.IdProduct == selectedAccessory.selected.IdProduct)
+            .Select(selected => new { selected, link = selected.ProductAccessory, accessory = selected.ProductAccessory.Accessory })
+            .Where(selectedAccessory => storedCartIds.Contains(selectedAccessory.selected.IdCart) &&
+                                        storedProductIds.Contains(selectedAccessory.selected.IdProduct) &&
+                                        storedSalesPlanIds.Contains(selectedAccessory.selected.IdSalesPlan) &&
+                                        selectedAccessory.link.IdProduct == selectedAccessory.selected.IdProduct)
             .Select(selectedAccessory => new
             {
                 selectedAccessory.selected.IdCart,
@@ -292,15 +309,23 @@ public sealed class AccountCheckoutData(
             .ToListAsync(ct);
         if (expectedCart is not null)
         {
-            var currentCart = storedCartRows.Select(item => new AccountCartLineData(item.IdProduct, item.SalesPlanId, item.IdVariant, item.Quantity,
-                storedAccessoryRows.Where(accessory => accessory.IdCart == item.IdCart && accessory.IdProduct == item.IdProduct && accessory.IdSalesPlan == item.IdSalesPlan).Select(accessory => accessory.ProductAccessoryId).ToArray())).ToArray();
-            if (CheckoutHash(addressId, paymentMethod, requestedCouponCode, currentCart) != requestHash) return CheckoutResult.Conflict(new { code = "checkout-cart-changed" });
+            var currentCart = storedCartRows.Select(item => new AccountCartLineData(item.IdProduct, item.SalesPlanId,
+                item.IdVariant, item.Quantity,
+                storedAccessoryRows
+                    .Where(accessory => accessory.IdCart == item.IdCart && accessory.IdProduct == item.IdProduct &&
+                                        accessory.IdSalesPlan == item.IdSalesPlan)
+                    .Select(accessory => accessory.ProductAccessoryId).ToArray())).ToArray();
+            if (CheckoutHash(addressId, paymentMethod, requestedCouponCode, currentCart) != requestHash)
+                return CheckoutResult.Conflict(new { code = "checkout-cart-changed" });
         }
+
         var cartLines = storedCartRows.Select(item =>
         {
             var selections = new
             {
-                accessories = storedAccessoryRows.Where(accessory => accessory.IdCart == item.IdCart && accessory.IdProduct == item.IdProduct && accessory.IdSalesPlan == item.IdSalesPlan)
+                accessories = storedAccessoryRows.Where(accessory =>
+                        accessory.IdCart == item.IdCart && accessory.IdProduct == item.IdProduct &&
+                        accessory.IdSalesPlan == item.IdSalesPlan)
                     .Select(accessory => new
                     {
                         id = accessory.AccessoryId.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -311,10 +336,8 @@ public sealed class AccountCheckoutData(
 
             return new CheckoutLine(item.IdProduct, item.Quantity, item.SalesPlanId, options, item.IdVariant);
         }).ToList();
-        if (cartLines.Any(delegate (global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine item)
-        {
-            return item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity < 1 || string.IsNullOrWhiteSpace(item.SalesPlanId);
-        }))
+        if (cartLines.Any(item => { return item.ProductId is < 1 or > int.MaxValue || item.VariantId is < 1 || item.Quantity < 1 ||
+                       string.IsNullOrWhiteSpace(item.SalesPlanId); }))
             return CheckoutResult.Conflict(new { code = "invalid-account-cart" });
 
         var checkoutOptions = new List<CheckoutOptions>(cartLines.Count);
@@ -328,47 +351,17 @@ public sealed class AccountCheckoutData(
 
         var address = await db.AccountAddresses
             .AsNoTracking()
-            .Join(
-                db.GeoCountries
-                    .AsNoTracking(),
-                addressRow => addressRow.IdCountry,
-                country => country.Id,
-                (addressRow, country) => new { addressRow, country })
-            .Join(
-                db.GeoProvinces
-                    .AsNoTracking(),
-                addressCountry => new { addressCountry.addressRow.IdProvince, addressCountry.addressRow.IdCountry },
-                province => new { IdProvince = province.Id, province.IdCountry },
-                (addressCountry, province) => new { addressCountry.addressRow, addressCountry.country, province })
-            .Join(
-                db.GeoCities
-                    .AsNoTracking(),
-                addressCountryProvince => new
-                {
-                    addressCountryProvince.addressRow.IdCity,
-                    addressCountryProvince.addressRow.IdProvince,
-                    addressCountryProvince.addressRow.IdCountry
-                },
-                city => new { IdCity = city.Id, city.IdProvince, city.IdCountry },
-                (addressCountryProvince, city) => new
-                {
-                    addressCountryProvince.addressRow,
-                    addressCountryProvince.country,
-                    addressCountryProvince.province,
-                    city
-                })
-            .Where(addressDetails =>
-                addressDetails.addressRow.Id == addressId && addressDetails.addressRow.IdProfile == profileId)
-            .Select(addressDetails => new
+            .Where(addressRow => addressRow.Id == addressId && addressRow.IdProfile == profileId)
+            .Select(addressRow => new
             {
-                addressDetails.addressRow.Title,
-                addressDetails.addressRow.Recipient,
-                addressDetails.addressRow.Phone,
-                country = addressDetails.country.NameFa,
-                province = addressDetails.province.NameFa,
-                city = addressDetails.city.NameFa,
-                addressDetails.addressRow.Street,
-                postal = addressDetails.addressRow.PostalCode
+                addressRow.Title,
+                addressRow.Recipient,
+                addressRow.Phone,
+                country = addressRow.Country.NameFa,
+                province = addressRow.Province.NameFa,
+                city = addressRow.City.NameFa,
+                addressRow.Street,
+                postal = addressRow.PostalCode
             })
             .SingleOrDefaultAsync(ct);
         if (address is null) return CheckoutResult.BadRequest(new { code = "address-not-owned" });
@@ -377,7 +370,8 @@ public sealed class AccountCheckoutData(
         var now = DateTimeOffset.UtcNow;
         var priced =
             new List<(CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion,
-                List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible)>();
+                List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible
+                )>();
         try
         {
             foreach (var (line, parsedOptions) in cartLines.Zip(checkoutOptions))
@@ -388,11 +382,12 @@ public sealed class AccountCheckoutData(
 
                 var quote = catalog.Quote(checked((int)line.ProductId), line.SalesPlanId, line.Quantity, now);
                 ProductInventoryVariant[] warehouseVariants = catalog.InventoryVariants
-                    .Where(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.ProductId == line.ProductId; }).ToArray();
+                    .Where(variant => { return variant.ProductId == line.ProductId; }).ToArray();
                 if (warehouseVariants.Length > 0)
                 {
                     ProductInventoryVariant? selectedWarehouseVariant = line.VariantId is { } inventoryVariantId
-                        ? warehouseVariants.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.VariantId == inventoryVariantId; })
+                        ? warehouseVariants.SingleOrDefault(
+                            variant => { return variant.VariantId == inventoryVariantId; })
                         : null;
                     if (selectedWarehouseVariant is null ||
                         !selectedWarehouseVariant.StockBySalesPlan.TryGetValue(line.SalesPlanId,
@@ -410,29 +405,40 @@ public sealed class AccountCheckoutData(
                     .SingleOrDefaultAsync(ct);
                 if (productName is null) return CheckoutResult.Conflict(new { code = "product-unavailable" });
 
-                ProductPurchaseConfiguration? configuration = await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)line.ProductId), line.SalesPlanId, line.VariantId, ct);
+                ProductPurchaseConfiguration? configuration =
+                    await purchaseConfigurations.ReadProductPurchaseConfigurationAsync(checked((int)line.ProductId),
+                        line.SalesPlanId, line.VariantId, ct);
                 if (configuration is null) return CheckoutResult.Conflict(new { code = "product-options-unavailable" });
 
-                if (configuration.MaxPurchaseQuantity > 0 && cartLines.Where(item => item.ProductId == line.ProductId && item.VariantId == line.VariantId).Sum(item => (long)item.Quantity) > configuration.MaxPurchaseQuantity) return CheckoutResult.Conflict(new { code = "purchase-limit" });
+                if (configuration.MaxPurchaseQuantity > 0 &&
+                    cartLines.Where(item => item.ProductId == line.ProductId && item.VariantId == line.VariantId).Sum(item => (long)item.Quantity) > configuration.MaxPurchaseQuantity) return CheckoutResult.Conflict(new { code = "purchase-limit" });
 
                 var accessoryIds = parsedOptions.AccessoryIds;
 
-                var offer = catalog.Offers.Single(delegate (global::Shop.Data.Application.Store.Models.ProductSalesOffer candidate) { return candidate.ProductId == quote.ProductId && candidate.SalesPlanId == quote.SalesPlanId; });
-                if (configuration.Accessories.Any(delegate (global::Shop.Data.Application.Store.Models.ProductAccessoryRow a) { return a.IsRequired && !accessoryIds.Contains(a.Key); }) ||
-                    accessoryIds.Any(delegate (string id) { return configuration.Accessories.All(delegate (global::Shop.Data.Application.Store.Models.ProductAccessoryRow a) { return a.Key != id; }); }) ||
+                var offer = catalog.Offers.Single(
+                    candidate => { return candidate.ProductId == quote.ProductId && candidate.SalesPlanId == quote.SalesPlanId; });
+                if (configuration.Accessories.Any(
+                        a => { return a.IsRequired && !accessoryIds.Contains(a.Key); }) ||
+                    accessoryIds.Any(id =>
+                    {
+                        return configuration.Accessories.All(
+                            a => { return a.Key != id; });
+                    }) ||
                     offer.AccessoryIds is { } allowed &&
-                    accessoryIds.Any(delegate (string id) { return !allowed.Contains(id, StringComparer.Ordinal); }))
+                    accessoryIds.Any(id => { return !allowed.Contains(id, StringComparer.Ordinal); }))
                     return CheckoutResult.Conflict(new { code = "invalid-product-options" });
 
                 decimal unitAmount = quote.UnitAmount;
                 var selectedAccessories = new List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)>();
-                ProductInventoryVariant? selectedInventoryVariant = catalog.InventoryVariants.SingleOrDefault(delegate (global::Shop.Data.Application.Store.Models.ProductInventoryVariant variant) { return variant.ProductId == line.ProductId && variant.VariantId == line.VariantId; });
+                ProductInventoryVariant? selectedInventoryVariant = catalog.InventoryVariants.SingleOrDefault(
+                    variant => { return variant.ProductId == line.ProductId && variant.VariantId == line.VariantId; });
                 if (selectedInventoryVariant is not null)
                 {
                     if (!selectedInventoryVariant.PriceBySalesPlan.TryGetValue(line.SalesPlanId,
                             out decimal variantPrice))
                         return CheckoutResult.Conflict(new { code = "variant-price-unavailable" });
-                    decimal variantDiscount = selectedInventoryVariant.DiscountBySalesPlan.GetValueOrDefault(line.SalesPlanId);
+                    decimal variantDiscount =
+                        selectedInventoryVariant.DiscountBySalesPlan.GetValueOrDefault(line.SalesPlanId);
                     if (!selectedInventoryVariant.FinalPriceBySalesPlan.TryGetValue(line.SalesPlanId, out unitAmount))
                         return CheckoutResult.Conflict(new { code = "variant-price-unavailable" });
                 }
@@ -471,25 +477,53 @@ public sealed class AccountCheckoutData(
             return CheckoutResult.Conflict(new { code = "price-or-stock-changed" });
         }
 
-        foreach (var group in priced.GroupBy(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) item) { return (item.Line.ProductId, item.Line.SalesPlanId); }))
+        foreach (var group in priced.GroupBy(
+                     item =>
+                     {
+                         return (item.Line.ProductId, item.Line.SalesPlanId);
+                     }))
         {
-            string signature = string.Join(",", group.First().Accessories.Select(delegate ((decimal IdAccessory, decimal IdPriceVersion, decimal Amount) x) { return x.IdAccessory; }).Order());
-            if (group.Any(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) item) { return string.Join(",", item.Accessories.Select(delegate ((decimal IdAccessory, decimal IdPriceVersion, decimal Amount) x) { return x.IdAccessory; }).Order()) != signature; }))
+            string signature = string.Join(",",
+                group.First().Accessories
+                    .Select(x =>
+                    {
+                        return x.IdAccessory;
+                    }).Order());
+            if (group.Any(
+                    item =>
+                    {
+                        return string.Join(",",
+                            item.Accessories
+                                .Select(x =>
+                                {
+                                    return x.IdAccessory;
+                                }).Order()) != signature;
+                    }))
                 return CheckoutResult.Conflict(new { code = "inconsistent-accessories-for-product-plan" });
         }
 
-        decimal subtotal = priced.Sum(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) x) { return checked(x.UnitAmount * x.Line.Quantity); });
+        decimal subtotal = priced.Sum(
+            x =>
+            {
+                return checked(x.UnitAmount * x.Line.Quantity);
+            });
         decimal couponDiscountAmount = 0;
         if (appliedCoupon is not null)
         {
-            int couponUses = await db.StoreCouponUsages
-                .AsNoTracking()
+            int couponUses = await CouponPaymentUsage.PaidOrders(db)
                 .CountAsync(item => item.IdCoupon == appliedCoupon.Id, ct);
             if (couponUses >= appliedCoupon.UsageLimit)
                 return CheckoutResult.Conflict(new { code = "coupon-limit-reached" });
 
-            decimal eligibleAmount = priced.Where(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) item) { return item.CouponEligible; })
-                .Sum(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) item) { return checked(item.UnitAmount * item.Line.Quantity); });
+            decimal eligibleAmount = priced.Where(
+                    item =>
+                    {
+                        return item.CouponEligible;
+                    })
+                .Sum(item =>
+                {
+                    return checked(item.UnitAmount * item.Line.Quantity);
+                });
             if (eligibleAmount <= 0) return CheckoutResult.Conflict(new { code = "coupon-no-eligible-items" });
 
             couponDiscountAmount = decimal.Floor(eligibleAmount * appliedCoupon.DiscountPercent / 100m);
@@ -499,12 +533,21 @@ public sealed class AccountCheckoutData(
         if (total <= 0 || total > 9999999999999999999m)
             return CheckoutResult.Conflict(new { code = "order-amount-out-of-range" });
 
-        int count = priced.Sum(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) x) { return x.Line.Quantity; });
-        string[] checkoutPlanKeys = priced.Select(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) x) { return x.Line.SalesPlanId; }).Distinct(StringComparer.Ordinal).ToArray();
+        int count = priced.Sum(
+            x =>
+            {
+                return x.Line.Quantity;
+            });
+        string[] checkoutPlanKeys = priced
+            .Select(x =>
+            {
+                return x.Line.SalesPlanId;
+            }).Distinct(StringComparer.Ordinal).ToArray();
         var checkoutPlanIds = await db.SalesPlanReferences
             .AsNoTracking()
             .Where(x => checkoutPlanKeys.Contains(x.StoreSalesPlanKey) && x.IdStockOwnerType == 1 && x.IsActive)
-            .ToDictionaryAsync(delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference x) { return x.StoreSalesPlanKey; }, delegate (global::Shop.Data.Domain.Warehouse.Entities.SalesPlanReference x) { return x.Id; }, ct);
+            .ToDictionaryAsync(
+                x => { return x.StoreSalesPlanKey; }, x => { return x.Id; }, ct);
         if (checkoutPlanIds.Count != checkoutPlanKeys.Length)
             return CheckoutResult.Conflict(new { code = "price-or-stock-changed" });
 
@@ -530,17 +573,18 @@ public sealed class AccountCheckoutData(
             IdCoupon = appliedCoupon?.Id,
             CouponDiscountAmount = couponDiscountAmount,
             CreatedAtUtc = DateTime.UtcNow,
-            Items = priced.Select(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) item)
-            {
-                return new StoreCustomerOrderItem
+            Items = priced.Select(
+                item =>
                 {
-                    IdProduct = item.Line.ProductId,
-                    IdVariant = item.Line.VariantId,
-                    IdSalesPlan = checkoutPlanIds[item.Line.SalesPlanId],
-                    Quantity = item.Line.Quantity,
-                    IdPriceVersion = item.IdPriceVersion,
-                };
-            }).ToList()
+                    return new StoreCustomerOrderItem
+                    {
+                        IdProduct = item.Line.ProductId,
+                        IdVariant = item.Line.VariantId,
+                        IdSalesPlan = checkoutPlanIds[item.Line.SalesPlanId],
+                        Quantity = item.Line.Quantity,
+                        IdPriceVersion = item.IdPriceVersion,
+                    };
+                }).ToList()
         };
         db.StoreCustomerOrders.Add(order);
         await db.AccountCartAccessories
@@ -550,16 +594,27 @@ public sealed class AccountCheckoutData(
             .Where(item => item.IdCart == cart.Id)
             .ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
-        db.StoreOrderPayments.Add(new StoreOrderPayment { IdOrder = order.Id, IdBank = paymentBank.Id, IdStatus = OrderPaymentStatus.Created, Amount = total, CreatedAtUtc = order.CreatedAtUtc, UpdatedAtUtc = order.CreatedAtUtc });
+        db.StoreOrderPayments.Add(new StoreOrderPayment
+        {
+            IdOrder = order.Id, IdBank = paymentBank.Id, IdRequest = idRequest ?? Guid.NewGuid(),
+            IdStatus = OrderPaymentStatus.Created, Amount = total, CreatedAtUtc = order.CreatedAtUtc,
+            UpdatedAtUtc = order.CreatedAtUtc
+        });
         await db.SaveChangesAsync(ct);
 
-        var orderAccessories = priced.SelectMany(delegate ((global::Shop.Data.Infrastructure.Account.AccountCheckoutData.CheckoutLine Line, decimal UnitAmount, decimal IdPriceVersion, global::System.Collections.Generic.List<(decimal IdAccessory, decimal IdPriceVersion, decimal Amount)> Accessories, bool CouponEligible) item)
-        {
-            return item.Accessories.Select(delegate ((decimal IdAccessory, decimal IdPriceVersion, decimal Amount) accessory)
-            {
-                return new { item.Line.ProductId, IdSalesPlan = checkoutPlanIds[item.Line.SalesPlanId], accessory.IdAccessory, accessory.IdPriceVersion, accessory.Amount };
-            });
-        })
+        var orderAccessories = priced.SelectMany(
+                item =>
+                {
+                    return item.Accessories.Select(
+                        accessory =>
+                        {
+                            return new
+                            {
+                                item.Line.ProductId, IdSalesPlan = checkoutPlanIds[item.Line.SalesPlanId],
+                                accessory.IdAccessory, accessory.IdPriceVersion, accessory.Amount
+                            };
+                        });
+                })
             .GroupBy(item => (item.ProductId, item.IdSalesPlan, item.IdAccessory))
             .Select(group => new StoreOrderAccessory
             {
@@ -572,12 +627,6 @@ public sealed class AccountCheckoutData(
         if (orderAccessories.Length > 0)
         {
             db.StoreOrderAccessories.AddRange(orderAccessories);
-            await db.SaveChangesAsync(ct);
-        }
-
-        if (appliedCoupon is not null)
-        {
-            db.StoreCouponUsages.Add(new StoreCouponUsage { IdCoupon = appliedCoupon.Id, IdCustomerOrder = order.Id });
             await db.SaveChangesAsync(ct);
         }
 

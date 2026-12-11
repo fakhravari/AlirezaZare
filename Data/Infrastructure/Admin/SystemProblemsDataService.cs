@@ -1,3 +1,4 @@
+using Shop.Data.Application.Admin.Models;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Admin.Contracts;
 using Shop.Data.Domain.Store.Entities;
@@ -8,6 +9,7 @@ namespace Shop.Data.Infrastructure.Admin;
 public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblemsData
 {
     private const int PageSize = 50;
+
     public async Task<SystemProblemsData> ReadAsync(string? check, int page, CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
@@ -26,23 +28,15 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
                     !offer.IsEnabled));
 
         var variantPrices = productPlans
-            .Join(db.ProductVariants.AsNoTracking(),
-                productPlan => productPlan.product.Id,
-                variant => variant.IdProduct,
+            .SelectMany(productPlan => productPlan.product.Variants,
                 (productPlan, variant) => new { productPlan.product, productPlan.plan, variant })
-            .GroupJoin(db.StoreProductVariantSalesPlanOffers.AsNoTracking(),
-                productPlanVariant => new
-                {
-                    Variant = productPlanVariant.variant.Id,
-                    Plan = productPlanVariant.plan.Id
-                },
-                offer => new { Variant = offer.IdVariant, Plan = offer.IdSalesPlan },
-                (productPlanVariant, offers) => new { productPlanVariant, offers })
-            .SelectMany(productPlanOffers => productPlanOffers.offers.DefaultIfEmpty(),
+            .Select(productPlanVariant => new { productPlanVariant })
+            .SelectMany(productPlanOffers => productPlanOffers.productPlanVariant.variant.SalesPlanOffers.Where(offer => offer.IdSalesPlan == productPlanOffers.productPlanVariant.plan.Id).DefaultIfEmpty(),
                 (productPlanOffers, offer) => new { productPlanOffers.productPlanVariant, offer })
             .Where(productPlanVariantOffer =>
                 productPlanVariantOffer.productPlanVariant.variant.IsActive &&
-                db.InventoryItems.Any(item => item.IdVariant == productPlanVariantOffer.productPlanVariant.variant.Id && item.IsActive) &&
+                db.InventoryItems.Any(item =>
+                    item.IdVariant == productPlanVariantOffer.productPlanVariant.variant.Id && item.IsActive) &&
                 (productPlanVariantOffer.offer == null ||
                  (productPlanVariantOffer.offer.IsEnabled && !db.StorePriceVersions.Any(price =>
                      price.IdVariant == productPlanVariantOffer.productPlanVariant.variant.Id &&
@@ -59,9 +53,7 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
             });
 
         var defaultSale = productPlans
-            .Join(db.ProductVariants.AsNoTracking(),
-                productPlan => productPlan.product.Id,
-                variant => variant.IdProduct,
+            .SelectMany(productPlan => productPlan.product.Variants,
                 (productPlan, variant) => new { productPlan.product, productPlan.plan, variant })
             .Where(productPlanVariant =>
                 productPlanVariant.variant.IsActive && productPlanVariant.variant.IsDefault &&
@@ -124,10 +116,11 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
                 Detail = "تنوع پیش‌فرض فعال ندارد"
             });
 
-        var variantInventory = db.ProductVariants.AsNoTracking().Where(variant => variant.IsActive && variant.Product.IsStoreEnabled &&
-                              !db.InventoryItems.Any(item =>
-                                  item.IdVariant == variant.Id && item.IdProduct == variant.IdProduct &&
-                                  item.IsActive))
+        var variantInventory = db.ProductVariants.AsNoTracking().Where(variant => variant.IsActive &&
+                variant.Product.IsStoreEnabled &&
+                !db.InventoryItems.Any(item =>
+                    item.IdVariant == variant.Id && item.IdProduct == variant.IdProduct &&
+                    item.IsActive))
             .Select(variant => new SystemProblemRowData
             {
                 Id = variant.Id,
@@ -169,21 +162,14 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
             });
 
         var requiredAccessories = productPlans
-            .Join(
-                db.StoreProductAccessories.AsNoTracking(),
-                productPlan => productPlan.product.Id,
-                relation => relation.IdProduct,
+            .SelectMany(productPlan => productPlan.product.Accessories,
                 (productPlan, relation) => new { productPlan.product, productPlan.plan, relation })
-            .Join(
-                db.StoreAccessories.AsNoTracking(),
-                productPlanRelation => productPlanRelation.relation.IdAccessory,
-                accessory => accessory.Id,
-                (productPlanRelation, accessory) => new
+            .Select(productPlanRelation => new
                 {
                     productPlanRelation.product,
                     productPlanRelation.plan,
                     productPlanRelation.relation,
-                    accessory
+                    accessory = productPlanRelation.relation.Accessory
                 })
             .Where(productPlanAccessory =>
                 productPlanAccessory.relation.IsRequired && productPlanAccessory.accessory.IsActive &&
@@ -228,20 +214,16 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
             .Where(order =>
                 db.StoreCustomerOrderItems.Any(item => item.IdOrder == order.Id) &&
                 db.StoreCustomerOrderItems
-                    .Join(
-                        db.StorePriceVersions.AsNoTracking(),
-                        item => item.IdPriceVersion,
-                        price => price.Id,
-                        (item, price) => new
+                    .Select(item => new
                         {
                             item,
-                            UnitAmount = price.FinalPriceAmount +
-                                (db.StoreOrderAccessories
-                                    .Where(accessory => accessory.IdOrder == item.IdOrder &&
-                                                        accessory.IdProduct == item.IdProduct &&
-                                                        accessory.IdSalesPlan == item.IdSalesPlan)
-                                    .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
-                                    .Sum() ?? 0m)
+                            UnitAmount = item.PriceVersion.FinalPriceAmount +
+                                         (db.StoreOrderAccessories
+                                             .Where(accessory => accessory.IdOrder == item.IdOrder &&
+                                                                 accessory.IdProduct == item.IdProduct &&
+                                                                 accessory.IdSalesPlan == item.IdSalesPlan)
+                                             .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount)
+                                             .Sum() ?? 0m)
                         })
                     .Where(itemAmount => itemAmount.item.IdOrder == order.Id)
                     .Select(itemAmount => (decimal?)(itemAmount.UnitAmount * itemAmount.item.Quantity))
@@ -255,9 +237,11 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
             });
 
         var configuration = new List<SystemProblemRowData>();
-        var identity = await db.StoreSiteIdentities.AsNoTracking().Where(i => i.Id == 1).Select(i => new { i.IdWarehouse }).SingleOrDefaultAsync(cancellationToken);
+        var identity = await db.StoreSiteIdentities.AsNoTracking().Where(i => i.Id == 1)
+            .Select(i => new { i.IdWarehouse }).SingleOrDefaultAsync(cancellationToken);
 
-        if (identity is null || !identity.IdWarehouse.HasValue || !await db.Warehouses.AsNoTracking().AnyAsync(w => w.Id == identity.IdWarehouse && w.IsActive && w.IsSalesWarehouse, cancellationToken))
+        if (identity is null || !identity.IdWarehouse.HasValue || !await db.Warehouses.AsNoTracking()
+                .AnyAsync(w => w.Id == identity.IdWarehouse && w.IsActive && w.IsSalesWarehouse, cancellationToken))
             configuration.Add(new() { Subject = "انبار سایت", Detail = "انبار فروش فعال برای سایت تنظیم نشده است" });
 
         int regularPlanCount = await db.SalesPlanReferences.AsNoTracking().CountAsync(p => p.IdStockOwnerType == 1 &&
@@ -266,7 +250,7 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
             cancellationToken);
         if (regularPlanCount != 1)
             configuration.Add(new()
-            { Subject = "طرح عادی فروش", Detail = "تعداد طرح‌های عادی فعال و جاری فروشگاه برابر یک نیست" });
+                { Subject = "طرح عادی فروش", Detail = "تعداد طرح‌های عادی فعال و جاری فروشگاه برابر یک نیست" });
 
         var checks = new List<SystemProblemCheck>
         {
@@ -277,7 +261,8 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
                 "تنوع پیش‌فرض فعال در طرح جاری باید قلم موجودی، اتصال و قیمت فعال داشته باشد؛ اتصال غیرفعال بررسی نمی‌شود",
                 defaultSale),
             new("product-prices", "قیمت کالای بدون تنوع", "قیمت فعال کالا در طرح‌های جاری", productPrices),
-            new("product-image", "تصویر پیش‌فرض کالا", "کالاهای منتشرشده باید تصویر پیش‌فرض داشته باشند", productsWithoutImage),
+            new("product-image", "تصویر پیش‌فرض کالا", "کالاهای منتشرشده باید تصویر پیش‌فرض داشته باشند",
+                productsWithoutImage),
             new("default-variant", "تنوع پیش‌فرض", "کالای فروشگاهی دارای تنوع فعال باید پیش‌فرض فعال داشته باشد",
                 defaultVariants),
             new("variant-inventory", "قلم موجودی تنوع", "تنوع فعال فروشگاهی باید قلم موجودی فعال داشته باشد",
@@ -296,7 +281,10 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
         foreach (var item in checks)
             item.Count = item.Query is null ? item.LocalRows!.Count : await item.Query.CountAsync(cancellationToken);
 
-        var selected = checks.FirstOrDefault(delegate (global::Shop.Data.Infrastructure.Admin.SystemProblemsDataService.SystemProblemCheck c) { return c.Key == check; }) ?? checks.FirstOrDefault(delegate (global::Shop.Data.Infrastructure.Admin.SystemProblemsDataService.SystemProblemCheck c) { return c.Count > 0; }) ?? checks[0];
+        var selected =
+            checks.FirstOrDefault(
+                c => { return c.Key == check; }) ?? checks.FirstOrDefault(
+                c => { return c.Count > 0; }) ?? checks[0];
         int lastPage = Math.Max(1, (int)(((long)selected.Count + PageSize - 1) / PageSize));
         page = Math.Clamp(page, 1, lastPage);
         var rows = selected.Query is null
@@ -304,10 +292,19 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
             : await selected.Query
                 .OrderBy(r => r.Subject).ThenBy(r => r.Id).ThenBy(r => r.Plan)
                 .Skip((page - 1) * PageSize).Take(PageSize).ToListAsync(cancellationToken);
-        return new SystemProblemsData(checks.Select(delegate (global::Shop.Data.Infrastructure.Admin.SystemProblemsDataService.SystemProblemCheck x) { return new SystemProblemCheckData(x.Key, x.Title, x.Description, x.Count); }).ToArray(), new SystemProblemCheckData(selected.Key, selected.Title, selected.Description, selected.Count), rows, page, lastPage, DateTimeOffset.UtcNow);
+        return new SystemProblemsData(
+            checks.Select(
+                x => { return new SystemProblemCheckData(x.Key, x.Title, x.Description, x.Count); }).ToArray(),
+            new SystemProblemCheckData(selected.Key, selected.Title, selected.Description, selected.Count), rows, page,
+            lastPage, DateTimeOffset.UtcNow);
     }
 
-    private sealed class SystemProblemCheck(string key, string title, string description, IQueryable<SystemProblemRowData>? query, List<SystemProblemRowData>? localRows = null)
+    private sealed class SystemProblemCheck(
+        string key,
+        string title,
+        string description,
+        IQueryable<SystemProblemRowData>? query,
+        List<SystemProblemRowData>? localRows = null)
     {
         public string Key { get; } = key;
         public string Title { get; } = title;

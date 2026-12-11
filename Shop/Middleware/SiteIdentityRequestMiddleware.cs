@@ -10,10 +10,7 @@ public sealed class SiteIdentityRequestContext
 
     public SiteIdentityOptions Value
     {
-        get
-        {
-            return _value ?? throw new InvalidOperationException("Site identity was not loaded for this request.");
-        }
+        get { return _value ?? throw new InvalidOperationException("Site identity was not loaded for this request."); }
     }
 
     internal void Set(SiteIdentityOptions value)
@@ -26,10 +23,7 @@ public sealed class RequestSiteIdentityOptions(SiteIdentityRequestContext contex
 {
     public SiteIdentityOptions Value
     {
-        get
-        {
-            return context.Value;
-        }
+        get { return context.Value; }
     }
 }
 

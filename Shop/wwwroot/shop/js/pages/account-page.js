@@ -227,8 +227,8 @@ window.HNUI.ready(() => window.HNUI.mount("account", document, () => {
             card.className = "profile-order-card";
             card._orderDetails = order;
             Object.assign(card.dataset, { orderNumber: order.number, orderStatus: label, orderDate: dateLabel, orderDatetime: order.createdAtUtc || "", orderCount: String(order.itemCount), orderAmount: String(order.totalAmount), orderDelivery: label });
-            const paymentButton = order.status === "pending-payment" && Number.isSafeInteger(order.id) && order.id > 0
-                ? `<button type="button" data-pay-order="${order.id}">ادامهٔ پرداخت</button>` : "";
+            const paymentButton = order.status === "pending-payment" && order.paymentStatusId !== 4 && Number.isSafeInteger(order.id) && order.id > 0
+                ? `<button type="button" data-pay-order="${order.id}">ادامهٔ پرداخت</button>` : order.status === "pending-payment" && order.paymentStatusId === 4 ? '<span>پرداخت ثبت شده؛ سفارش در انتظار بررسی است.</span>' : "";
             const planTotals = new Map();
             for (const item of Array.isArray(order.items) ? order.items : []) {
                 const key = item.salesPlanId ? `id:${item.salesPlanId}` : `name:${item.salesPlanName || ""}`;
@@ -281,17 +281,18 @@ window.HNUI.ready(() => window.HNUI.mount("account", document, () => {
         profileHost.innerHTML = couponHistory.slice(start, start + pageSize).map((coupon) => {
             const uses = Array.isArray(coupon.uses) ? coupon.uses : [];
             const usageLimit = Number.isSafeInteger(coupon.usageLimit) ? coupon.usageLimit : 0;
-            const remainingUses = Math.max(0, usageLimit - uses.length);
+            const usageCount = Number.isSafeInteger(coupon.usageCount) ? coupon.usageCount : 0;
+            const remainingUses = Math.max(0, usageLimit - usageCount);
             const stateClass = coupon.active ? "is-active" : "is-inactive";
-            const stateLabel = coupon.active ? "فعال" : "غیرفعال";
+            const stateLabel = coupon.stateLabel || (coupon.active ? "فعال" : "غیرفعال");
             const stateIcon = coupon.active ? "bi-check-circle-fill" : "bi-clock-history";
-            const expiryLabel = coupon.active ? "قابل استفاده تا" : "منقضی‌شده در";
+            const expiryLabel = "تاریخ انقضا";
             const invoices = uses.length
                 ? `<div class="profile-coupon-invoice-list">${uses.map((use) =>
                     `<div class="profile-coupon-invoice"><span class="profile-coupon-invoice-number"><i class="bi bi-receipt" aria-hidden="true"></i><bdi dir="ltr">${esc(use.invoice)}</bdi></span><time datetime="${esc(use.dateTime)}">${esc(use.date)}</time></div>`,
                 ).join("")}</div>`
                 : '<p class="profile-coupon-no-invoices">هنوز از این کد در سفارشی استفاده نشده است.</p>';
-            return `<article class="profile-coupon-card ${stateClass}"><header class="profile-coupon-header"><div class="profile-coupon-identity"><button class="profile-coupon-code" type="button" data-copy-coupon="${esc(coupon.code)}"><span class="ui-sr-only">کپی کد تخفیف</span><bdi dir="ltr">${esc(coupon.code)}</bdi><i class="bi bi-copy" aria-hidden="true"></i></button><div><strong>${ui.formatNumber(coupon.discountPercent)}٪ تخفیف خرید</strong><small>${expiryLabel} ${esc(coupon.expiresOn)}</small></div></div><span class="profile-coupon-status ${stateClass}"><i class="bi ${stateIcon}" aria-hidden="true"></i>${stateLabel}</span></header><section class="profile-coupon-usage" aria-label="سوابق استفاده از کد ${esc(coupon.code)}"><div class="profile-coupon-usage-heading"><strong><i class="bi bi-receipt-cutoff" aria-hidden="true"></i>فاکتورهای استفاده‌شده</strong><span>استفاده‌شده: <b>${ui.formatNumber(uses.length)}</b></span><span>سقف استفاده: <b>${ui.formatNumber(usageLimit)}</b></span><span>باقی‌مانده: <b>${ui.formatNumber(remainingUses)}</b></span></div>${invoices}</section></article>`;
+            return `<article class="profile-coupon-card ${stateClass}"><header class="profile-coupon-header"><div class="profile-coupon-identity"><button class="profile-coupon-code" type="button" data-copy-coupon="${esc(coupon.code)}"><span class="ui-sr-only">کپی کد تخفیف</span><bdi dir="ltr">${esc(coupon.code)}</bdi><i class="bi bi-copy" aria-hidden="true"></i></button><div><strong>${ui.formatNumber(coupon.discountPercent)}٪ تخفیف خرید</strong><small>${expiryLabel} ${esc(coupon.expiresOn)}</small></div></div><span class="profile-coupon-status ${stateClass}"><i class="bi ${stateIcon}" aria-hidden="true"></i>${esc(stateLabel)}</span></header><section class="profile-coupon-usage" aria-label="سوابق استفاده از کد ${esc(coupon.code)}"><div class="profile-coupon-usage-heading"><strong><i class="bi bi-receipt-cutoff" aria-hidden="true"></i>فاکتورهای شما</strong><span>استفاده‌شده: <b>${ui.formatNumber(usageCount)}</b></span><span>سقف استفاده: <b>${ui.formatNumber(usageLimit)}</b></span><span>باقی‌مانده: <b>${ui.formatNumber(remainingUses)}</b></span></div>${invoices}</section></article>`;
         }).join("");
 
         profileHost.querySelectorAll("[data-copy-coupon]").forEach((button) => {

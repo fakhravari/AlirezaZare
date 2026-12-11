@@ -33,8 +33,9 @@
                 const body = page.querySelector("[data-newsletter-rows]");
                 const table = body.closest("table"); ui.destroyDataTable?.(table);
                 body.replaceChildren();
-                for (const item of result.items || []) {
+                for (const [index, item] of (result.items || []).entries()) {
                     const row = document.createElement("tr");
+                    const rowNumber = document.createElement("td"); rowNumber.textContent = number.format((pageNumber - 1) * (result.pageSize || pageSize) + index + 1); row.append(rowNumber);
                     const cells = [
                         item.email,
                         window.AdminUI.formatDateTime(item.subscribedAtUtc),
@@ -70,7 +71,7 @@
                         }
                     });
                     actionCell.append(button);
-                    row.append(actionCell);
+                    row.prepend(actionCell);
                     body.append(row);
                 }
                 ui.refreshDataTable?.(table);

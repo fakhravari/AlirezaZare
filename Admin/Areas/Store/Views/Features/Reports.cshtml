@@ -45,7 +45,9 @@
             <div class="row g-3 mb-4" data-report-summary aria-live="polite"></div>
             <p class="small text-muted mb-3" data-report-note></p>
             <div class="table-responsive">
-                <div class="admin-export-toolbar"><a class="btn btn-sm btn-default" data-report-export href="/api/admin/store/reports/export?type=@reportType"><i class="fa fa-file-excel me-1" aria-hidden="true"></i>خروجی Excel</a></div>
+                <div class="admin-export-toolbar">
+                    <a class="btn btn-sm btn-default" data-report-export href="/api/admin/store/reports/export?type=@reportType"><i class="fa fa-file-excel me-1" aria-hidden="true"></i>خروجی Excel</a>
+                </div>
                 <table class="table table-striped table-hover align-middle" data-admin-datatable data-admin-table-mode="server" data-admin-table-export="false">
                     <thead>
                     <tr data-report-headings></tr>

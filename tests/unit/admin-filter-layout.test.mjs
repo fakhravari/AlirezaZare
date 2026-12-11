@@ -76,9 +76,9 @@ test('draft product headings match rendered cells', {skip: !browserPath}, async 
   await page.locator('[data-product-publish]').waitFor();
   const headings = await page.locator('th').allTextContents();
   const cells = await page.locator('tbody tr td').allTextContents();
-  assert.deepEqual(headings.map(value => value.trim()), ['ردیف', 'عملیات', 'کد', 'نام', 'برند', 'دسته', 'قیمت تومان', 'تصویر']);
+  assert.deepEqual(headings.map(value => value.trim()), ['عملیات', 'ردیف', 'کد', 'نام', 'برند', 'دسته', 'قیمت تومان', 'تصویر']);
   assert.equal(cells[2], 'SKU-1');
   assert.equal(cells[3], 'کالای نمونه');
   assert.equal(cells[7], 'ثبت شده');
-  assert.equal(await page.locator('tbody tr td').nth(1).locator('[data-product-publish]').count(), 1);
+  assert.equal(await page.locator('tbody tr td').nth(0).locator('[data-product-publish]').count(), 1);
 });

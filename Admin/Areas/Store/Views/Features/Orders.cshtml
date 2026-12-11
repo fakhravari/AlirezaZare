@@ -33,7 +33,7 @@
                 <table class="table table-striped table-hover align-middle mb-0" data-admin-datatable data-admin-table-mode="server">
                     <thead>
                     <tr>
-                        <th>شماره</th><th>مشتری</th><th>وضعیت سفارش</th><th>بانک پرداخت</th><th>تعداد</th><th>مبلغ تومان</th><th>تاریخ</th><th>جزئیات</th>
+                        <th>عملیات</th><th>ردیف</th><th>شماره سفارش</th><th>مشتری / شماره کاربر</th><th>وضعیت سفارش</th><th>بانک پرداخت</th><th>تعداد</th><th>مبلغ تومان</th><th>تاریخ ثبت</th><th>تاریخ پرداخت</th>
                     </tr>
                     </thead><tbody data-admin-results></tbody>
                 </table>
@@ -47,19 +47,39 @@
     </section>
 </div>
 <div class="modal fade" id="manual-payment-modal" tabindex="-1" aria-labelledby="manual-payment-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <form data-manual-payment-form>
-            <div class="modal-header"><h2 class="modal-title fs-5" id="manual-payment-title">ثبت دستی پرداخت</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div>
-            <div class="modal-body">
-                <p data-manual-payment-order></p>
-                <div class="mb-3"><label class="form-label" for="manual-payment-bank">بانک یا مؤسسه پرداخت</label><select class="form-select" id="manual-payment-bank" name="idBank" required><option value="">انتخاب کنید</option></select></div>
-                <div class="mb-3"><label class="form-label" for="manual-payment-reference">شماره پیگیری یا مرجع تراکنش</label><input class="form-control" id="manual-payment-reference" name="idRef" minlength="3" maxlength="200" required /></div>
-                <div class="mb-3"><label class="form-label" for="manual-payment-transaction">شناسه تراکنش بانکی</label><input class="form-control" id="manual-payment-transaction" name="idTransaction" minlength="3" maxlength="200" required /></div>
-                <div class="mb-3"><label class="form-label" for="manual-payment-amount">مبلغ واریزی (تومان)</label><input class="form-control" id="manual-payment-amount" name="amount" type="number" min="1" step="1" required /></div>
-                <div class="mb-3"><label class="form-label" for="manual-payment-date">تاریخ و ساعت واریز</label><input class="form-control" id="manual-payment-date" name="paidAt" type="datetime-local" required /></div>
-                <div class="text-danger" data-manual-payment-error role="alert"></div>
-            </div>
-            <div class="modal-footer"><button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary">ثبت و تأیید پرداخت</button></div>
-        </form>
-    </div></div>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form data-manual-payment-form>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="manual-payment-title">ثبت دستی پرداخت</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
+                </div>
+                <div class="modal-body">
+                    <p data-manual-payment-order></p>
+                    <p class="small">اگر رسید قبلاً ثبت شده و سفارش در انتظار بررسی است، پس از رفع مشکل کوپن مشخصات همان رسید را وارد کنید.</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="manual-payment-bank">بانک یا مؤسسه پرداخت</label>
+                        <select class="form-select" id="manual-payment-bank" name="idBank" required>
+                            <option value="">انتخاب کنید</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="manual-payment-reference">شماره پیگیری یا مرجع تراکنش</label><input class="form-control" id="manual-payment-reference" name="idRef" minlength="3" maxlength="200" required/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="manual-payment-transaction">شناسه تراکنش بانکی</label><input class="form-control" id="manual-payment-transaction" name="idTransaction" minlength="3" maxlength="200" required/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="manual-payment-amount">مبلغ واریزی (تومان)</label><input class="form-control" id="manual-payment-amount" name="amount" type="number" min="1" step="1" required/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="manual-payment-date">تاریخ و ساعت واریز</label><input class="form-control" id="manual-payment-date" name="paidAt" type="datetime-local" required/>
+                    </div>
+                    <div class="text-danger" data-manual-payment-error role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button type="submit" class="btn btn-primary">ثبت و تأیید پرداخت</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>

@@ -336,12 +336,12 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     white-space: nowrap !important;
 }
 
-#content #coupon-page table.coupon-list-table tr > :first-child {
+#content #coupon-page table.coupon-list-table tr > :nth-child(3) {
     width: 9rem;
     max-width: 9rem !important;
 }
 
-#content #coupon-page table.coupon-list-table tr > :last-child {
+#content #coupon-page table.coupon-list-table tr > :nth-child(1) {
     width: 16rem !important;
     min-width: 16rem;
     max-width: none !important;
@@ -351,7 +351,7 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     flex-wrap: nowrap;
 }
 
-#content [data-contact-table] tr > :last-child {
+#content [data-contact-table] tr > :nth-child(1) {
     width: 13rem !important;
     min-width: 13rem;
     max-width: none !important;
@@ -418,13 +418,14 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
     table-layout: fixed;
 }
 
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(1) { width: 18%; }
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(2) { width: 23%; }
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(3) { width: 12%; }
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(4) { width: 12%; }
-#content .admin-page table.admin-customers-table :is(th, td):nth-child(5) { width: 10%; }
-#content .admin-page table.admin-customers-table :is(th, td):last-child { width: 25%; }
-#content .admin-page table.admin-customers-table tbody td:not(:last-child) { overflow-wrap: anywhere; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(1) { width: 25%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(2) { width: 5%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(3) { width: 17%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(4) { width: 19%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(5) { width: 12%; }
+#content .admin-page table.admin-customers-table :is(th, td):nth-child(6) { width: 12%; }
+#content .admin-page table.admin-customers-table :is(th, td):last-child { width: 10%; }
+#content .admin-page table.admin-customers-table tbody td:not(:nth-child(1)) { overflow-wrap: anywhere; }
 
 .dt-container table.dataTable.admin-catalog-products-table th,
 .dt-container table.dataTable.admin-catalog-products-table td {

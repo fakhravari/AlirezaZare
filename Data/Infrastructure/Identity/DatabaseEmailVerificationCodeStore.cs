@@ -1,3 +1,4 @@
+using Shop.Data.Application.Account.Models;
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
@@ -19,10 +20,12 @@ public sealed class DatabaseEmailVerificationCodeStore(ShopDbContext db) : IEmai
             throw new ArgumentOutOfRangeException(nameof(lifetimeMinutes),
                 "Email verification code lifetime must be between 1 and 1440 minutes.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         DateTime now = DateTime.UtcNow;
         await db.EmailVerificationCodes.Where(item => item.ExpiresAtUtc <= now).ExecuteDeleteAsync(cancellationToken);
-        EmailVerificationCode? existing = await db.EmailVerificationCodes.SingleOrDefaultAsync(item => item.Email == email, cancellationToken);
+        EmailVerificationCode? existing =
+            await db.EmailVerificationCodes.SingleOrDefaultAsync(item => item.Email == email, cancellationToken);
         if (existing is not null && existing.ExpiresAtUtc > now)
         {
             TimeSpan retryAfter = existing.ExpiresAtUtc - now;
@@ -52,15 +55,18 @@ public sealed class DatabaseEmailVerificationCodeStore(ShopDbContext db) : IEmai
 
     public async Task RemoveAsync(string email, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         await db.EmailVerificationCodes.Where(item => item.Email == email).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<bool> VerifyAsync(string email, string code, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
-        EmailVerificationCode? entry = await db.EmailVerificationCodes.SingleOrDefaultAsync(item => item.Email == email, cancellationToken);
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        EmailVerificationCode? entry =
+            await db.EmailVerificationCodes.SingleOrDefaultAsync(item => item.Email == email, cancellationToken);
         if (entry is null)
         {
             await transaction.CommitAsync(cancellationToken);

@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Admin.Infrastructure;
 using Shop.Data.Application.Store.Contracts;
@@ -35,7 +36,8 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
         [FromQuery] long? salesPlanId, [FromQuery] string? q, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
         [FromQuery] int take = 100, CancellationToken cancellationToken = default)
     {
-        return Respond(await data.PriceHistory(productId, productIds, salesPlanId, q, from, to, take, cancellationToken));
+        return Respond(
+            await data.PriceHistory(productId, productIds, salesPlanId, q, from, to, take, cancellationToken));
     }
 
     [HttpPost("plans")]
@@ -110,7 +112,8 @@ public sealed class StoreVariantPricesAdminApiController(IStoreVariantPricesAdmi
         [FromQuery] int pageSize = AdminListQuery.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
-        return Respond(await data.ProductOffers(q, productIds, from, to, salesPlanId, page, pageSize, cancellationToken));
+        return Respond(
+            await data.ProductOffers(q, productIds, from, to, salesPlanId, page, pageSize, cancellationToken));
     }
 
     [HttpPut("product-offers/{productId:long}/{salesPlanId}")]

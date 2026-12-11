@@ -73,7 +73,7 @@ test('product editor limits base-unit changes to products without warehouse docu
   const api = await read('Data/Infrastructure/Store/StoreCatalogAdminData.cs', 'utf8');
   const markup = await read('Admin/Areas/Store/Views/Catalog/Index.cshtml', 'utf8');
   assert.match(api, /x\.Id == input\.UnitId && x\.IdParent != null && x\.IsActive/);
-  assert.match(api, /db\.VoucherLines[\s\S]*?\.Join\([\s\S]*?db\.InventoryItems[\s\S]*?lineItem\.item\.IdProduct == productId/);
+  assert.match(api, /db\.VoucherLines[\s\S]*?line\.InventoryItem\.IdProduct == productId/);
   assert.match(api, /if \(await HasVouchers\(id, cancellationToken\)\)/);
   assert.match(api, /baseLink\.ConversionFactor = 1m/);
   assert.match(markup, /id="product-edit-unit"[^>]*name="unitId"/);

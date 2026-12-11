@@ -1,6 +1,8 @@
+using Shop.Data.Application.Store.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Store.Contracts;
+using Shop.Data.Application.Store.Models.Enums;
 
 namespace Shop.Admin.Areas.Store.Controllers.Api;
 
@@ -13,10 +15,9 @@ public sealed class StoreFaqAdminApiController(IStoreContentAdminData data) : Co
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
     {
-        return Ok((await data.ReadFaqItemsAsync(cancellationToken)).Select(delegate (global::Shop.Data.Application.Store.Contracts.StoreFaqAdminRow item)
-        {
-            return new FaqRow(item.Id, item.Question, item.Answer, item.LinkText, item.LinkUrl, item.SortOrder, item.Published);
-        }));
+        return Ok((await data.ReadFaqItemsAsync(cancellationToken)).Select(
+            item => { return new FaqRow(item.Id, item.Question, item.Answer, item.LinkText, item.LinkUrl, item.SortOrder,
+                    item.Published); }));
     }
 
     [HttpPost]
@@ -44,11 +45,11 @@ public sealed class StoreFaqAdminApiController(IStoreContentAdminData data) : Co
              (!linkUrl.StartsWith('/') || !Url.IsLocalUrl(linkUrl) || linkUrl.Any(char.IsControl))))
             return BadRequest(new { title = "پرسش، پاسخ، ترتیب یا پیوند معتبر نیست." });
 
-        StoreFaqSaveResult result = await data.SaveFaqAsync(id, new StoreFaqAdminEdit(question, answer,
+        StoreFaqSaveStatus result = await data.SaveFaqAsync(id, new StoreFaqAdminEdit(question, answer,
             linkText.Length == 0 ? null : linkText, linkUrl.Length == 0 ? null : linkUrl, input.SortOrder,
             input.IsPublished), cancellationToken);
-        if (result == StoreFaqSaveResult.NotFound) return NotFound();
-        if (result == StoreFaqSaveResult.FaqPageMissing)
+        if (result == StoreFaqSaveStatus.NotFound) return NotFound();
+        if (result == StoreFaqSaveStatus.FaqPageMissing)
             return Conflict(new { title = "صفحهٔ FAQ در دیتابیس تعریف نشده است." });
 
         return Ok(new { message = "پرسش متداول ذخیره شد." });

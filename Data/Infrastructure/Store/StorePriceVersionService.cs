@@ -7,7 +7,8 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StorePriceVersionService(ShopDbContext db) : IStorePriceVersionService
 {
-    public async Task<decimal> AppendAsync(decimal productId, long salesPlanId, long? productVariantId, decimal? accessoryId,
+    public async Task<decimal> AppendAsync(decimal productId, long salesPlanId, long? productVariantId,
+        decimal? accessoryId,
         decimal amount, decimal discountPercent, long idChangedBy, CancellationToken cancellationToken = default)
     {
         Validate(amount, discountPercent);
@@ -34,7 +35,8 @@ public sealed class StorePriceVersionService(ShopDbContext db) : IStorePriceVers
         return version.Id;
     }
 
-    public async Task<bool> DeactivateAsync(decimal productId, long salesPlanId, long? productVariantId, decimal? accessoryId,
+    public async Task<bool> DeactivateAsync(decimal productId, long salesPlanId, long? productVariantId,
+        decimal? accessoryId,
         CancellationToken cancellationToken = default)
     {
         var active = await FindActiveAsync(productId, salesPlanId, productVariantId, accessoryId, cancellationToken);

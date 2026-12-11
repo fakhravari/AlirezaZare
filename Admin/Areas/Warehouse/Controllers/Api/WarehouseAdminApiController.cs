@@ -11,8 +11,10 @@ namespace Shop.Admin.Areas.Warehouse.Controllers.Api;
 [Area("Warehouse")]
 [ApiController]
 [Route("api/admin/warehouse")]
-public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseReadService,
-    IWarehouseInventoryAdminService inventoryAdmin, IExcelExportService excelExport)
+public sealed class WarehouseAdminApiController(
+    IWarehouseReadService warehouseReadService,
+    IWarehouseInventoryAdminService inventoryAdmin,
+    IExcelExportService excelExport)
     : ControllerBase
 {
     [HttpGet("warehouses")]
@@ -25,7 +27,7 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
 
         HashSet<long> allowed = GetAllowedWarehouseIds();
 
-        return Ok(warehouses.Where(delegate (global::Shop.Data.Application.Warehouse.Models.WarehouseInfo x) { return allowed.Contains(x.Id); }).ToArray());
+        return Ok(warehouses.Where(x => { return allowed.Contains(x.Id); }).ToArray());
     }
 
     [HttpPut("stock/minimum")]
@@ -40,10 +42,12 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
             return Forbid();
 
         decimal minimum = decimal.Truncate(input.MinimumQuantity * 1000m) / 1000m;
-        bool saved = await inventoryAdmin.SetMinimumStockAsync(input.WarehouseId, input.InventoryItemId, input.SalesPlanId, minimum,
+        bool saved = await inventoryAdmin.SetMinimumStockAsync(input.WarehouseId, input.InventoryItemId,
+            input.SalesPlanId, minimum,
             cancellationToken);
         if (!saved)
-            return ValidationProblem(detail: "انبار، قلم موجودی یا طرح فعال نیست یا طرح به انبار متصل نیست.", statusCode: 400);
+            return ValidationProblem(detail: "انبار، قلم موجودی یا طرح فعال نیست یا طرح به انبار متصل نیست.",
+                statusCode: 400);
 
         return Ok(new { minimumQuantity = minimum, message = "حداقل موجودی ذخیره شد." });
     }
@@ -62,7 +66,10 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
     {
         if (Request.Path.Value?.EndsWith("/stock/plans", StringComparison.OrdinalIgnoreCase) == true)
             return Ok((await inventoryAdmin.ReadActiveSalesPlansAsync(cancellationToken))
-                .Select(delegate (global::Shop.Data.Application.Warehouse.Contracts.WarehouseSalesPlanOption plan) { return new { id = plan.Id, name = plan.Name, isRegular = plan.IsRegular }; }));
+                .Select(plan =>
+                {
+                    return new { id = plan.Id, name = plan.Name, isRegular = plan.IsRegular };
+                }));
 
         if (!AdminListQuery.TryCreate(page, pageSize, search, out AdminPageRequest paging))
             return ValidationProblem(detail: "عبارت جست‌وجو یا صفحه‌بندی معتبر نیست.", statusCode: 400);
@@ -77,13 +84,16 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         async Task<IReadOnlyList<WarehouseStockItem>> ReadPage(int requestedPage, int requestedSize)
         {
             if (fullAccess || warehouseId.HasValue)
-                return await warehouseReadService.GetStockAsync(warehouseId, salesPlanKey, search, lowStockOnly, requestedPage, requestedSize, cancellationToken, productId);
+                return await warehouseReadService.GetStockAsync(warehouseId, salesPlanKey, search, lowStockOnly,
+                    requestedPage, requestedSize, cancellationToken, productId);
 
-            return await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, search, lowStockOnly, requestedPage, requestedSize, cancellationToken, productId);
+            return await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, search,
+                lowStockOnly, requestedPage, requestedSize, cancellationToken, productId);
         }
 
         IReadOnlyList<WarehouseStockItem> items = await ReadPage(paging.Page, paging.PageSize);
-        bool hasNext = items.Count == paging.PageSize && (await ReadPage(paging.Offset + paging.PageSize + 1, 1)).Count > 0;
+        bool hasNext = items.Count == paging.PageSize &&
+                       (await ReadPage(paging.Offset + paging.PageSize + 1, 1)).Count > 0;
 
         return Ok(AdminListQuery.CreateLookaheadResult(items, hasNext, paging));
     }
@@ -98,11 +108,15 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         if (!fullAccess && warehouseId.HasValue && !allowed.Contains(warehouseId.Value)) return Forbid();
 
         var table = new DataTable("موجودی انبار");
-        foreach (string column in new[] { "شرکت / انبار", "کد کالا", "نام کالا", "طرح فروش", "واحد اصلی", "موجودی", "حداقل", "حداکثر در سبد", "وضعیت" })
+        foreach (string column in new[]
+                 {
+                     "شرکت / انبار", "کد کالا", "نام کالا", "طرح فروش", "واحد اصلی", "موجودی", "حداقل", "حداکثر در سبد",
+                     "وضعیت"
+                 })
             table.Columns.Add(column, typeof(object));
 
         const int batchSize = 100;
-        for (int page = 1; ; page++)
+        for (int page = 1;; page++)
         {
             IReadOnlyList<WarehouseStockItem> rows = fullAccess || warehouseId.HasValue
                 ? await warehouseReadService.GetStockAsync(warehouseId, salesPlanKey, null, lowStockOnly,
@@ -110,7 +124,8 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
                 : await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, null,
                     lowStockOnly, page, batchSize, cancellationToken, productId);
             foreach (WarehouseStockItem item in rows)
-                table.Rows.Add($"{item.CompanyName} / {item.WarehouseName} ({item.WarehouseCode})", item.StoreProductKey,
+                table.Rows.Add($"{item.CompanyName} / {item.WarehouseName} ({item.WarehouseCode})",
+                    item.StoreProductKey,
                     item.VariantName is null ? item.ProductName : $"{item.ProductName} — {item.VariantName}",
                     item.SalesPlanName, item.UnitName, item.Quantity, item.MinimumQuantity, item.MaxPurchaseQuantity,
                     item.IsLowStock ? "کمتر از حداقل" : "مناسب");
@@ -118,14 +133,19 @@ public sealed class WarehouseAdminApiController(IWarehouseReadService warehouseR
         }
 
         Stream stream = excelExport.CreateExcel(table, "موجودی انبار", cancellationToken);
-        return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "warehouse-stock.xlsx");
+        return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "warehouse-stock.xlsx");
     }
 
     private HashSet<long> GetAllowedWarehouseIds()
     {
         return User.FindAll("admin_warehouse")
-        .Select(delegate (global::System.Security.Claims.Claim claim) { return long.TryParse(claim.Value, out long id) ? id : 0; }).Where(delegate (long id) { return id > 0; }).ToHashSet();
+            .Select(claim => { return long.TryParse(claim.Value, out long id) ? id : 0; }).Where(id => { return id > 0; }).ToHashSet();
     }
 
-    public sealed record MinimumStockInput(long WarehouseId, long InventoryItemId, long SalesPlanId, decimal MinimumQuantity);
+    public sealed record MinimumStockInput(
+        long WarehouseId,
+        long InventoryItemId,
+        long SalesPlanId,
+        decimal MinimumQuantity);
 }

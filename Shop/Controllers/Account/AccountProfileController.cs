@@ -5,11 +5,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Data.Application.Account.Contracts;
+using Shop.Data.Application.Account.Models;
 using Shop.Data.Application.Store;
 using Shop.Services;
 using Shop.Models;
 using Shop.Data.Domain.Account.Entities;
 using Shop.Data.Domain.Store.Entities;
+using Shop.Data.Application.Account.Models.Enums;
 
 namespace Shop.Controllers.Account;
 
@@ -28,7 +30,8 @@ public sealed class AccountProfileController : AccountApiControllerBase
         passwordHasher = hasher;
         data = accountData;
     }
-[HttpPut("profile")]
+
+    [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile(ProfileRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName) ||
@@ -50,7 +53,8 @@ public sealed class AccountProfileController : AccountApiControllerBase
     {
         if (string.IsNullOrEmpty(request.NewPassword) ||
             !string.Equals(request.NewPassword, request.NewPasswordConfirmation, StringComparison.Ordinal))
-            return BadRequest(new { code = "invalid-new-password", message = "رمز جدید را وارد کنید و تکرار آن را مطابق بنویسید." });
+            return BadRequest(new
+                { code = "invalid-new-password", message = "رمز جدید را وارد کنید و تکرار آن را مطابق بنویسید." });
 
         string email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
         if (string.IsNullOrWhiteSpace(email)) return Unauthorized();
@@ -77,7 +81,7 @@ public sealed class AccountProfileController : AccountApiControllerBase
         if (new[]
             {
                 a.Title, a.Recipient, a.Phone, a.Street, a.Postal
-            }.Any(delegate (string? v) { return string.IsNullOrWhiteSpace(v); }) ||
+            }.Any(v => { return string.IsNullOrWhiteSpace(v); }) ||
             a.Street!.Length > 500 || a.CountryId is null or < 1 || a.ProvinceId is null or < 1 ||
             a.CityId is null or < 1)
             return BadRequest(new { code = "invalid-address" });
@@ -92,9 +96,9 @@ public sealed class AccountProfileController : AccountApiControllerBase
     public async Task<IActionResult> DeleteAddress(long id, CancellationToken ct)
     {
         var result = await data.DeleteAddressAsync(ProfileId, id, ct);
-        if (result == AccountAddressDeleteResult.HasOrders)
+        if (result == AccountAddressDeleteStatus.HasOrders)
             return Conflict(new { code = "address-has-orders" });
-        return Ok(new { deleted = result == AccountAddressDeleteResult.Deleted });
+        return Ok(new { deleted = result == AccountAddressDeleteStatus.Deleted });
     }
 
     [HttpPut("addresses/{id:long}")]
@@ -103,7 +107,7 @@ public sealed class AccountProfileController : AccountApiControllerBase
         if (id < 1 || new[]
             {
                 a.Title, a.Recipient, a.Phone, a.Street, a.Postal
-            }.Any(delegate (string? v) { return string.IsNullOrWhiteSpace(v); }) ||
+            }.Any(v => { return string.IsNullOrWhiteSpace(v); }) ||
             a.Street!.Length > 500 || a.CountryId is null or < 1 || a.ProvinceId is null or < 1 ||
             a.CityId is null or < 1)
             return BadRequest(new { code = "invalid-address" });
@@ -119,7 +123,7 @@ public sealed class AccountProfileController : AccountApiControllerBase
     private static AccountAddressUpdate MapAddress(AddressRequest request)
     {
         return new(request.Title!.Trim(),
-        request.Recipient!.Trim(), request.Phone!.Trim(), request.CountryId!.Value, request.ProvinceId!.Value,
-        request.CityId!.Value, request.Street!.Trim(), request.Postal!.Trim());
+            request.Recipient!.Trim(), request.Phone!.Trim(), request.CountryId!.Value, request.ProvinceId!.Value,
+            request.CityId!.Value, request.Street!.Trim(), request.Postal!.Trim());
     }
 }

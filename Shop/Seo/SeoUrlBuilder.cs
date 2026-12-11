@@ -26,11 +26,15 @@ public static class SeoUrlBuilder
 
     public static string AbsolutePageUrl(string siteRoot, string path)
     {
-        return Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute) ? absolute.AbsoluteUri : new Uri(new Uri(siteRoot), path.TrimStart('/')).AbsoluteUri;
+        return Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute)
+            ? absolute.AbsoluteUri
+            : new Uri(new Uri(siteRoot), path.TrimStart('/')).AbsoluteUri;
     }
 
     public static string AbsoluteAssetUrl(string siteOrigin, string path)
     {
-        return Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute) ? absolute.AbsoluteUri : new Uri(new Uri(siteOrigin.TrimEnd('/') + "/"), path.TrimStart('/')).AbsoluteUri;
+        return Uri.TryCreate(path, UriKind.Absolute, out Uri? absolute)
+            ? absolute.AbsoluteUri
+            : new Uri(new Uri(siteOrigin.TrimEnd('/') + "/"), path.TrimStart('/')).AbsoluteUri;
     }
 }

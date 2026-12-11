@@ -1,3 +1,4 @@
+using Shop.Data.Application.Store.Models;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Application.Store.Contracts;
@@ -12,6 +13,7 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
     {
         return db.Products.AnyAsync(x => x.Id == id, ct);
     }
+
     public Task<string?> ReadProductNameAsync(decimal id, CancellationToken ct)
     {
         return db.Products.Where(x => x.Id == id).Select(x => x.NameFa).SingleOrDefaultAsync(ct);
@@ -20,7 +22,8 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
     public async Task<IReadOnlyList<ProductImageData>> ReadImagesAsync(decimal productId, CancellationToken ct)
     {
         return await db.StoreProductAssets.AsNoTracking().Where(x => x.IdProduct == productId &&
-                x.IdMediaType == ProductMediaTypes.Image).OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
+                                                                     x.IdMediaType == ProductMediaTypes.Image)
+            .OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .Select(x => new ProductImageData(x.Id, x.Path, x.ThumbnailPath, x.IsDefault, x.SortOrder))
             .ToListAsync(ct);
     }
@@ -30,7 +33,8 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         if (!await db.Products.AnyAsync(x => x.Id == productId, ct)) return false;
-        var current = db.StoreProductAssets.Where(x => x.IdProduct == productId && x.IdMediaType == ProductMediaTypes.Image);
+        var current =
+            db.StoreProductAssets.Where(x => x.IdProduct == productId && x.IdMediaType == ProductMediaTypes.Image);
         int nextOrder = (await current.MaxAsync(x => (int?)x.SortOrder, ct) ?? 0) + 1;
         bool hasDefault = await current.AnyAsync(x => x.IsDefault, ct);
         foreach (var image in images)
@@ -43,6 +47,7 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
             });
             hasDefault = true;
         }
+
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return true;
@@ -52,8 +57,8 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var images = await db.StoreProductAssets.Where(x => x.IdProduct == productId &&
-            x.IdMediaType == ProductMediaTypes.Image).ToListAsync(ct);
-        var selected = images.SingleOrDefault(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase); });
+                                                            x.IdMediaType == ProductMediaTypes.Image).ToListAsync(ct);
+        var selected = images.SingleOrDefault(x => { return string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase); });
         if (selected is null) return false;
         foreach (var image in images) image.IsDefault = false;
         selected.IsDefault = true;
@@ -65,7 +70,8 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
     public Task<ProductImageData?> ReadImageAsync(decimal productId, string path, CancellationToken ct)
     {
         return db.StoreProductAssets.AsNoTracking().Where(x => x.IdProduct == productId &&
-                x.IdMediaType == ProductMediaTypes.Image && x.Path == path)
+                                                               x.IdMediaType == ProductMediaTypes.Image &&
+                                                               x.Path == path)
             .Select(x => new ProductImageData(x.Id, x.Path, x.ThumbnailPath, x.IsDefault, x.SortOrder))
             .SingleOrDefaultAsync(ct);
     }
@@ -73,7 +79,8 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
     public async Task<bool> DeleteImageRecordAsync(decimal productId, string path, CancellationToken ct)
     {
         var image = await db.StoreProductAssets.SingleOrDefaultAsync(x => x.IdProduct == productId &&
-            x.IdMediaType == ProductMediaTypes.Image && x.Path == path, ct);
+                                                                          x.IdMediaType == ProductMediaTypes.Image &&
+                                                                          x.Path == path, ct);
         if (image is null) return false;
         db.StoreProductAssets.Remove(image);
         await db.SaveChangesAsync(ct);
@@ -83,10 +90,10 @@ public sealed class StoreProductImageAdminData(ShopDbContext db) : IStoreProduct
     public async Task<bool> ReorderAsync(decimal productId, IReadOnlyList<decimal> ids, CancellationToken ct)
     {
         var images = await db.StoreProductAssets.Where(x => x.IdProduct == productId &&
-            x.IdMediaType == ProductMediaTypes.Image).ToListAsync(ct);
+                                                            x.IdMediaType == ProductMediaTypes.Image).ToListAsync(ct);
         if (ids.Count != images.Count || ids.Distinct().Count() != images.Count ||
-            images.Any(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return !ids.Contains(x.Id); })) return false;
-        var byId = images.ToDictionary(delegate (global::Shop.Data.Domain.Store.Entities.StoreProductAsset x) { return x.Id; });
+            images.Any(x => { return !ids.Contains(x.Id); })) return false;
+        var byId = images.ToDictionary(x => { return x.Id; });
         for (int i = 0; i < ids.Count; i++) byId[ids[i]].SortOrder = i + 1;
         await db.SaveChangesAsync(ct);
         return true;
