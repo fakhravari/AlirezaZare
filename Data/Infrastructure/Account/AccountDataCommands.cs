@@ -119,7 +119,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         return await db.AccountMessages.AsNoTracking()
             .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.CreatedAtUtc)
             .ThenByDescending(item => item.Id)
-            .Select(item => new AccountMessageData(item.Id, item.Title, item.Category, item.Body, !item.IsRead,
+            .Select(item => new AccountMessageData(item.Id, item.Title, item.Category, item.CategoryReference.Name, item.Body, !item.IsRead,
                 item.CreatedAtUtc)).ToListAsync(cancellationToken);
     }
 
@@ -340,7 +340,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             .Where(product => productIds.Contains(product.Id) && product.IsStoreEnabled).Select(product => product.Id)
             .ToHashSetAsync(cancellationToken);
         var planIds = await db.SalesPlanReferences.AsNoTracking()
-            .Where(plan => planKeys.Contains(plan.StoreSalesPlanKey) && plan.IsActive && plan.IdStockOwnerType == 1)
+            .Where(plan => planKeys.Contains(plan.StoreSalesPlanKey) && plan.IsActive && plan.StockOwnerType.IsSalesPlan)
             .ToDictionaryAsync(
                 plan => { return plan.StoreSalesPlanKey; }, plan => { return plan.Id; },
                 cancellationToken);

@@ -545,7 +545,7 @@ public sealed class AccountCheckoutData(
             }).Distinct(StringComparer.Ordinal).ToArray();
         var checkoutPlanIds = await db.SalesPlanReferences
             .AsNoTracking()
-            .Where(x => checkoutPlanKeys.Contains(x.StoreSalesPlanKey) && x.IdStockOwnerType == 1 && x.IsActive)
+            .Where(x => checkoutPlanKeys.Contains(x.StoreSalesPlanKey) && x.StockOwnerType.IsSalesPlan && x.IsActive)
             .ToDictionaryAsync(
                 x => { return x.StoreSalesPlanKey; }, x => { return x.Id; }, ct);
         if (checkoutPlanIds.Count != checkoutPlanKeys.Length)

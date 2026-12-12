@@ -40,6 +40,9 @@
                     <label asp-for="VisualBrandName" class="form-label">نام برند</label><input asp-for="VisualBrandName" class="form-control" required maxlength="160"/>
                 </div>
                 <div class="col-md-6">
+                    <label asp-for="ProductCodePrefix" class="form-label">پیشوند کد کالا</label><input asp-for="ProductCodePrefix" class="form-control" dir="ltr" required maxlength="20" pattern="[A-Za-z][A-Za-z0-9]*"/><span asp-validation-for="ProductCodePrefix" class="text-danger"></span><small class="form-text text-muted">کد کالاهای جدید از پیشوند و شناسه ساخته می‌شود؛ برای نمونه bsp-123. کد کالاهای قبلی تغییر نمی‌کند.</small>
+                </div>
+                <div class="col-md-6">
                     <label asp-for="PublicEmail" class="form-label">ایمیل عمومی</label><input asp-for="PublicEmail" type="email" dir="ltr" class="form-control" required maxlength="254"/>
                 </div>
                 <div class="col-md-4">

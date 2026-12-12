@@ -32,6 +32,7 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
             DisplayName = settings.DisplayName,
             StoreName = settings.StoreName,
             VisualBrandName = settings.VisualBrandName,
+            ProductCodePrefix = settings.ProductCodePrefix,
             SupportPhoneDisplay = settings.SupportPhoneDisplay,
             SupportPhoneUri = settings.SupportPhoneUri,
             WhatsAppNumber = settings.WhatsAppNumber,
@@ -117,7 +118,7 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
 
         var result = await data.SaveAsync(new StoreSiteSettingsData
         {
-            DisplayName = model.DisplayName, StoreName = model.StoreName, VisualBrandName = model.VisualBrandName,
+            DisplayName = model.DisplayName, StoreName = model.StoreName, VisualBrandName = model.VisualBrandName, ProductCodePrefix = model.ProductCodePrefix,
             SupportPhoneDisplay = model.SupportPhoneDisplay, SupportPhoneUri = model.SupportPhoneUri,
             WhatsAppNumber = model.WhatsAppNumber, PublicEmail = model.PublicEmail,
             MediaCdnBaseUrl = model.MediaCdnBaseUrl, IdWarehouse = model.IdWarehouse, FilterLayoutJson = JsonSerializer.Serialize(model.FilterLayouts.ToDictionary(layout => layout.Key, layout => layout.Columns)),
@@ -172,6 +173,7 @@ public sealed class SiteSettingsInput
     [Required, StringLength(160)] public string DisplayName { get; set; } = "";
     [Required, StringLength(240)] public string StoreName { get; set; } = "";
     [Required, StringLength(160)] public string VisualBrandName { get; set; } = "";
+    [Required, StringLength(20), RegularExpression(@"[A-Za-z][A-Za-z0-9]*", ErrorMessage = "پیشوند باید با حرف انگلیسی آغاز شود و فقط شامل حروف و ارقام انگلیسی باشد.")] public string ProductCodePrefix { get; set; } = "bsp";
     [Required, StringLength(32)] public string SupportPhoneDisplay { get; set; } = "";
 
     [Required, StringLength(40),

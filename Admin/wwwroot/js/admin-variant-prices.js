@@ -136,8 +136,11 @@
             for (const plan of plans) {
                 const option = document.createElement("option");
                 option.value = String(plan.id); option.textContent = plan.displayName || plan.storeSalesPlanKey;
+                option.defaultSelected = !offersOnly && plan.isRegular;
                 select.append(option);
             }
+            const regular = !offersOnly && plans.find(plan => plan.isRegular);
+            if (regular) select.value = String(regular.id);
             select.disabled = false;
         } catch (error) {
             if (page.isConnected) ui.notify(error.message || "دریافت طرح‌های فروش ناموفق بود.", "danger");
@@ -416,10 +419,9 @@
         const priceFilter = page.querySelector("[data-price-filter]");
         if (priceFilter) {
             bindFilter(priceFilter, () => void load(page));
-            void loadPricePlans(page);
+            void loadPricePlans(page).then(() => load(page));
             page.querySelector("[data-price-save-all]")?.addEventListener("click", () => void saveAll(page));
             page.querySelector("[data-price-refresh]")?.addEventListener("click", () => void load(page));
-            void load(page);
         }
         if (page.querySelector("[data-price-history-status]")) {
             bindFilter(page.querySelector("[data-history-filter]"), () => void loadHistory(page));

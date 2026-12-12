@@ -7,7 +7,7 @@ test('warehouse queue requires verified payment for every order', async () => {
     const api = await read('Data/Infrastructure/Warehouse/StorePaidOrderDispatchData.cs');
     const controller = await read('Admin/Areas/Store/Controllers/Api/StorePaidOrdersDispatchApiController.cs');
     const client = await read('Admin/wwwroot/js/admin-paid-orders-dispatch.js');
-    for (const expected of ['payment.IdStatus == OrderPaymentStatus.Paid', 'payment.Amount == x.order.TotalAmount', 'payment.PaidAtUtc != null']) assert.ok(api.includes(expected), expected);
+    for (const expected of ['payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed', 'payment.Amount == x.order.TotalAmount', 'payment.PaidAtUtc != null']) assert.ok(api.includes(expected), expected);
     assert.ok(controller.includes('[Authorize(Roles = "system.full-access")]'));
     assert.match(api, /!payments\.Any\(payment => payment\.IdOrder == order\.Id && payment\.Amount == order\.TotalAmount\)/);
     assert.doesNotMatch(api, /demo-order-|IsSample/);

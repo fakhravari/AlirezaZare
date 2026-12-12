@@ -9,12 +9,12 @@
     const fmt = new Intl.NumberFormat("fa-IR");
     const conversionFmt = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 9 });
     const configs = {
-        "stock-owners": { fields: [["storeSalesPlanKey", "شناسهٔ انگلیسی", "text", true], ["displayName", "نام فارسی", "text", true], ["idStockOwnerType", "نوع", "select", true, [["1", "طرح فروش"], ["2", "مالک"]]]], columns: [["storeSalesPlanKey", "شناسهٔ انگلیسی"], ["displayName", "نام فارسی"], ["warehouseLabel", "شرکت / انبار"], ["idStockOwnerType", "نوع", "ownerType"], ["isActive", "وضعیت", "active"]] },
+        "stock-owners": { fields: [["storeSalesPlanKey", "شناسهٔ انگلیسی", "text", true], ["displayName", "نام فارسی", "text", true], ["idStockOwnerType", "نوع", "select", true]], columns: [["storeSalesPlanKey", "شناسهٔ انگلیسی"], ["displayName", "نام فارسی"], ["warehouseLabel", "شرکت / انبار"], ["stockOwnerTypeName", "نوع"], ["isActive", "وضعیت", "active"]] },
         companies: { fields: [["code", "کد شرکت", "text", true], ["name", "نام شرکت", "text", true], ["phone", "تلفن", "text"], ["address", "آدرس", "textarea"], ["description", "توضیحات", "textarea"]], columns: [["code", "کد"], ["name", "شرکت"], ["phone", "تلفن"], ["address", "آدرس"], ["description", "توضیحات"], ["isActive", "وضعیت", "active"]] },
         warehouses: { fields: [["companyId", "شرکت", "companies", true], ["code", "کد انبار", "text", true], ["name", "نام انبار", "text", true], ["isSalesWarehouse", "انبار فروش است", "checkbox"], ["ownerSalesPlanId", "مالک پیش‌فرض انبار", "plans"]], columns: [["warehouseLabel", "شرکت / انبار"], ["isSalesWarehouse", "انبار فروش", "affects"], ["ownerSalesPlan", "مالک پیش‌فرض"], ["isActive", "وضعیت", "active"]] },
-        references: { fields: [["name", "نام مرجع", "text", true], ["partyType", "نوع مرجع", "select", true, [["Person", "شخص"], ["Organization", "سازمان"], ["Warehouse", "انبار"], ["Other", "سایر"]]], ["warehouseId", "انبار مرتبط", "warehouses"], ["externalPartyKey", "شناسهٔ بیرونی", "text"]], columns: [["name", "نام"], ["partyType", "نوع"], ["idWarehouse", "شناسهٔ انبار"], ["isActive", "وضعیت", "active"]] },
+        references: { fields: [["name", "نام مرجع", "text", true], ["partyType", "نوع مرجع", "select", true], ["warehouseId", "انبار مرتبط", "warehouses"]], columns: [["name", "نام"], ["partyTypeName", "نوع"], ["idWarehouse", "شناسهٔ انبار"], ["isActive", "وضعیت", "active"]] },
         units: { fields: [["parentId", "گروه والد", "unit-groups", true], ["nameFa", "نام فارسی", "text", true], ["nameEn", "نام انگلیسی", "text"], ["isActive", "واحد فعال است", "checkbox"]], columns: [["parentName", "گروه والد"], ["nameFa", "نام فارسی"], ["nameEn", "نام انگلیسی"], ["isActive", "وضعیت", "active"]] },
-        "voucher-types": { fields: [["name", "نام سند", "text", true], ["direction", "جهت سند", "select", true, [["R", "رسید"], ["I", "حواله"]]], ["affectsStock", "بر موجودی اثر دارد", "checkbox"]], columns: [["name", "نوع سند"], ["direction", "جهت", "direction"], ["affectsStock", "اثر موجودی", "affects"], ["isActive", "وضعیت", "active"]] }
+        "voucher-types": { fields: [["name", "نام سند", "text", true], ["direction", "جهت سند", "select", true], ["affectsStock", "بر موجودی اثر دارد", "checkbox"]], columns: [["name", "نوع سند"], ["directionName", "جهت"], ["affectsStock", "اثر موجودی", "affects"], ["isActive", "وضعیت", "active"]] }
         ,"product-units": { fields: [["productId", "کالا", "products", true], ["unitId", "واحد", "units", true], ["conversionFactor", "ضریب تبدیل به واحد اصلی", "number", true], ["isBaseUnit", "واحد اصلی کالا", "checkbox"]], columns: [["productName", "کالا"], ["unitName", "واحد"], ["conversionFactor", "ضریب تبدیل"], ["isBaseUnit", "اصلی", "base"], ["isActive", "وضعیت", "active"]] },
         variants: { fields: [["productId", "کالا", "products", true], ["variantNameId", "نام تنوع", "variant-names", true], ["attributes", "ویژگی‌های تنوع", "attributes"], ["isDefault", "تنوع پیش‌فرض", "checkbox"]], columns: [["productName", "کالا"], ["name", "تنوع"], ["attributes", "ویژگی‌ها", "attributes"], ["createdAtUtc", "تاریخ ثبت", "date"], ["isDefault", "پیش‌فرض", "default"], ["isActive", "وضعیت", "active"]] }
     };
@@ -91,7 +91,7 @@
                 }
                 if (key === "warehouseLabel") value = page.dataset.definitionSection === "stock-owners"
                     ? (item.warehouseLabel || "بدون تخصیص به انبار")
-                    : `${item.companyName} / ${item.name} (${item.code})`;
+                    : `${item.companyName} / ${item.name}`;
                 if (format === "active" && page.dataset.definitionSection === "voucher-types") {
                     const cell = element("td", null, "text-center");
                     const switchLabel = element("label", null, "d-inline-flex align-items-center gap-2 mb-0");
@@ -121,11 +121,9 @@
                 if (format === "date") value = value ? ui.formatDateTime(value) : "—";
                 if (format === "default") value = value ? "پیش‌فرض" : "خیر";
                 if (format === "yesno") value = value ? "بله" : "خیر";
-                if (format === "direction") value = value === "R" ? "رسید" : "حواله";
                 if (format === "affects") value = value ? "دارد" : "ندارد";
                 if (format === "base") value = value ? "واحد اصلی" : "واحد فرعی";
                 if (format === "attributes") value = Array.isArray(value) ? value.map(attribute => `${attribute.label}: ${attribute.display}`).join("، ") : "—";
-                if (format === "ownerType") value = value === 1 ? "طرح فروش" : "مالک کالا";
                 const cell = element("td", esc(value));
                 if (page.dataset.definitionSection === "voucher-types" && key === "affectsStock") cell.dataset.order = item.affectsStock ? "0" : "1";
                 row.append(cell);
@@ -615,7 +613,7 @@
             control.name = key; control.id = `definition-${key}`; control.required = required;
             if (type === "select") {
                 const empty = element("option", "انتخاب کنید"); empty.value = ""; control.append(empty);
-                for (const [value, name] of choices) { const option = element("option", name); option.value = value; control.append(option); }
+                for (const [value, name] of (key === "partyType" ? (lookups.partyTypes || []).map(item => [item.code, item.name]) : key === "idStockOwnerType" ? (lookups.stockOwnerTypes || []).map(item => [item.id, item.name]) : key === "direction" ? (lookups.voucherDirections || []).map(item => [item.code, item.name]) : choices)) { const option = element("option", name); option.value = value; control.append(option); }
             }
             if (["warehouses", "products", "units", "companies", "plans", "unit-groups"].includes(type)) {
                 const choices = type === "warehouses" ? lookups.warehouses : (lookups[type] || []);
@@ -694,7 +692,7 @@
         if (data && page.dataset.definitionSection === "units") data = { ...data, parentId: data.idParent };
         if (data && page.dataset.definitionSection === "variants") data = { ...data, productId: data.idProduct, variantNameId: data.idVariantName };
         let lookups = { warehouses: [] };
-        if (["references", "product-units", "variants", "warehouses"].includes(page.dataset.definitionSection)) lookups = await request(page, `${page.dataset.api}/lookups`);
+        if (["references", "product-units", "variants", "warehouses", "stock-owners", "voucher-types"].includes(page.dataset.definitionSection)) lookups = await request(page, `${page.dataset.api}/lookups`);
         if (page.dataset.definitionSection === "references") {
             const currentWarehouseId = data?.warehouseId == null ? "" : String(data.warehouseId);
             const linkedWarehouseIds = new Set((page.__definitionRows || [])
@@ -767,7 +765,7 @@
         const fill = (select, rows, label) => { select.replaceChildren(); for (const row of rows) { const option = element("option", label(row)); option.value = row.id; select.append(option); } };
         fill(form.elements.companyId, data.companies, item => item.name);
         const company = form.elements.companyId, warehouse = form.elements.warehouseId;
-        const fillWarehouses = () => fill(warehouse, data.warehouses.filter(item => item.idCompany === Number(company.value)), item => `${item.companyName || data.companies.find(companyItem => companyItem.id === item.idCompany)?.name || "—"} / ${item.name} (${item.code})`);
+        const fillWarehouses = () => fill(warehouse, data.warehouses.filter(item => item.idCompany === Number(company.value)), item => `${item.companyName || data.companies.find(companyItem => companyItem.id === item.idCompany)?.name || "—"} / ${item.name}`);
         company.onchange = fillWarehouses; fillWarehouses();
         fill(form.elements.salesPlanId, data.plans, item => item.displayName);
         const rows = page.querySelector("[data-mapping-rows]"), warehouseFilter = page.querySelector("[data-mapping-warehouse-filter]");
@@ -776,7 +774,7 @@
         warehouseFilter.options[0].value = "";
         for (const item of data.warehouses) {
             const companyName = item.companyName || data.companies.find(companyItem => companyItem.id === item.idCompany)?.name || "—";
-            const option = element("option", `${companyName} / ${item.name} (${item.code})`);
+            const option = element("option", `${companyName} / ${item.name}`);
             option.value = item.id;
             warehouseFilter.append(option);
         }
@@ -791,7 +789,7 @@
                 if (!warehouseRow || !planRow) continue;
                 const companyRow = data.companies.find(item => item.id === warehouseRow.idCompany);
                 const row = element("tr"); row.dataset.adminGroupKey = String(link.idWarehouse);
-                row.append(element("td", `${companyRow?.name || "—"} / ${warehouseRow.name} (${warehouseRow.code})`), element("td", planRow.displayName), element("td", link.isDefault ? "پیش‌فرض" : ""));
+                row.append(element("td", `${companyRow?.name || "—"} / ${warehouseRow.name}`), element("td", planRow.displayName), element("td", link.isDefault ? "پیش‌فرض" : ""));
                 const actions = element("td"), remove = actionButton("حذف اتصال", "fa-link-slash", "btn btn-sm btn-outline-danger");
                 remove.dataset.adminConfirm = "اتصال این مالک به انبار حذف شود؟";
                 remove.addEventListener("click", async () => {
@@ -956,6 +954,20 @@
         }
         const rows = await request(page, `${page.dataset.api}/${section}`);
         page.__definitionRows = rows;
+        if (section === "references") {
+            const lookups = await request(page, `${page.dataset.api}/lookups`), filter = page.querySelector("[data-reference-type-filter]");
+            if (filter) { const selected = filter.value; filter.replaceChildren(new Option("همهٔ مراجع", "")); for (const type of lookups.partyTypes || []) filter.add(new Option(type.name, type.code)); filter.value = selected; }
+        }
+        if (section === "stock-owners") {
+            const lookups = await request(page, `${page.dataset.api}/lookups`), filter = page.querySelector("[data-stock-owner-type-filter]");
+            if (filter) { const selected = filter.value; filter.replaceChildren(new Option("همهٔ انواع", "")); for (const type of lookups.stockOwnerTypes || []) filter.add(new Option(type.name, type.id)); filter.value = selected; }
+        }
+        if (section === "voucher-types") {
+            const lookups = await request(page, `${page.dataset.api}/lookups`), host = page.querySelector("[data-voucher-directions]");
+            const selected = new Map([...host.querySelectorAll("[data-voucher-direction-filter]")].map(input => [input.dataset.voucherDirectionFilter, input.checked]));
+            host.querySelectorAll("label").forEach(label => label.remove());
+            for (const direction of lookups.voucherDirections || []) { const label = element("label"), input = element("input", null, "form-check-input"); input.type = "checkbox"; input.dataset.voucherDirectionFilter = direction.code; input.checked = selected.get(direction.code) ?? true; input.addEventListener("change", () => renderTable(page, page.__definitionRows || [], config)); label.append(input, element("span", direction.name)); host.append(label); }
+        }
         if (section === "variants") {
             variantRows.set(page, rows);
             const product = page.querySelector("[data-variant-product-filter]");

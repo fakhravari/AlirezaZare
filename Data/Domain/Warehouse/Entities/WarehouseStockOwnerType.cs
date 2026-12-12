@@ -5,6 +5,8 @@ public sealed class WarehouseStockOwnerType
     public byte Id { get; set; }
     public string TypeKey { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public bool CanDeleteOwners { get; set; }
+    public bool IsSalesPlan { get; set; }
 }
 
 public sealed class WarehouseSchemaMigration

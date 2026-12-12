@@ -124,7 +124,7 @@ public sealed class WarehouseAdminApiController(
                 : await warehouseReadService.GetStockForWarehousesAsync(allowed.ToArray(), salesPlanKey, null,
                     lowStockOnly, page, batchSize, cancellationToken, productId);
             foreach (WarehouseStockItem item in rows)
-                table.Rows.Add($"{item.CompanyName} / {item.WarehouseName} ({item.WarehouseCode})",
+                table.Rows.Add($"{item.CompanyName} / {item.WarehouseName}",
                     item.StoreProductKey,
                     item.VariantName is null ? item.ProductName : $"{item.ProductName} — {item.VariantName}",
                     item.SalesPlanName, item.UnitName, item.Quantity, item.MinimumQuantity, item.MaxPurchaseQuantity,

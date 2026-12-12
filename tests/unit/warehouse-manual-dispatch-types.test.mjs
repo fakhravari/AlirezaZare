@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 
-for (const [feature, expected, direction] of [['dispatches', 'حواله دستی', 'I'], ['receipts', 'رسید دستی', 'R']]) test(`${feature} selects manual types and lists documents by direction`, {skip: !existsSync(chromium.executablePath())}, async t => {
+for (const [feature, expected, direction] of [['dispatches', 'حواله دستی', 'OUT'], ['receipts', 'رسید دستی', 'IN']]) test(`${feature} selects manual types and lists documents by direction`, {skip: !existsSync(chromium.executablePath())}, async t => {
   const browser = await chromium.launch({headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -20,7 +20,7 @@ for (const [feature, expected, direction] of [['dispatches', 'حواله دست�
     const item = {id: 12, voucherNumber: 101, voucherDate: detail.voucherDate, voucherType: 'رسید', warehouse: 'انبار', salesPlan: 'طرح', party: 'مرجع', status: 'F', affectsStock: true};
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, renderNumberedPagination() {}, notify(message) { if (message.includes('ناموفق')) throw Error(message); }, formatDateTime(value) {return value;}, async getJson(url, options) {
       if (options.method === 'PUT') { window.saved.push(JSON.parse(options.body)); return {message: 'ok'}; }
-      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'حواله دستی', direction: 'I', isSystemSalesDispatch: false}, {id: 8, name: 'رسید دستی', direction: 'R', isSystemSalesDispatch: false}, {id: 9, name: 'حواله فروش', direction: 'I', isSystemSalesDispatch: true}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idSalesPlan: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
+      if (url.endsWith('/lookups')) return {directions: [{code: 'OUT', stockMultiplier: -1}, {code: 'IN', stockMultiplier: 1}], statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [{id: 2, name: 'انبار', companyName: 'شرکت', code: 'A'}], types: [{id: 3, name: 'حواله دستی', direction: 'OUT', stockMultiplier: -1, isSystemSalesDispatch: false}, {id: 8, name: 'رسید دستی', direction: 'IN', stockMultiplier: 1, isSystemSalesDispatch: false}, {id: 9, name: 'حواله فروش', direction: 'OUT', stockMultiplier: -1, isSystemSalesDispatch: true}], parties: [{id: 4, name: 'مرجع', partyType: 'Other'}], plans: [{id: 5, displayName: 'طرح'}], ownerLinks: [{idWarehouse: 2, idSalesPlan: 5}], inventoryItems: [{id: 6, productName: 'کالا', units: [{id: 7, name: 'عدد', conversionFactor: 1}]}]};
       if (url.endsWith('/12')) return detail;
       window.listRequests.push(url); return {items: [item], total: 1, pageSize: 50};
     }};
@@ -34,10 +34,10 @@ for (const [feature, expected, direction] of [['dispatches', 'حواله دست�
 
 test('voucher data enforces receipt and dispatch permissions for reads and mutations', () => {
   const data = readFileSync('Data/Infrastructure/Warehouse/WarehouseVouchersAdminData.cs', 'utf8');
-  assert.match(data, /direction == "R" && !canReceive[\s\S]*?direction == "I" && !canIssue/);
+  assert.match(data, /directionMultiplier\.HasValue && !CanAccessDirection\(directionMultiplier\.Value\)/);
   assert.match(data, /CanAccessVoucherTypeAsync\(document\.IdVoucherType/);
-  assert.match(data, /CanAccessDirection\(selectedType\.Direction\)/);
-  assert.match(data, /"R" => "receipts", "I" => "dispatches"/);
+  assert.match(data, /CanAccessDirection\(selectedType\.StockMultiplier\)/);
+  assert.match(data, /1 => "receipts", -1 => "dispatches"/);
 });
 
 test('manual voucher mutations return a conflict for SQL deadlocks', () => {

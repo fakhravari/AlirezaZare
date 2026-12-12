@@ -446,7 +446,7 @@ window.HNUI.ready(() => window.HNUI.mount("account", document, () => {
             const icon = document.createElement("span"); icon.className = "profile-message-icon"; icon.setAttribute("aria-hidden", "true"); icon.innerHTML = `<i class="bi bi-${message.unread ? "envelope" : "envelope-open"}"></i>`;
             const content = document.createElement("div"); content.className = "profile-message-content";
             const header = document.createElement("header"), category = document.createElement("span"), time = document.createElement("time");
-            category.className = "profile-message-category"; category.textContent = `مدیریت فروشگاه · ${({ notice: "اطلاعیه", support: "پشتیبانی", orders: "سفارش", products: "محصولات" })[message.category] || message.category}`;
+            category.className = "profile-message-category"; category.textContent = `مدیریت فروشگاه · ${message.categoryName}`;
             time.textContent = formatPersianDate(message.createdAtUtc); header.append(category, time);
             const title = document.createElement("h3"); title.textContent = message.title;
             if (message.unread) { const badge = document.createElement("span"); badge.className = "profile-message-unread"; badge.textContent = "جدید"; title.append(badge); }

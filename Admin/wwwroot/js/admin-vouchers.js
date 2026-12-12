@@ -67,24 +67,26 @@
         formWarehouse.replaceChildren();
         option(formWarehouse, "", "انتخاب انبار");
         for (const warehouse of lookups.warehouses) {
-            const label = `${warehouse.companyName} / ${warehouse.name} (${warehouse.code})`;
+            const label = `${warehouse.companyName} / ${warehouse.name}`;
             option(filterWarehouse, warehouse.id, label);
             option(formWarehouse, warehouse.id, label);
         }
+        const salesWarehouse = lookups.warehouses.find(warehouse => warehouse.isSalesWarehouse && warehouse.isActive !== false);
+        if (salesWarehouse) { filterWarehouse.querySelector(`option[value="${salesWarehouse.id}"]`).defaultSelected = true; filterWarehouse.value = String(salesWarehouse.id); }
         const types = filteredTypes(page);
         fillSelect(document.querySelector("[data-voucher-types]"), types,
             types.length ? "انتخاب نوع سند" : "نوع سند مناسب تعریف نشده است", item => item.name, item => item.id);
         document.querySelector("[data-voucher-types-help]").hidden = types.length > 0;
         formWarehouse.onchange = () => updateVoucherOwners(formWarehouse.form);
-        fillSelect(document.querySelector("[data-voucher-parties]"), lookups.parties, "انتخاب مرجع", item => `${item.name} (${partyLabel(item.partyType)})`, item => item.id);
+        fillSelect(document.querySelector("[data-voucher-parties]"), lookups.parties, "انتخاب مرجع", item => `${item.name} (${item.partyTypeName || item.partyType})`, item => item.id);
         return true;
     }
 
     function filteredTypes(page) {
         const feature = page.dataset.voucherFeature;
         let types = lookups.types.filter(type => !type.isSystemSalesDispatch);
-        if (feature === "receipts") types = types.filter(type => type.direction === "R");
-        if (feature === "dispatches") types = types.filter(type => type.direction === "I");
+        if (feature === "receipts") types = types.filter(type => type.stockMultiplier === 1);
+        if (feature === "dispatches") types = types.filter(type => type.stockMultiplier === -1);
         return types;
     }
 
@@ -92,10 +94,6 @@
         select.replaceChildren();
         option(select, "", emptyLabel);
         for (const item of items) option(select, value(item), label(item));
-    }
-
-    function partyLabel(value) {
-        return ({ Person: "شخص", Organization: "سازمان", Warehouse: "انبار", Other: "سایر" })[value] || value;
     }
 
     async function loadVouchers(page) {
@@ -109,8 +107,10 @@
         }
         query.set("page", String(pageNumber));
         query.set("pageSize", "50");
-        if (page.dataset.voucherFeature === "receipts") query.set("direction", "R");
-        if (page.dataset.voucherFeature === "dispatches") query.set("direction", "I");
+        const multiplier = page.dataset.voucherFeature === "receipts" ? 1 : page.dataset.voucherFeature === "dispatches" ? -1 : null;
+        const direction = (lookups.directions || []).find(item => item.stockMultiplier === multiplier);
+        if (multiplier !== null && !direction) { status(page, "جهت سند در جدول مرجع تعریف نشده است.", true); return; }
+        if (direction) query.set("direction", direction.code);
         try {
             const result = await send(`${page.dataset.api}?${query}`);
             if (serial !== requestSerial) return;

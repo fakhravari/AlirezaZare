@@ -13,6 +13,7 @@ public sealed class StoreSiteIdentity
     public string DisplayName { get; set; } = string.Empty;
     public string StoreName { get; set; } = string.Empty;
     public string VisualBrandName { get; set; } = string.Empty;
+    public string ProductCodePrefix { get; set; } = "bsp";
     public string SupportPhoneDisplay { get; set; } = string.Empty;
     public string SupportPhoneUri { get; set; } = string.Empty;
     public string WhatsAppNumber { get; set; } = string.Empty;

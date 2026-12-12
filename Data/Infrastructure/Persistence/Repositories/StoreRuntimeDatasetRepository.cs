@@ -40,7 +40,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .Where(pricePlan =>
                 productIds.Contains(pricePlan.version.IdProduct) && pricePlan.version.IsActive &&
                 pricePlan.plan.IsRegular &&
-                pricePlan.plan.IdStockOwnerType == 1 && pricePlan.version.IdVariant == null &&
+                pricePlan.plan.StockOwnerType.IsSalesPlan && pricePlan.version.IdVariant == null &&
                 pricePlan.version.IdAccessory == null)
             .OrderBy(pricePlan => pricePlan.plan.Id)
             .ThenByDescending(pricePlan => pricePlan.version.Id)
@@ -146,7 +146,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             .Select(version => new { version, plan = version.SalesPlan })
             .Where(pricePlan => productIds.Contains(pricePlan.version.IdProduct) && pricePlan.version.IsActive &&
                                 pricePlan.version.IdAccessory != null && pricePlan.plan.IsRegular &&
-                                pricePlan.plan.IdStockOwnerType == 1)
+                                pricePlan.plan.StockOwnerType.IsSalesPlan)
             .OrderBy(pricePlan => pricePlan.plan.Id)
             .ThenByDescending(pricePlan => pricePlan.version.Id)
             .Select(pricePlan => pricePlan.version)

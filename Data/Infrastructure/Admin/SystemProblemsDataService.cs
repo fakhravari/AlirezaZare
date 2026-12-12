@@ -13,7 +13,7 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
     public async Task<SystemProblemsData> ReadAsync(string? check, int page, CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
-        var plans = db.SalesPlanReferences.AsNoTracking().Where(p => p.IdStockOwnerType == 1 && p.IsActive &&
+        var plans = db.SalesPlanReferences.AsNoTracking().Where(p => p.StockOwnerType.IsSalesPlan && p.IsActive &&
                                                                      (p.StartsAtUtc == null || p.StartsAtUtc <= now) &&
                                                                      (p.EndsAtUtc == null || p.EndsAtUtc > now));
         var products = db.Products.AsNoTracking().Where(p => p.IsStoreEnabled);
@@ -244,7 +244,7 @@ public sealed class SystemProblemsDataService(ShopDbContext db) : ISystemProblem
                 .AnyAsync(w => w.Id == identity.IdWarehouse && w.IsActive && w.IsSalesWarehouse, cancellationToken))
             configuration.Add(new() { Subject = "انبار سایت", Detail = "انبار فروش فعال برای سایت تنظیم نشده است" });
 
-        int regularPlanCount = await db.SalesPlanReferences.AsNoTracking().CountAsync(p => p.IdStockOwnerType == 1 &&
+        int regularPlanCount = await db.SalesPlanReferences.AsNoTracking().CountAsync(p => p.StockOwnerType.IsSalesPlan &&
                 p.IsRegular && p.IsActive &&
                 (p.StartsAtUtc == null || p.StartsAtUtc <= now) && (p.EndsAtUtc == null || p.EndsAtUtc > now),
             cancellationToken);

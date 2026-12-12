@@ -3,7 +3,7 @@
     const ui = window.AdminUI, initialized = new WeakSet(), number = new Intl.NumberFormat("fa-IR");
     if (!ui) return;
     let pageNumber = 1, serial = 0, customers = [];
-    const categoryLabels = { notice: "اطلاعیه", support: "پشتیبانی", orders: "سفارش", products: "محصولات" };
+    let categoryLabels = {};
     const el = ui.createElement;
     const token = page => page.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
     function status(page, value, error = false) { ui.setStatus(page.querySelector("[data-account-message-load-status]"), value, error); }
@@ -47,6 +47,7 @@
         });
         page.querySelector("[data-account-message-refresh]").addEventListener("click", () => void load(page));
         const form = page.querySelector("[data-account-message-form]"), customerInput = page.querySelector("#account-message-customer");
+        void ui.getJson(`${page.dataset.api}/categories`).then(categories => { categoryLabels = Object.fromEntries(categories.map(category => [category.code, category.name])); form.elements.category.replaceChildren(new Option("انتخاب کنید", ""), ...categories.map(category => new Option(category.name, category.code))); void load(page); }).catch(() => { form.elements.category.replaceChildren(new Option("دریافت دسته‌ها ناموفق بود", "")); ui.notify("دریافت دسته‌های پیام ناموفق بود.", "danger"); });
         let timer; customerInput.addEventListener("input", () => { form.elements.profileId.value = ""; clearTimeout(timer); timer = setTimeout(() => void searchCustomers(page, customerInput.value), 250); });
         customerInput.addEventListener("change", () => { const match = customers.find(item => `${item.firstName} ${item.lastName} · ${item.email}` === customerInput.value); form.elements.profileId.value = match?.id || ""; });
         form.addEventListener("submit", async event => {

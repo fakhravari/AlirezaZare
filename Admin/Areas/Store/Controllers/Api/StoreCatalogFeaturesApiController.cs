@@ -11,6 +11,13 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 [Route("api/admin/store/catalog-features")]
 public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdminData featureData) : ControllerBase
 {
+    [HttpGet("kinds")]
+    public async Task<IActionResult> Kinds(CancellationToken cancellationToken)
+    {
+        if (!CanManageFeatures()) return Forbid();
+        return Ok(await featureData.ReadKindsAsync(cancellationToken));
+    }
+
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
     {
@@ -24,9 +31,8 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
     {
         if (!CanManageFeatures()) return Forbid();
         string name = (input.Name ?? "").Trim();
-        if (name.Length is < 1 or > 200 ||
-            input.Kind is not (StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) ||
-            (input.Kind == StoreCatalogFeatureKinds.PriceVariant && name.Length > 80))
+        var kind = (await featureData.ReadKindsAsync(cancellationToken)).SingleOrDefault(item => item.Id == input.Kind);
+        if (kind is null || name.Length < 1 || name.Length > kind.MaxFeatureNameLength)
             return BadRequest(new { title = "نام و نوع ویژگی معتبر نیست." });
         string iconClass = (input.IconClass ?? "bi-sliders").Trim();
         if (!IsValidIconClass(iconClass)) return BadRequest(new { title = "کلاس آیکن معتبر نیست." });

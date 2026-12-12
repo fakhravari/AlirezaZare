@@ -11,6 +11,9 @@ namespace Shop.Admin.Areas.Store.Controllers.Api;
 [Route("api/admin/store/account-messages")]
 public sealed class StoreAccountMessagesAdminApiController(IStoreAccountMessageAdminData data) : ControllerBase
 {
+    [HttpGet("categories")]
+    public async Task<IActionResult> Categories(CancellationToken cancellationToken) => Ok(await data.ReadCategoriesAsync(cancellationToken));
+
     [HttpGet("customers")]
     public async Task<IActionResult> Customers([FromQuery] string? q, CancellationToken cancellationToken)
     {
@@ -75,7 +78,7 @@ public sealed class StoreAccountMessagesAdminApiController(IStoreAccountMessageA
     {
         string title = input.Title?.Trim() ?? "", body = StoreHtmlSanitizer.Sanitize(input.Body).Trim();
         if (input.ProfileId <= 0 || title.Length is < 2 or > 200 || body.Length is < 1 or > 4000 ||
-            input.Category is not ("notice" or "support" or "orders" or "products"))
+            string.IsNullOrWhiteSpace(input.Category) || !await data.CategoryExistsAsync(input.Category, cancellationToken))
             return ValidationProblem(detail: "اطلاعات پیام معتبر نیست.", statusCode: 400);
 
         if (!await data.SendMessageAsync(input.ProfileId, title, input.Category, body, cancellationToken))

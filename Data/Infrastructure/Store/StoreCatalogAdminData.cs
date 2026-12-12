@@ -63,7 +63,7 @@ public sealed class StoreCatalogAdminData(
 
     private IQueryable<Shop.Data.Domain.Warehouse.Entities.SalesPlanReference> PurchaseLimitSalesPlans()
         => db.SalesPlanReferences.AsNoTracking().Where(plan =>
-            plan.IsActive && plan.IdStockOwnerType == 1 && db.WarehouseStockOwners.Any(link =>
+            plan.IsActive && plan.StockOwnerType.IsSalesPlan && db.WarehouseStockOwners.Any(link =>
                 link.IdSalesPlan == plan.Id &&
                 db.StoreSiteIdentities.Any(identity => identity.Id == 1 && identity.IdWarehouse == link.IdWarehouse) &&
                 db.Warehouses.Any(warehouse =>
@@ -214,7 +214,7 @@ public sealed class StoreCatalogAdminData(
         return db.StorePriceVersions
             .AsNoTracking()
             .Where(version => version.IsActive && version.SalesPlan.IsRegular &&
-                              version.SalesPlan.IdStockOwnerType == 1 &&
+                              version.SalesPlan.StockOwnerType.IsSalesPlan &&
                               version.IdVariant == null && version.IdAccessory == null)
             .OrderBy(version => version.SalesPlan.Id)
             .ThenByDescending(version => version.Id);
@@ -246,7 +246,7 @@ public sealed class StoreCatalogAdminData(
                 PriceAmount = db.StorePriceVersions
                     .AsNoTracking()
                     .Where(version => version.IdProduct == id && version.IdAccessory == link.IdAccessory &&
-                                      version.IsActive && version.SalesPlan.IsRegular && version.SalesPlan.IdStockOwnerType == 1)
+                                      version.IsActive && version.SalesPlan.IsRegular && version.SalesPlan.StockOwnerType.IsSalesPlan)
                     .OrderBy(version => version.SalesPlan.Id)
                     .Select(version => (decimal?)version.FinalPriceAmount)
                     .FirstOrDefault()
@@ -283,7 +283,7 @@ public sealed class StoreCatalogAdminData(
                 };
             }));
         await db.SaveChangesAsync(cancellationToken);
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         foreach (long planId in regularPlans
                      .Concat(offers.Select(
@@ -351,7 +351,7 @@ public sealed class StoreCatalogAdminData(
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         foreach (long planId in regularPlans)
             if (!await db.StorePriceVersions.AnyAsync(
@@ -860,7 +860,7 @@ public sealed class StoreCatalogAdminData(
         product.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
 
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         if (regularPlans.Count == 0) return Conflict(new { title = "طرح فروش عادی تعریف نشده است." });
         foreach (long planId in regularPlans)
@@ -1121,11 +1121,9 @@ public sealed class StoreCatalogAdminData(
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        string key = input.Key?.Trim() ?? "",
-            name = input.Name?.Trim() ?? "",
+        string name = input.Name?.Trim() ?? "",
             english = input.EnglishName?.Trim() ?? "";
-        if (key.Length > 100 ||
-            name.Length is < 1 or > 300 || english.Length is < 1 or > 300 || input.BrandId < 1 ||
+        if (name.Length is < 1 or > 300 || english.Length is < 1 or > 300 || input.BrandId < 1 ||
             input.CategoryId < 1 || input.UnitId < 1 ||
             !ValidUnitConversions(input.UnitConversions, input.UnitId) || input.PriceAmount < 0 ||
             input.PriceAmount > 9007199254740991m || input.PriceAmount != decimal.Truncate(input.PriceAmount) ||
@@ -1137,7 +1135,9 @@ public sealed class StoreCatalogAdminData(
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         long id = await db.Products.Select(x => (long?)x.Id).MaxAsync(cancellationToken) is long maxId ? maxId + 1 : 1;
         if (id > int.MaxValue) return Conflict(new { title = "ظرفیت شناسهٔ کالا تکمیل شده است." });
-        if (key.Length == 0) key = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string? prefix = await db.StoreSiteIdentities.Where(x => x.Id == 1).Select(x => x.ProductCodePrefix).SingleOrDefaultAsync(cancellationToken);
+        if (string.IsNullOrEmpty(prefix)) return Conflict(new { title = "پیشوند کد کالا در تنظیمات سایت ثبت نشده است." });
+        string key = $"{prefix}-{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         string slug = $"product-{id}";
         while (await db.Products.AnyAsync(x => x.Slug == slug, cancellationToken))
             slug = $"product-{id}-{Guid.NewGuid():N}";
@@ -1152,7 +1152,8 @@ public sealed class StoreCatalogAdminData(
             new[] { input.UnitId }.Concat(input.UnitConversions?.Select(
                 x => { return x.UnitId; }) ?? []), cancellationToken);
         bool duplicate = await db.Products.AnyAsync(x => x.ProductKey == key, cancellationToken);
-        if (!validCategory || !validBrand || !validUnits || duplicate)
+        if (duplicate) return Conflict(new { title = "کد خودکار کالا قبلاً ثبت شده است؛ پیشوند کد کالا را در تنظیمات سایت تغییر دهید." });
+        if (!validCategory || !validBrand || !validUnits)
             return Conflict(new { title = "برند، دسته یا واحد معتبر نیست یا شناسه و کد قبلاً ثبت شده‌اند." });
 
         db.Products.Add(new Shop.Data.Domain.Warehouse.Entities.WarehouseProduct
@@ -1191,7 +1192,7 @@ public sealed class StoreCatalogAdminData(
             });
         await db.SaveChangesAsync(cancellationToken);
 
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         if (regularPlans.Count == 0) return Conflict(new { title = "طرح فروش عادی تعریف نشده است." });
         foreach (long planId in regularPlans)

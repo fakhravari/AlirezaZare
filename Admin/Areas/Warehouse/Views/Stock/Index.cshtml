@@ -1,4 +1,4 @@
-<div class="admin-page" data-admin-page="stock" data-admin-api="/api/admin/warehouse/stock" data-admin-warehouses-api="/api/admin/warehouse/warehouses" data-admin-page-number="1" data-can-minimum="@(User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Warehouse:WarehouseAdminApi:SetMinimum") ? "true" : "false")">
+<div class="admin-page" data-admin-page="stock" data-admin-api="/api/admin/warehouse/stock" data-admin-warehouses-api="/api/admin/warehouse/warehouses" data-admin-page-number="1">
     @await Html.PartialAsync("_AdminPageIntro", ((string)ViewData["Title"]!, "ماندهٔ واقعی کالاها بر اساس انبار و طرح فروش."))
     <section class="panel panel-inverse">
         <div class="panel-heading">
@@ -31,43 +31,20 @@
                 <span class="admin-record-count ms-auto small text-muted" data-admin-count aria-live="polite"></span>
             </form>
             <div class="admin-data-status small text-muted" data-admin-status role="status" aria-live="polite">در حال خواندن داده از دیتابیس…</div>
-            <div class="table-responsive admin-table-wrap">
-                <div class="admin-export-toolbar">
-                    <a class="btn btn-xs btn-default" href="/api/admin/warehouse/stock/export" data-stock-export><i class="fa fa-file-excel ms-1" aria-hidden="true"></i> خروجی Excel</a>
-                </div>
-                <table class="table table-striped table-hover align-middle mb-0" data-admin-datatable data-admin-table-mode="server">
+            <div class="admin-export-toolbar">
+                <a class="btn btn-xs btn-default" href="/api/admin/warehouse/stock/export" data-stock-export><i class="fa fa-file-excel ms-1" aria-hidden="true"></i> خروجی Excel</a>
+            </div>
+            <div class="table-responsive admin-table-wrap admin-stock-table-wrap">
+                <table class="table table-striped table-hover align-middle mb-0" data-admin-datatable data-admin-table-mode="server" data-admin-table-export="false">
                     <thead>
                     <tr>
-                        <th scope="col">عملیات</th><th scope="col">ردیف</th><th scope="col">انبار</th><th scope="col">کد کالا</th><th scope="col">نام کالا</th><th scope="col" class="text-center">طرح فروش</th><th scope="col" class="text-center">واحد اصلی</th><th scope="col">موجودی</th><th scope="col">حداقل</th><th scope="col">حداکثر در سبد</th><th scope="col" class="text-center">وضعیت</th>
+                        <th scope="col">ردیف</th><th scope="col">انبار</th><th scope="col">کد کالا</th><th scope="col">نام کالا</th><th scope="col" class="text-center">طرح فروش</th><th scope="col" class="text-center">واحد اصلی</th><th scope="col">موجودی</th><th scope="col">حداقل</th><th scope="col">حداکثر در سبد</th><th scope="col" class="text-center">وضعیت</th>
                     </tr>
                     </thead>
                     <tbody data-admin-results></tbody>
                 </table>
             </div>
             <div class="admin-empty-state d-none p-4 text-center text-muted small" data-admin-empty>موجودی منطبق با فیلترها پیدا نشد.</div>
-            <div class="admin-pagination d-flex align-items-center justify-content-center gap-3 mt-3" data-admin-pagination hidden>
-                <button type="button" class="btn btn-default btn-sm" data-admin-page-step="-1">قبلی</button>
-                <span data-admin-page-label></span>
-                <button type="button" class="btn btn-default btn-sm" data-admin-page-step="1">بعدی</button>
-            </div>
-            <p class="admin-readonly-note alert alert-info small d-flex align-items-start gap-2 mt-3"><i class="fa fa-info-circle" aria-hidden="true"></i> حداقل موجودی برای هر انبار، کالا و طرح جداگانه تنظیم می‌شود؛ ثبت رسید، خروج و اصلاح در منوی عملیات انبار قرار دارد.</p>
         </div>
     </section>
-</div>
-<div class="modal fade" id="admin-minimum-modal" tabindex="-1" aria-labelledby="admin-minimum-title" aria-hidden="true">
-    <div class="modal-dialog">
-        <form class="modal-content" data-minimum-form data-admin-confirm="حداقل موجودی کالا ذخیره شود؟">
-            @Html.AntiForgeryToken()<input type="hidden" name="warehouseId"/><input type="hidden" name="inventoryItemId"/><input type="hidden" name="salesPlanId"/>
-            <div class="modal-header">
-                <h2 class="modal-title fs-5" id="admin-minimum-title">حداقل موجودی</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
-            </div>
-            <div class="modal-body">
-                <p data-minimum-product class="admin-modal-context"></p><label class="form-label" for="minimum-quantity">حداقل موجودی</label><input id="minimum-quantity" name="minimumQuantity" type="number" min="0" step="any" required class="form-control" aria-describedby="minimum-quantity-help"/>
-                <div class="form-text" id="minimum-quantity-help">مقدار صفر، هشدار حداقل را غیرفعال می‌کند. ارقام اضافه پس از سه رقم اعشار بریده می‌شوند.</div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-bs-dismiss="modal">انصراف</button><button class="btn btn-primary" type="submit"><i class="fa fa-floppy-disk me-1" aria-hidden="true"></i>ذخیره</button>
-            </div>
-        </form>
-    </div>
 </div>

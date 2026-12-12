@@ -34,7 +34,7 @@ public sealed class AccountMessagesController : AccountApiControllerBase
         {
             return new
             {
-                item.Id, item.Title, item.Category, Body = StoreHtmlSanitizer.Sanitize(item.Body), item.Unread,
+                item.Id, item.Title, item.Category, item.CategoryName, Body = StoreHtmlSanitizer.Sanitize(item.Body), item.Unread,
                 item.CreatedAtUtc
             };
         }));

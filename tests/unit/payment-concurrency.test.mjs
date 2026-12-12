@@ -72,6 +72,6 @@ test('coupon capacity is checked under the coupon lock before payment confirmati
   assert.match(manual, /CouponPaymentUsage\.IsEligible\(coupon, order\.IdProfile/);
   assert.match(manual, /return couponResult/);
   assert.match(usage, /coupon\.Enabled && coupon\.ExpiresOn >= today && \(!coupon\.IdProfile\.HasValue \|\| coupon\.IdProfile == profileId\)/);
-  assert.match(usage, /payment\.IdStatus == OrderPaymentStatus\.Paid/);
+  assert.match(usage, /payment\.StatusReference\.NameEn == StoreOrderStatusNames\.PaymentConfirmed/);
   assert.match(usage, /payment\.Amount == order\.TotalAmount/);
 });

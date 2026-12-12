@@ -386,7 +386,7 @@ try
         var optionsResult = await definitions.GetVariantOptions(2, 7, CancellationToken.None);
         using var variantOptions = JsonDocument.Parse(JsonSerializer.Serialize(optionsResult.Body));
         if (optionsResult.Status != AdminOperationStatus.Success || variantOptions.RootElement.GetArrayLength() != 1 || variantOptions.RootElement[0].GetProperty("id").GetInt64() != 14 || variantOptions.RootElement[0].GetProperty("values")[0].GetProperty("id").GetInt64() != 15 || (await definitions.GetVariantOptions(1, 7, CancellationToken.None)).Status != AdminOperationStatus.Missing || (await new WarehouseDefinitionsAdminData(db, restricted).GetVariantOptions(2, 7, CancellationToken.None)).Status != AdminOperationStatus.Denied) throw new InvalidOperationException("Variant option category, parent or access validation changed.");
-        command.CommandText = "CREATE TABLE Store.SiteSetting (Id int PRIMARY KEY, IdWarehouse bigint NULL); INSERT Store.SiteSetting VALUES (1,1); CREATE TABLE Warehouse.Party (Id bigint PRIMARY KEY, IdWarehouse bigint NULL); ALTER TABLE Warehouse.WarehouseStockOwner ADD IsDefault bit NOT NULL DEFAULT 1; INSERT Warehouse.Warehouse (Id,Code,Name,IdCompany,IsActive,IsSalesWarehouse) VALUES (3,N'W3',N'Warehouse 3',1,1,1);";
+        command.CommandText = "CREATE TABLE Store.SiteSetting (Id int PRIMARY KEY, IdWarehouse bigint NULL); INSERT Store.SiteSetting VALUES (1,1); CREATE TABLE Warehouse.Party (Id bigint PRIMARY KEY, IdWarehouse bigint NULL); CREATE TABLE Warehouse.PartyType (Id int PRIMARY KEY, Code nvarchar(30) NOT NULL UNIQUE, Name nvarchar(100) NOT NULL, SortOrder int NOT NULL); INSERT Warehouse.PartyType VALUES (1,N'Person',N'شخص',1),(2,N'Organization',N'سازمان',2),(3,N'Warehouse',N'انبار',3),(4,N'Other',N'سایر',4); ALTER TABLE Warehouse.WarehouseStockOwner ADD IsDefault bit NOT NULL DEFAULT 1; INSERT Warehouse.Warehouse (Id,Code,Name,IdCompany,IsActive,IsSalesWarehouse) VALUES (3,N'W3',N'Warehouse 3',1,1,1);";
         await command.ExecuteNonQueryAsync();
         var warehouseDefinitions = await definitions.Get("warehouses", CancellationToken.None);
         using var warehouseDefinitionsResponse = JsonDocument.Parse(JsonSerializer.Serialize(warehouseDefinitions.Body));
@@ -399,6 +399,7 @@ try
         var scopedDefinitions = new WarehouseDefinitionsAdminData(db, warehouseUser);
         var lookupsResult = await scopedDefinitions.Get("lookups", CancellationToken.None);
         using var lookups = JsonDocument.Parse(JsonSerializer.Serialize(lookupsResult.Body));
+        if (lookups.RootElement.GetProperty("partyTypes").GetArrayLength() != 4 || lookups.RootElement.GetProperty("partyTypes")[0].GetProperty("Code").GetString() != "Person") throw new InvalidOperationException("Warehouse party type lookup changed.");
         if (lookupsResult.Status != AdminOperationStatus.Success || lookups.RootElement.GetProperty("warehouses").GetArrayLength() != 1 || lookups.RootElement.GetProperty("warehouses")[0].GetProperty("Id").GetInt64() != 1 || lookups.RootElement.GetProperty("companies").GetArrayLength() != 1 || lookups.RootElement.GetProperty("products").GetArrayLength() != 2) throw new InvalidOperationException("Warehouse lookup access or products changed.");
         var companyAccess = typeof(WarehouseDefinitionsAdminData).GetMethod("CanAccessCompanyAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         if (!await (Task<bool>)companyAccess.Invoke(scopedDefinitions, [1L, CancellationToken.None])! || await (Task<bool>)companyAccess.Invoke(scopedDefinitions, [2L, CancellationToken.None])!) throw new InvalidOperationException("Company access scope changed.");
@@ -416,7 +417,7 @@ try
             CREATE TABLE Warehouse.VoucherStatus (Id int PRIMARY KEY, Code nvarchar(50) NOT NULL, NameFa nvarchar(100) NOT NULL);
             INSERT Warehouse.VoucherType (Id,Name,Direction,AffectsStock) VALUES (1,N'Receipt',N'R',1); INSERT Warehouse.VoucherStatus VALUES (1,N'posted',N'Posted');
             ALTER TABLE Warehouse.Voucher ADD IdParty bigint NOT NULL DEFAULT 1, ExternalReference nvarchar(200) NULL, CustomerOrderKey nvarchar(200) NULL, CreatedAtUtc datetime2 NOT NULL DEFAULT '2026-01-01';
-            ALTER TABLE Warehouse.Party ADD Name nvarchar(200) NOT NULL DEFAULT N'Party', PartyType nvarchar(50) NOT NULL DEFAULT N'other', IsActive bit NOT NULL DEFAULT 1;
+            ALTER TABLE Warehouse.Party ADD Name nvarchar(200) NOT NULL DEFAULT N'Party', IdPartyType int NOT NULL DEFAULT 4, IsActive bit NOT NULL DEFAULT 1;
             INSERT Warehouse.Party (Id,IdWarehouse) VALUES (1,1);
             EXEC('INSERT Warehouse.Voucher (Id,IdWarehouse,IdSalesPlanReference,VoucherDate) VALUES (10,1,14,''2026-01-02'')');
             INSERT Warehouse.VoucherLine (IdVoucher,IdSalesPlanReference,IdInventoryItem) VALUES (10,14,1);

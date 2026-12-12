@@ -23,7 +23,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
             .Where(x => x.IsActive && x.Company.IsActive && x.IsSalesWarehouse &&
                         (fullAccess || allowedWarehouseIds.Contains(x.Id)))
             .OrderBy(x => x.Company.Name).ThenBy(x => x.Name)
-            .Select(x => new { x.Id, Label = x.Company.Name + " / " + x.Name + " (" + x.Code + ")" })
+            .Select(x => new { x.Id, Label = x.Company.Name + " / " + x.Name })
             .ToListAsync(ct);
         long? defaultWarehouseId = await ReadDefaultSalesWarehouseIdAsync(fullAccess, allowedWarehouseIds, ct);
         return new
@@ -61,7 +61,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
             order.CreatedAtUtc >= start && order.CreatedAtUtc < end &&
             SalesStatuses.Contains(order.StatusReference.NameEn) &&
             !db.StoreOrderPayments.Any(payment => payment.IdOrder == order.Id &&
-                                                  payment.IdStatus == OrderPaymentStatus.Paid &&
+                                                  payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                                                   payment.Amount == order.TotalAmount), ct);
         var daily = await orders.GroupBy(x => x.CreatedAtUtc.Date).Select(group => new
         {
@@ -262,7 +262,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
                 warehouseId = x.IdWarehouse,
                 inventoryItemId = x.IdInventoryItem,
                 salesPlanReferenceId = x.IdSalesPlanReference,
-                warehouseLabel = x.Warehouse.Company.Name + " / " + x.Warehouse.Name + " (" + x.Warehouse.Code + ")",
+                warehouseLabel = x.Warehouse.Company.Name + " / " + x.Warehouse.Name,
                 productCode = x.InventoryItem.Product.ProductKey,
                 productName = x.InventoryItem.Product.NameFa,
                 variantName = x.InventoryItem.ProductVariant == null
@@ -438,7 +438,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
             items = rows.Select(x => new
             {
                 date = x.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-                warehouse = x.Company + " / " + x.Name + " (" + x.Code + ")", change = x.QuantityDelta,
+                warehouse = x.Company + " / " + x.Name, change = x.QuantityDelta,
                 voucherId = x.IdVoucher
             }),
             total,
@@ -461,7 +461,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
     {
         return db.StoreCustomerOrders.AsNoTracking().Where(order =>
             SalesStatuses.Contains(order.StatusReference.NameEn) && db.StoreOrderPayments.Any(payment =>
-                payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid &&
+                payment.IdOrder == order.Id && payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                 payment.Amount == order.TotalAmount));
     }
 

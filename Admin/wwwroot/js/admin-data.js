@@ -132,8 +132,19 @@
         const status = host.querySelector("[data-feature-manager-status]");
         status.textContent = "در حال دریافت مرجع ویژگی‌ها…";
         try {
-            const features = await ui.getJson("/api/admin/store/catalog-features");
-            for (const kind of [1, 2]) {
+            const [features, kinds] = await Promise.all([ui.getJson("/api/admin/store/catalog-features"), ui.getJson("/api/admin/store/catalog-features/kinds")]);
+            const kindsHost = host.querySelector("[data-reference-feature-kinds]");
+            if (kindsHost) {
+                kindsHost.replaceChildren();
+                for (const kind of kinds.filter(item => !host.dataset.selectedKind || String(item.id) === host.dataset.selectedKind)) {
+                    const column = document.createElement("div"), section = document.createElement("section"), heading = document.createElement("h3"), actions = document.createElement("div"), button = document.createElement("button"), list = document.createElement("div");
+                    column.className = "col-lg-12"; section.className = "border rounded p-3 h-100"; section.dataset.referenceFeatureKind = kind.id; heading.className = "h5"; heading.textContent = kind.name;
+                    actions.className = "d-flex justify-content-end mb-2"; button.className = "btn btn-outline-primary"; button.type = "button"; button.dataset.referenceFeatureOpen = kind.id; button.textContent = "افزودن ویژگی"; actions.append(button);
+                    list.className = "admin-permission-tree overflow-auto border rounded mb-3 p-2"; list.dataset.referenceFeatureList = kind.id; list.setAttribute("role", "tree"); list.setAttribute("aria-label", `درخت ${kind.name}`);
+                    section.append(heading, actions, list); column.append(section); kindsHost.append(column);
+                }
+            }
+            for (const { id: kind } of kinds) {
                 const list = host.querySelector(`[data-reference-feature-list="${kind}"]`);
                 if (!list) continue;
                 list.replaceChildren();
@@ -229,17 +240,20 @@
         filterSave.disabled = true;
         message.textContent = "در حال دریافت ویژگی‌ها...";
         try {
-            const [features, assigned] = await Promise.all([
+            const [features, assigned, kinds] = await Promise.all([
                 ui.getJson("/api/admin/store/catalog-features"),
-                ui.getJson(`/api/admin/store/catalog-features/categories/${encodeURIComponent(key)}`)
+                ui.getJson(`/api/admin/store/catalog-features/categories/${encodeURIComponent(key)}`),
+                ui.getJson("/api/admin/store/catalog-features/kinds")
             ]);
             if (request !== host.__featureRequest || form.elements.key.value !== key) return;
             const direct = previous || new Set(assigned.direct.map(String));
             const inherited = new Set(assigned.inherited.map(String));
             const groups = host.querySelector("[data-feature-groups]");
             const select = host.querySelector("[data-feature-value-owner]");
+            const kindSelect = host.querySelector("[data-feature-kind]"), selectedKind = kindSelect.value;
+            kindSelect.replaceChildren(...kinds.map(kind => new Option(kind.name, kind.id))); if (selectedKind) kindSelect.value = selectedKind;
             groups.replaceChildren(); select.replaceChildren(new Option("انتخاب ویژگی", ""));
-            for (const [kind, title] of [[1, "تنوع قیمتی"], [2, "ویژگی نمایشی"]]) {
+            for (const { id: kind, name: title } of kinds) {
                 const section = document.createElement("section"); section.className = "border rounded p-2 mb-2";
                 const heading = document.createElement("h4"); heading.className = "fs-6"; heading.textContent = title; section.append(heading);
                 const rootList = document.createElement("ul"); rootList.className = "admin-permission-list"; rootList.setAttribute("role", "tree"); section.append(rootList);
@@ -956,6 +970,7 @@
                 }
                 row.append(cell);
             }
+            if (page.dataset.adminPage === "stock") { body.append(row); return; }
             const actions = document.createElement("td");
             actions.className = "admin-row-actions";
             const productDetails = page.dataset.adminSection === "products";
@@ -1116,12 +1131,6 @@
                 statusButton.textContent = item.isActive ? "خروج از انتشار" : "انتشار";
                 actions.append(statusButton);
             }
-            if (page.dataset.adminPage === "stock" && page.dataset.canMinimum === "true") {
-                const minimum = document.createElement("button");
-                minimum.type = "button"; minimum.className = "btn btn-xs btn-default ms-1";
-                minimum.dataset.adminMinimum = String(index); minimum.textContent = "تنظیم حداقل";
-                actions.append(minimum);
-            }
             row.prepend(actions);
             body.append(row);
         });
@@ -1270,6 +1279,7 @@
                 const card = document.createElement("article"); card.className = "admin-media-card";
                 const label = labels[item.kind] || item.kind;
                 const preview = document.createElement("img"); preview.className = "admin-media-preview"; preview.src = item.thumbnailUrl || item.url || ""; preview.alt = `پیش‌نمایش ${label}`; preview.loading = "lazy";
+                if (item.kind === "identity" && item.url) preview.src = `${item.url}${item.url.includes("?") ? "&" : "?"}v=${encodeURIComponent(item.modifiedUtc)}`;
                 const details = document.createElement("div"); details.className = "admin-media-details";
                 const title = document.createElement("strong"); title.textContent = label;
                 const path = document.createElement("code"); path.dir = "ltr"; path.className = "admin-media-path"; path.textContent = item.path;
@@ -1279,7 +1289,20 @@
                 const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn btn-default btn-sm"; copy.dataset.mediaCopy = item.url || ""; copy.textContent = "کپی نشانی";
                 const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn btn-danger btn-sm"; remove.dataset.mediaDelete = item.path; remove.dataset.adminConfirm = "این رسانه و تصویر کوچک آن برای همیشه حذف شوند؟"; remove.dataset.mediaKind = item.kind; remove.textContent = "حذف"; remove.disabled = !item.canDelete;
                 if (!item.canDelete) remove.title = "این فایل با بارگذاری پنل ساخته نشده و حذف آن از اینجا مجاز نیست.";
-                actions.append(copy, remove); card.append(preview, details, actions); container.append(card);
+                if (item.kind === "identity") {
+                    const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn btn-primary btn-sm"; edit.textContent = "ویرایش";
+                    const file = document.createElement("input"); file.type = "file"; file.hidden = true; file.accept = item.path.toLowerCase().endsWith(".svg") ? ".svg,image/svg+xml" : "image/jpeg,image/png,image/webp";
+                    edit.addEventListener("click", () => file.click());
+                    file.addEventListener("change", async () => {
+                        if (!file.files.length) return;
+                        const body = new FormData(root.querySelector("[data-media-library-token]")); body.set("path", item.path); body.set("file", file.files[0]); edit.disabled = true;
+                        try { const result = await ui.getJson("/api/admin/store/media/identity/replace", { method: "POST", body }); ui.notify(result.message, "success"); await loadMediaLibrary(root); }
+                        catch (error) { ui.notify(error.message || "ویرایش تصویر ناموفق بود.", "danger"); }
+                        finally { edit.disabled = false; file.value = ""; }
+                    });
+                    actions.append(edit, file);
+                } else actions.append(copy, remove);
+                card.append(preview, details, actions); container.append(card);
             }
             if (statusNode) statusNode.textContent = items.length ? `${ui.formatNumber(items.length)} رسانهٔ عمومی` : "رسانه‌ای در این پوشه‌ها ثبت نشده است.";
         } catch (error) {
@@ -1720,11 +1743,11 @@
             if (warehouseSelect) {
                 const selected = warehouseSelect.value;
                 const options = [new Option("همهٔ انبارها", "")];
-                all.forEach(item => options.push(new Option(`${item.companyName} / ${item.name} (${item.code})`, String(item.id))));
+                all.forEach(item => options.push(new Option(`${item.companyName} / ${item.name}`, String(item.id))));
                 warehouseSelect.replaceChildren(...options);
                 if (all.some(item => String(item.id) === selected)) warehouseSelect.value = selected;
             }
-            renderRows(page, rows, item => [`${item.companyName} / ${item.name} (${item.code})`, item.isSalesWarehouse ? "بله" : "خیر", item.isActive ? "فعال" : "غیرفعال"]);
+            renderRows(page, rows, item => [`${item.companyName} / ${item.name}`, item.isSalesWarehouse ? "بله" : "خیر", item.isActive ? "فعال" : "غیرفعال"]);
             updateCount(page, all.length, rows.length);
             status(page, "فهرست انبارها از دیتابیس دریافت شد.");
             if (announce) ui.notify("فهرست انبارها به‌روز شد.", "success");
@@ -1740,8 +1763,8 @@
     async function loadStock(page, pageNumber = Number(page.dataset.adminPageNumber || "1"), announce = false) {
         const form = page.querySelector("[data-admin-filter]");
         const api = new URL(page.dataset.adminApi, window.location.origin);
-        api.searchParams.set("page", String(pageNumber));
-        api.searchParams.set("pageSize", String(pageSize));
+        api.searchParams.set("page", "1");
+        api.searchParams.set("pageSize", "100");
         for (const key of ["warehouseId", "salesPlanKey", "lowStockOnly"]) {
             const value = queryValue(form, key);
             if (value) api.searchParams.set(key, String(value));
@@ -1759,37 +1782,45 @@
             else tasks.push(Promise.resolve(null));
             const [result, warehouses, plans] = await Promise.all(tasks);
             if (!page.isConnected || requests.get(page) !== controller) return;
+            let reloadDefaults = false;
             if (warehouseSelect && warehouses) {
                 const selected = warehouseSelect.value;
                 const options = [new Option("همهٔ انبارها", "")];
-                (warehouses || []).forEach(item => options.push(new Option(`${item.companyName} / ${item.name} (${item.code})`, String(item.id))));
+                const salesWarehouse = warehouses.find(item => item.isSalesWarehouse && item.isActive);
+                (warehouses || []).forEach(item => options.push(new Option(`${item.companyName} / ${item.name}`, String(item.id), item.id === salesWarehouse?.id)));
                 warehouseSelect.replaceChildren(...options);
-                warehouseSelect.value = selected;
+                warehouseSelect.value = selected || (salesWarehouse ? String(salesWarehouse.id) : "");
                 warehouseSelect.dataset.loaded = "true";
+                if (!selected && warehouseSelect.value) reloadDefaults = true;
             }
             if (planSelect && plans) {
                 const selected = planSelect.value;
                 const options = [new Option("همهٔ طرح‌ها", "")];
-                plans.forEach(plan => { const option = new Option(plan.name, plan.id); option.dataset.isRegular = String(plan.isRegular); options.push(option); });
+                plans.forEach(plan => { const option = new Option(plan.name, plan.id, plan.isRegular); option.dataset.isRegular = String(plan.isRegular); options.push(option); });
                 planSelect.replaceChildren(...options);
                 if (plans.some(plan => String(plan.id) === selected)) planSelect.value = selected;
                 else planSelect.value = plans.find(plan => plan.isRegular)?.id || "";
                 planSelect.dataset.loaded = "true";
-                if (!selected && planSelect.value) {
-                    page.dataset.adminPageNumber = "1";
-                    return loadStock(page, 1, announce);
-                }
+                if (!selected && planSelect.value) reloadDefaults = true;
             }
-            const rows = Array.isArray(result?.items) ? result.items : [];
-            page.dataset.adminPageNumber = String(pageNumber);
+            if (reloadDefaults) { page.dataset.adminPageNumber = "1"; return loadStock(page, 1, announce); }
+            const rows = Array.isArray(result?.items) ? [...result.items] : [];
+            let currentResult = result, currentPage = 1;
+            while (currentResult?.hasNext) {
+                api.searchParams.set("page", String(++currentPage));
+                currentResult = await ui.getJson(api, { signal: controller.signal });
+                if (!page.isConnected || requests.get(page) !== controller) return;
+                if (!Array.isArray(currentResult?.items) || !currentResult.items.length) throw new Error("دریافت کامل موجودی ناموفق بود.");
+                rows.push(...currentResult.items);
+            }
+            page.dataset.adminPageNumber = "1";
             renderRows(page, rows, item => [
-                `${item.companyName} / ${item.warehouseName} (${item.warehouseCode})`, item.storeProductKey,
+                `${item.companyName} / ${item.warehouseName}`, item.storeProductKey,
                 item.variantName ? `${item.productName} ـ ${item.variantName}` : item.productName,
                 item.salesPlanName, item.unitName, ui.formatNumber(item.quantity), ui.formatNumber(item.minimumQuantity), ui.formatNumber(item.maxPurchaseQuantity),
                 item.isLowStock ? "کمتر از حداقل" : "مناسب"
             ]);
-            updateCount(page, 0, rows.length, false);
-            updatePagination(page, pageNumber, result?.hasNext === true, 0, target => loadStock(page, target));
+            updateCount(page, rows.length, rows.length);
             status(page, "موجودی از دیتابیس دریافت شد.");
             if (announce) ui.notify("موجودی به‌روز شد.", "success");
         } catch (error) {
@@ -3112,20 +3143,6 @@
             } else if (item) ui.showRecord("جزئیات رکورد", item);
             return;
         }
-        const minimumButton = event.target.closest("[data-admin-minimum]");
-        if (minimumButton) {
-            const page = minimumButton.closest("[data-admin-page]"), item = page?.__adminRows?.[Number(minimumButton.dataset.adminMinimum)];
-            const form = document.querySelector("[data-minimum-form]");
-            if (item && form) {
-                form.elements.warehouseId.value = item.idWarehouse;
-                form.elements.inventoryItemId.value = item.idInventoryItem;
-                form.elements.salesPlanId.value = item.idSalesPlanReference;
-                form.elements.minimumQuantity.value = item.minimumQuantity;
-                document.querySelector("[data-minimum-product]").textContent = `${item.productName}${item.variantName ? ` — ${item.variantName}` : ""} · ${item.companyName} / ${item.warehouseName} (${item.warehouseCode}) · ${item.salesPlanName}`;
-                window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("admin-minimum-modal")).show();
-            }
-            return;
-        }
     });
 
     document.addEventListener("submit", event => {
@@ -3217,7 +3234,7 @@
             event.preventDefault();
             const save = productCreateForm.querySelector('[type="submit"]'); if (save.disabled) return;
             const fields = productCreateForm.elements;
-            const body = { key: fields.key.value, name: fields.name.value, englishName: fields.englishName.value, brandId: Number(fields.brandId.value), categoryId: Number(fields.categoryId.value), unitId: Number(fields.unitId.value), unitConversions: readProductUnitConversions(productCreateForm), priceAmount: ui.priceValue(fields.priceAmount), discountPercent: Number(fields.discountPercent.value) };
+            const body = { name: fields.name.value, englishName: fields.englishName.value, brandId: Number(fields.brandId.value), categoryId: Number(fields.categoryId.value), unitId: Number(fields.unitId.value), unitConversions: readProductUnitConversions(productCreateForm), priceAmount: ui.priceValue(fields.priceAmount), discountPercent: Number(fields.discountPercent.value) };
             if (!Number.isSafeInteger(body.priceAmount)) { ui.notify("قیمت صحیح و معتبر وارد کنید.", "danger"); return; }
             const token = productCreateForm.querySelector('[name="__RequestVerificationToken"]')?.value || ""; save.disabled = true;
             void ui.getJson("/api/admin/store/catalog/products/manage", { method: "POST", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
@@ -3456,20 +3473,6 @@
                 .finally(() => { save.disabled = false; });
             return;
         }
-        const minimumForm = event.target.closest("[data-minimum-form]");
-        if (minimumForm) {
-            event.preventDefault();
-            if (minimumForm.dataset.saving === "true") return;
-            const body = { warehouseId: Number(minimumForm.elements.warehouseId.value), inventoryItemId: Number(minimumForm.elements.inventoryItemId.value), salesPlanId: Number(minimumForm.elements.salesPlanId.value), minimumQuantity: Number(minimumForm.elements.minimumQuantity.value) };
-            const token = minimumForm.querySelector('[name="__RequestVerificationToken"]')?.value || "";
-            const save = minimumForm.querySelector('[type="submit"]');
-            minimumForm.dataset.saving = "true"; save.disabled = true;
-            void ui.getJson("/api/admin/warehouse/stock/minimum", { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify(body) })
-                .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("admin-minimum-modal"))?.hide(); const page = minimumForm.closest("main")?.querySelector('[data-admin-page="stock"]') || document.querySelector('[data-admin-page="stock"]'); if (page) void loadStock(page, Number(page.dataset.adminPageNumber || 1)); })
-                .catch(error => ui.notify(error.message || "ذخیرهٔ حداقل ناموفق بود.", "danger"))
-                .finally(() => { minimumForm.dataset.saving = "false"; save.disabled = false; });
-            return;
-        }
         const form = event.target.closest("[data-admin-filter]");
         if (!form) return;
         event.preventDefault();
@@ -3554,6 +3557,8 @@
         else if (page?.dataset.adminPage === "product-drafts") void loadProductDrafts(page, 1);
         else if (page?.dataset.adminPage === "warehouses") void loadWarehouses(page);
         else if (page?.dataset.adminPage === "stock") {
+            const salesWarehouse = page.querySelector('[data-admin-warehouse-options] option:default');
+            if (salesWarehouse) page.querySelector('[data-admin-warehouse-options]').value = salesWarehouse.value;
             const regular = page.querySelector('[data-admin-plan-options] option[data-is-regular="true"]');
             if (regular) page.querySelector('[data-admin-plan-options]').value = regular.value;
             void loadStock(page, 1);

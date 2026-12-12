@@ -179,6 +179,32 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 .dt-container .dt-layout-full > .dt-buttons:only-child { margin-left: 0; margin-right: 0; }
 .admin-export-toolbar { padding: .75rem 1rem; border-bottom: 1px solid #d8e0e7; text-align: left; }
 
+#content :is([data-admin-count], [data-contact-count], [data-newsletter-status], [data-account-message-count], [data-badge-status], [data-plan-count], [data-offer-count], [data-price-count], [data-movement-info], .dt-info):not(:empty) {
+    display: flex !important;
+    align-items: center;
+    gap: .5rem;
+    width: fit-content;
+    max-width: 100%;
+    margin-block: .75rem .25rem;
+    margin-inline-start: auto;
+    padding: .4rem .8rem;
+    border: 1px solid #d5e2ec;
+    border-radius: .65rem;
+    background: #f1f6fa;
+    color: #294c67 !important;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.7;
+}
+
+#content :is([data-admin-count], [data-contact-count], [data-newsletter-status], [data-account-message-count], [data-badge-status], [data-plan-count], [data-offer-count], [data-price-count], [data-movement-info], .dt-info):not(:empty)::before {
+    content: "";
+    flex: 0 0 .4rem;
+    height: .4rem;
+    border-radius: 50%;
+    background: #1a9da6;
+}
+
 .dt-container table.dataTable {
     width: 100%;
 }
@@ -196,6 +222,11 @@ input[type="checkbox"][data-admin-switch]:disabled { cursor: not-allowed; opacit
 #content :is(#published-products-section, #product-drafts-section) .table-responsive:has(.admin-catalog-products-table),
 #content .admin-page[data-admin-section="payment-institutions"] .table-responsive {
     max-height: 550px;
+    overflow: auto;
+}
+
+#content .admin-stock-table-wrap {
+    max-height: 660px;
     overflow: auto;
 }
 

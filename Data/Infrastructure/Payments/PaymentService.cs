@@ -71,30 +71,30 @@ public sealed class PaymentService(
             var payments = OrderPaymentLocks.ForOrder(db, orderId);
             if (await payments.AnyAsync(x => x.IdTransaction != null || x.IdStatus == OrderPaymentStatus.Paid, ct))
                 return new("already-started");
-            if (await db.StoreOrderPayments
-                    .FromSqlInterpolated(
-                        $"SELECT * FROM [Store].[OrderPayment] WITH (UPDLOCK, HOLDLOCK) WHERE [IdRequest] = {idRequest}")
-                    .AnyAsync(ct)) return new("invalid-request");
-            paymentAttempt = await payments
-                                 .Where(x => x.IdStatus == OrderPaymentStatus.Created &&
-                                             x.Bank.Code != "manualapproval").OrderByDescending(x => x.Id)
-                                 .FirstOrDefaultAsync(ct)
+            if (await db.StoreOrderPayments.FromSqlInterpolated($"SELECT * FROM [Store].[OrderPayment] WITH (UPDLOCK, HOLDLOCK) WHERE [IdRequest] = {idRequest}").AnyAsync(ct)) return new("invalid-request");
+
+            paymentAttempt = await payments.Where(x => x.IdStatus == OrderPaymentStatus.Created && x.Bank.Code != "manualapproval").OrderByDescending(x => x.Id).FirstOrDefaultAsync(ct)
                              ?? new StoreOrderPayment
                              {
-                                 IdOrder = orderId, IdBank = paymentBank.Id, Amount = order.TotalAmount,
-                                 IdStatus = OrderPaymentStatus.Created, CreatedAtUtc = DateTime.UtcNow
+                                 IdOrder = orderId,
+                                 IdBank = paymentBank.Id,
+                                 Amount = order.TotalAmount,
+                                 IdStatus = OrderPaymentStatus.Created,
+                                 CreatedAtUtc = DateTime.UtcNow
                              };
             if (paymentAttempt.IdBank != paymentBank.Id || paymentAttempt.Amount != order.TotalAmount)
                 return new("invalid-order");
+
             if (paymentAttempt.Id == 0) db.StoreOrderPayments.Add(paymentAttempt);
+
             paymentAttempt.IdRequest = idRequest;
             paymentAttempt.IdTransaction = pendingReference;
             paymentAttempt.VerificationFailureReason = null;
             paymentAttempt.UpdatedAtUtc = DateTime.UtcNow;
             amount = order.TotalAmount;
+
             await db.SaveChangesAsync(ct);
             attemptId = paymentAttempt.Id;
-
             await transaction.CommitAsync(ct);
         }
 
@@ -115,11 +115,9 @@ public sealed class PaymentService(
 
         if (!requested.Available)
         {
-            await db.StoreOrderPayments.Where(x =>
-                    x.Id == attemptId && x.IdStatus == OrderPaymentStatus.Created && x.IdRequest == idRequest && x.IdTransaction == pendingReference)
-                .ExecuteUpdateAsync(
-                    update => update.SetProperty(x => x.IdTransaction, (string?)null)
-                        .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
+            await db.StoreOrderPayments.Where(x => x.Id == attemptId && x.IdStatus == OrderPaymentStatus.Created && x.IdRequest == idRequest && x.IdTransaction == pendingReference)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.IdTransaction, (string?)null).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
+
             return new("unavailable");
         }
 
@@ -131,40 +129,35 @@ public sealed class PaymentService(
 
         int updated = await db.StoreOrderPayments.Where(x =>
                 x.Id == attemptId && x.IdStatus == OrderPaymentStatus.Created && x.IdRequest == idRequest && x.IdTransaction == pendingReference)
-            .ExecuteUpdateAsync(
-                update => update.SetProperty(x => x.IdTransaction, requested.GatewayReference)
-                    .SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
+            .ExecuteUpdateAsync(update => update.SetProperty(x => x.IdTransaction, requested.GatewayReference).SetProperty(x => x.UpdatedAtUtc, DateTime.UtcNow), ct);
 
         return updated == 1 ? new("redirect", redirect) : new("request-unknown");
     }
 
-    public async Task<string> VerifyAsync(decimal attemptId,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> callback, CancellationToken ct)
+    public async Task<string> VerifyAsync(decimal attemptId, IReadOnlyDictionary<string, IReadOnlyList<string>> callback, CancellationToken ct)
     {
         var attempt = await db.StoreOrderPayments.AsNoTracking().Where(x => x.Id == attemptId).Select(x =>
             new PaymentAttemptRow
             {
-                Id = x.Id, IdOrder = x.IdOrder, Amount = x.Amount, IdStatus = x.IdStatus,
+                Id = x.Id,
+                IdOrder = x.IdOrder,
+                Amount = x.Amount,
+                IdStatus = x.IdStatus,
                 GatewayReference = x.IdTransaction
             }).SingleOrDefaultAsync(ct);
         if (attempt is null) return "not-found";
 
         if (attempt.IdStatus == OrderPaymentStatus.Paid)
-            return await db.StoreCustomerOrders.AsNoTracking().AnyAsync(
-                x => x.Id == attempt.IdOrder && x.StatusReference.NameEn == StoreOrderStatusNames.PendingPayment, ct)
+            return await db.StoreCustomerOrders.AsNoTracking().AnyAsync(x => x.Id == attempt.IdOrder && x.StatusReference.NameEn == StoreOrderStatusNames.PendingPayment, ct)
                 ? "coupon-review-required"
                 : "verified";
 
-        decimal? couponId = await db.StoreCustomerOrders.AsNoTracking().Where(x => x.Id == attempt.IdOrder)
-            .Select(x => x.IdCoupon).SingleOrDefaultAsync(ct);
+        decimal? couponId = await db.StoreCustomerOrders.AsNoTracking().Where(x => x.Id == attempt.IdOrder).Select(x => x.IdCoupon).SingleOrDefaultAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var coupon = couponId.HasValue ? await CouponPaymentUsage.LockAsync(db, couponId.Value, ct) : null;
-        var order = await StoreOrderLocks.ForUpdate(db, attempt.IdOrder)
-            .Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
-        var locked = await db.StoreOrderPayments
-            .FromSqlInterpolated(
-                $"SELECT * FROM [Store].[OrderPayment] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {attemptId}")
-            .Include(x => x.StatusReference).SingleAsync(ct);
+
+        var order = await StoreOrderLocks.ForUpdate(db, attempt.IdOrder).Include(x => x.StatusReference).SingleOrDefaultAsync(ct);
+        var locked = await db.StoreOrderPayments.FromSqlInterpolated($"SELECT * FROM [Store].[OrderPayment] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {attemptId}").Include(x => x.StatusReference).SingleAsync(ct);
         if (locked.IdStatus == OrderPaymentStatus.Paid)
             return order?.StatusReference.NameEn == StoreOrderStatusNames.PendingPayment
                 ? "coupon-review-required"
@@ -197,28 +190,28 @@ public sealed class PaymentService(
 
         if (!await db.StoreCustomerOrderItems.AnyAsync(x => x.IdOrder == order.Id, ct) ||
             await db.StoreCustomerOrderItems.AnyAsync(x => x.IdOrder == order.Id && x.Quantity <= 0, ct) ||
-            await db.StoreOrderPayments.AnyAsync(x => x.IdOrder == order.Id && x.IdStatus == OrderPaymentStatus.Paid,
-                ct))
+            await db.StoreOrderPayments.AnyAsync(x => x.IdOrder == order.Id && x.IdStatus == OrderPaymentStatus.Paid, ct))
             return await RejectAsync("order-conflict", "اقلام سفارش معتبر نیست یا پرداخت تأییدشده دیگری وجود دارد.");
+
         decimal subtotal = await db.StoreCustomerOrderItems.Where(item => item.IdOrder == order.Id).Select(item =>
                 (item.PriceVersion.FinalPriceAmount + (db.StoreOrderAccessories
-                    .Where(accessory => accessory.IdOrder == item.IdOrder && accessory.IdProduct == item.IdProduct &&
-                                        accessory.IdSalesPlan == item.IdSalesPlan)
-                    .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount).Sum() ?? 0m)) *
-                item.Quantity)
-            .SumAsync(ct);
+                    .Where(accessory => accessory.IdOrder == item.IdOrder && accessory.IdProduct == item.IdProduct && accessory.IdSalesPlan == item.IdSalesPlan)
+                    .Select(accessory => (decimal?)accessory.PriceVersion.FinalPriceAmount).Sum() ?? 0m)) * item.Quantity).SumAsync(ct);
+
         if (subtotal != order.SubtotalAmount)
             return await RejectAsync("order-conflict", "جمع قیمت اقلام با مبلغ ثبت‌شده سفارش مطابقت ندارد.");
+
         if (couponId.HasValue &&
             !CouponPaymentUsage.IsEligible(coupon, order.IdProfile, DateOnly.FromDateTime(DateTime.UtcNow)))
             return await RejectAsync("precheck-coupon-unavailable", "کوپن غیرفعال، منقضی یا برای مشتری نامعتبر است.");
-        if (couponId.HasValue && await CouponPaymentUsage.PaidOrders(db).CountAsync(x => x.IdCoupon == couponId, ct) >=
-            coupon!.UsageLimit)
+
+        if (couponId.HasValue && await CouponPaymentUsage.PaidOrders(db).CountAsync(x => x.IdCoupon == couponId, ct) >= coupon!.UsageLimit)
             return await RejectAsync("precheck-coupon-limit-reached", "ظرفیت استفاده از کوپن تکمیل شده است.");
+
         string? stockFailure = await CheckStockAsync(order.Id, ct);
         if (stockFailure is not null) return await RejectAsync("precheck-stock-unavailable", stockFailure);
-        int? confirmedStatus = await db.OrderStatuses.Where(x => x.NameEn == StoreOrderStatusNames.PaymentConfirmed)
-            .Select(x => (int?)x.Id).SingleOrDefaultAsync(ct);
+
+        int? confirmedStatus = await db.OrderStatuses.Where(x => x.NameEn == StoreOrderStatusNames.PaymentConfirmed).Select(x => (int?)x.Id).SingleOrDefaultAsync(ct);
         if (!confirmedStatus.HasValue)
             return await RejectAsync("order-conflict", "وضعیت تأیید پرداخت در تنظیمات سفارش موجود نیست.");
 
@@ -261,31 +254,31 @@ public sealed class PaymentService(
 
     private async Task<string?> CheckStockAsync(decimal orderId, CancellationToken ct)
     {
-        long? warehouseId = await db.StoreSiteIdentities.Where(x => x.Id == 1).Select(x => x.IdWarehouse)
-            .SingleOrDefaultAsync(ct);
+        long? warehouseId = await db.StoreSiteIdentities.Where(x => x.Id == 1).Select(x => x.IdWarehouse).SingleOrDefaultAsync(ct);
         if (!warehouseId.HasValue || !await db.Warehouses.AnyAsync(x => x.Id == warehouseId && x.IsActive, ct))
             return "انبار فعال فروشگاه تنظیم نشده است.";
+
         var items = await db.StoreCustomerOrderItems.AsNoTracking().Where(x => x.IdOrder == orderId).ToListAsync(ct);
         decimal[] productIds = items.Select(x => x.IdProduct).Distinct().ToArray();
         long[] planIds = items.Select(x => x.IdSalesPlan).Distinct().ToArray();
-        int assignedPlans = await db.WarehouseStockOwners
-            .Where(x => x.IdWarehouse == warehouseId && planIds.Contains(x.IdSalesPlan)).Select(x => x.IdSalesPlan)
-            .Distinct().CountAsync(ct);
+        int assignedPlans = await db.WarehouseStockOwners.Where(x => x.IdWarehouse == warehouseId && planIds.Contains(x.IdSalesPlan)).Select(x => x.IdSalesPlan).Distinct().CountAsync(ct);
         if (assignedPlans != planIds.Length) return "طرح فروش سفارش به انبار فروشگاه متصل نیست.";
-        var inventory = await db.InventoryItems.AsNoTracking().Where(x =>
-                productIds.Contains(x.IdProduct) && x.IsActive && x.Product.IsWarehouseEnabled &&
-                x.Product.IsStoreEnabled)
+
+        var inventory = await db.InventoryItems.AsNoTracking().Where(x => productIds.Contains(x.IdProduct) && x.IsActive && x.Product.IsWarehouseEnabled && x.Product.IsStoreEnabled)
             .Select(x => new
             {
-                x.Id, x.IdProduct, x.IdVariant,
+                x.Id,
+                x.IdProduct,
+                x.IdVariant,
                 Minimum = x.StorePurchaseLimit == null ? 0 : x.StorePurchaseLimit.MinimumRemainingQuantity
             }).ToListAsync(ct);
+
         var required = new Dictionary<(decimal InventoryItemId, long SalesPlanId), (decimal Quantity, int Minimum)>();
         foreach (var item in items)
         {
-            var matches = inventory.Where(x => x.IdProduct == item.IdProduct && x.IdVariant == item.IdVariant)
-                .ToArray();
+            var matches = inventory.Where(x => x.IdProduct == item.IdProduct && x.IdVariant == item.IdVariant).ToArray();
             if (matches.Length != 1) return "کالا یا تنوع سفارش در موجودی انبار فعال و قابل شناسایی نیست.";
+
             var key = (matches[0].Id, item.IdSalesPlan);
             required[key] = (required.GetValueOrDefault(key).Quantity + item.Quantity, matches[0].Minimum);
         }
@@ -293,10 +286,7 @@ public sealed class PaymentService(
         await stockLedger.LockBalancesAsync(warehouseId.Value, required.Keys.ToArray(), ct);
         foreach (var (key, value) in required)
         {
-            decimal balance = await db.StockBalances
-                .Where(x => x.IdWarehouse == warehouseId && x.IdInventoryItem == key.InventoryItemId &&
-                            x.IdSalesPlanReference == key.SalesPlanId).Select(x => (decimal?)x.Quantity)
-                .SingleOrDefaultAsync(ct) ?? 0;
+            decimal balance = await db.StockBalances.Where(x => x.IdWarehouse == warehouseId && x.IdInventoryItem == key.InventoryItemId && x.IdSalesPlanReference == key.SalesPlanId).Select(x => (decimal?)x.Quantity).SingleOrDefaultAsync(ct) ?? 0;
             if (balance - value.Minimum < value.Quantity)
                 return $"موجودی قابل فروش کالای انبار {key.InventoryItemId} در طرح فروش {key.SalesPlanId} کافی نیست.";
         }
@@ -318,8 +308,7 @@ public static class PaymentVerificationRules
 {
     public static bool IsDefinitiveFailure(string? reference, PaymentGatewayVerification verification)
     {
-        return !verification.Verified && verification.DefinitivelyFailed && !string.IsNullOrWhiteSpace(reference) &&
-               string.Equals(reference, verification.GatewayReference, StringComparison.Ordinal);
+        return !verification.Verified && verification.DefinitivelyFailed && !string.IsNullOrWhiteSpace(reference) && string.Equals(reference, verification.GatewayReference, StringComparison.Ordinal);
     }
 
     public static bool Matches(decimal amount, string? reference, PaymentGatewayVerification verification)

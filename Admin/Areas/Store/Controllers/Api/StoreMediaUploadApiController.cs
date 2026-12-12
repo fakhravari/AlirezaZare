@@ -80,6 +80,58 @@ public sealed class StoreMediaUploadApiController(
                 item => { return item.ModifiedUtc; }).ThenBy(item => { return item.Kind; }).ToArray());
     }
 
+    [HttpPost("identity/replace")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(12_000_000)]
+    public async Task<IActionResult> ReplaceIdentity([FromForm] string path, IFormFile file, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(path) || !System.Text.RegularExpressions.Regex.IsMatch(path, @"\Acontent/identity/[a-zA-Z0-9_-]+\.(svg|webp|png|jpe?g)\z", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            return BadRequest(new { title = "مسیر تصویر هویت معتبر نیست." });
+        if (file is null || file.Length <= 0 || file.Length > 10_000_000)
+            return BadRequest(new { title = "حجم فایل باید حداکثر ۱۰ مگابایت باشد." });
+
+        string extension = Path.GetExtension(path).ToLowerInvariant();
+        await using var stream = file.OpenReadStream();
+        byte[]? bytes;
+        if (extension == ".svg")
+        {
+            bytes = await SanitizeSvgAsync(stream, cancellationToken);
+            if (bytes is null) return BadRequest(new { title = "فایل SVG معتبر یا ایمن نیست." });
+        }
+        else
+        {
+            try
+            {
+                byte[] header = new byte[12];
+                int count = await stream.ReadAtLeastAsync(header, header.Length, false, cancellationToken);
+                bool valid = count == 12 && (header.AsSpan(0, 3).SequenceEqual(new byte[] { 0xff, 0xd8, 0xff }) || header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) || (header.AsSpan(0, 4).SequenceEqual("RIFF"u8) && header.AsSpan(8, 4).SequenceEqual("WEBP"u8)));
+                if (!valid) return BadRequest(new { title = "تصویر JPEG، PNG یا WebP معتبر انتخاب کنید." });
+                stream.Position = 0;
+                var info = new MagickImageInfo(stream);
+                if ((long)info.Width * info.Height > 40_000_000) return BadRequest(new { title = "ابعاد تصویر بیش از حد مجاز است." });
+                stream.Position = 0;
+                using var image = new MagickImage(stream);
+                image.AutoOrient(); image.Resize(new MagickGeometry(800, 800) { Greater = true }); image.Strip(); image.Quality = 85;
+                bytes = image.ToByteArray(extension == ".png" ? MagickFormat.Png : extension == ".webp" ? MagickFormat.WebP : MagickFormat.Jpeg);
+            }
+            catch (MagickException) { return BadRequest(new { title = "تصویر معتبر نیست." }); }
+        }
+
+        try
+        {
+            using var ftp = await storage.ConnectAsync(cancellationToken);
+            if (!await ftp.FileExists("/" + path, cancellationToken)) return NotFound(new { title = "تصویر پیدا نشد." });
+            if (await ftp.UploadBytes(bytes, "/" + path, FtpRemoteExists.Overwrite, false, null, cancellationToken) != FtpStatus.Success)
+                return Problem(statusCode: 502, title: "جایگزینی تصویر انجام نشد.");
+            return Ok(new { message = "تصویر هویت فروشگاه به‌روزرسانی شد." });
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Identity image replacement failed for {MediaPath}", path);
+            return Problem(statusCode: 502, title: "ویرایش انجام نشد؛ اتصال FTP را بررسی کنید.");
+        }
+    }
+
     [HttpPost("delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLibraryItem([FromForm] string kind, [FromForm] string path,

@@ -20,7 +20,7 @@ test('warehouse document deletion is available only for drafts', {skip: !existsS
     ];
     window.AdminUI = {destroyDataTable() {}, refreshDataTable() {}, renderNumberedPagination() {}, notify() {}, formatDateTime(value) {return value;}, async getJson(url, options) {
       if (options.method === 'DELETE') { window.deleted.push(url); return {deleted: true}; }
-      if (url.endsWith('/lookups')) return {statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [], types: [], parties: [], plans: [], ownerLinks: [], inventoryItems: []};
+      if (url.endsWith('/lookups')) return {directions: [{code: 'R', stockMultiplier: 1}, {code: 'I', stockMultiplier: -1}], statuses: [{code: "D", nameFa: "موقت"}, {code: "F", nameFa: "قطعی"}], warehouses: [], types: [], parties: [], plans: [], ownerLinks: [], inventoryItems: []};
       return {items: items.filter(item => !window.deleted.includes(`/vouchers/${item.id}`)), total: 2, pageSize: 50};
     }};
   });
@@ -48,12 +48,13 @@ test('sales dispatch cancellation guards every linked order and reverses stock a
   const deletion = source.slice(source.indexOf('private async Task<AdminOperationResult> DeleteCore'), source.indexOf('private static async Task<AdminOperationResult> ExecuteWithDeadlockHandlingAsync'));
   assert.match(deletion, /IsolationLevel\.Serializable/);
   assert.match(deletion, /UPDLOCK, HOLDLOCK/);
-  assert.match(source, /const int CancellableOrderStatusId = 7/);
-  assert.match(deletion, /orders\.Count != orders\.Count\(order => order\.IdStatus == CancellableOrderStatusId\)/);
+  assert.match(source, /order\.StatusReference\.NameEn == StoreOrderStatusNames\.WarehouseConfirmed/);
+  assert.match(deletion, /orders\.Any\(order => order\.IdStatus != confirmedStatusId\)/);
+  assert.match(deletion, /status\.NameEn == StoreOrderStatusNames\.PaymentConfirmed/);
   assert.doesNotMatch(deletion, /orders\.Count == 0/);
-  assert.match(deletion, /payment\.IdStatus == OrderPaymentStatus\.Paid && payment\.PaidAtUtc != null/);
+  assert.match(deletion, /payment\.StatusReference\.NameEn == StoreOrderStatusNames\.PaymentConfirmed && payment\.PaidAtUtc != null/);
   assert.match(deletion, /payment\.Amount == order\.TotalAmount/);
   assert.match(deletion, /CaptureAsync\(db, id, cancellationToken, salesDispatch \? orders\.Select/);
-  assert.match(deletion, /ReverseMovementsAndClearLinesAsync[\s\S]*order\.IdVoucher = null; order\.IdStatus = OrderPaymentStatus\.Paid;[\s\S]*db\.Vouchers\.Remove\(document\)[\s\S]*CommitAsync/);
+  assert.match(deletion, /ReverseMovementsAndClearLinesAsync[\s\S]*order\.IdVoucher = null; order\.IdStatus = paidOrderStatusId!\.Value;[\s\S]*db\.Vouchers\.Remove\(document\)[\s\S]*CommitAsync/);
   assert.doesNotMatch(deletion, /payment\.IdStatus\s*=(?!=)/);
 });

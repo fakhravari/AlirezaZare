@@ -9,6 +9,16 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreAccountMessageAdminData(ShopDbContext db) : IStoreAccountMessageAdminData
 {
+    public async Task<IReadOnlyList<AccountMessageCategoryData>> ReadCategoriesAsync(CancellationToken cancellationToken)
+    {
+        return await db.AccountMessageCategories.AsNoTracking().OrderBy(category => category.SortOrder).ThenBy(category => category.Code).Select(category => new AccountMessageCategoryData(category.Code, category.Name)).ToListAsync(cancellationToken);
+    }
+
+    public Task<bool> CategoryExistsAsync(string category, CancellationToken cancellationToken)
+    {
+        return db.AccountMessageCategories.AnyAsync(item => item.Code == category, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AdminCustomerMatchData>> FindCustomersAsync(string search,
         CancellationToken cancellationToken)
     {

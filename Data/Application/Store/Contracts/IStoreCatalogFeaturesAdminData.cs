@@ -4,6 +4,7 @@ namespace Shop.Data.Application.Store.Contracts;
 
 public interface IStoreCatalogFeaturesAdminData
 {
+    Task<IReadOnlyList<CatalogFeatureKindData>> ReadKindsAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<CatalogFeatureData>> ReadFeaturesAsync(CancellationToken cancellationToken);
     Task<CategoryFeatureData?> ReadCategoryFeaturesAsync(string key, CancellationToken cancellationToken);
     Task<ProductFeatureData> ReadProductFeaturesAsync(long productId, CancellationToken cancellationToken);

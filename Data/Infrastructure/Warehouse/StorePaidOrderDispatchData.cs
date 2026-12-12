@@ -24,7 +24,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             .Where(x => x.order.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                         x.order.IdVoucher == null &&
                         db.StoreOrderPayments.Any(payment => payment.IdOrder == x.order.Id &&
-                                                             payment.IdStatus == OrderPaymentStatus.Paid &&
+                                                             payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                                                              payment.Amount == x.order.TotalAmount &&
                                                              payment.PaidAtUtc != null) &&
                         db.StoreCustomerOrderItems.Any(item => item.IdOrder == x.order.Id));
@@ -48,7 +48,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
             x.order,
             x.profile,
             PaidAtUtc = db.StoreOrderPayments.AsNoTracking().Where(payment => payment.IdOrder == x.order.Id &&
-                    payment.IdStatus == OrderPaymentStatus.Paid && payment.Amount == x.order.TotalAmount &&
+                    payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed && payment.Amount == x.order.TotalAmount &&
                     payment.PaidAtUtc != null).OrderBy(payment => payment.PaidAtUtc)
                     .Select(payment => payment.PaidAtUtc).FirstOrDefault() ?? x.order.CreatedAtUtc
         }).OrderBy(x => x.PaidAtUtc).ThenBy(x => x.order.Id).Skip((page - 1) * pageSize).Take(pageSize).Select(x => new
@@ -76,7 +76,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                     return x.Id;
                 }).ToArray();
             var payments = await db.StoreOrderPayments.Where(x => orderIds.Contains(x.IdOrder) &&
-                                                                  x.IdStatus == OrderPaymentStatus.Paid &&
+                                                                  x.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                                                                   x.PaidAtUtc != null).ToListAsync(ct);
             var orderItems = await db.StoreCustomerOrderItems.AsNoTracking().Where(x => orderIds.Contains(x.IdOrder))
                 .ToListAsync(ct);
@@ -102,8 +102,8 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                 ? await db.Warehouses.SingleOrDefaultAsync(x => x.Id == wid && x.IsActive, ct)
                 : null;
             var type = await db.VoucherTypes.SingleOrDefaultAsync(x => x.IsSystemSalesDispatch && x.IsActive &&
-                                                                       x.Direction == "I", ct);
-            var party = await db.WarehouseParties.SingleOrDefaultAsync(x => x.ExternalPartyKey == "STORE-SALES" &&
+                                                                       x.DirectionReference.StockMultiplier == -1, ct);
+            var party = await db.WarehouseParties.SingleOrDefaultAsync(x => x.Id == WarehouseParty.SystemSalesPartyId &&
                                                                             x.IsActive, ct);
             if (warehouse is null || type is null || party is null) return Fail("dispatch-config");
             long[] assigned = await db.WarehouseStockOwners.AsNoTracking().Where(x => x.IdWarehouse == warehouse.Id &&

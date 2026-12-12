@@ -10,6 +10,11 @@ namespace Shop.Data.Infrastructure.Persistence.Repositories;
 
 public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IProductFeedbackRepository
 {
+    public Task<ProductFeedbackTypeData?> ReadTypeAsync(string code, CancellationToken cancellationToken)
+    {
+        return dbContext.Set<ProductFeedbackType>().AsNoTracking().Where(type => type.Code == code).Select(type => new ProductFeedbackTypeData(type.Code, type.Name, type.MaxTextLength, type.RequiresRating)).SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<ProductFeedbackSnapshot?> ReadAsync(int productId, string type, long? profileId,
         CancellationToken cancellationToken)
     {
@@ -19,7 +24,8 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
         IQueryable<ProductFeedback> approved = dbContext.ProductFeedback.AsNoTracking().Where(x =>
             x.IdProduct == idProduct && x.FeedbackType == type && x.IdStatus == ProductFeedbackStatus.Approved);
         long totalCount = await approved.LongCountAsync(cancellationToken);
-        decimal? averageRating = type == "reviews"
+        bool requiresRating = await dbContext.Set<ProductFeedbackType>().AsNoTracking().Where(item => item.Code == type).Select(item => item.RequiresRating).SingleAsync(cancellationToken);
+        decimal? averageRating = requiresRating
             ? await approved.Where(x => x.Rating.HasValue).Select(x => (decimal?)x.Rating!.Value)
                 .AverageAsync(cancellationToken)
             : null;
@@ -77,6 +83,7 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
             return null;
         }
 
+        bool requiresRating = await dbContext.Set<ProductFeedbackType>().AsNoTracking().Where(item => item.Code == type).Select(item => item.RequiresRating).SingleAsync(cancellationToken);
         List<ProductFeedback> existing = await dbContext.ProductFeedback
             .Where(x => x.IdProduct == idProduct && x.FeedbackType == type).ToListAsync(cancellationToken);
         var known = existing.Select(x => { return (x.DisplayName, x.FeedbackText, x.CreatedAtUtc); }).ToHashSet();
@@ -99,7 +106,7 @@ public sealed class StoreProductFeedbackRepository(ShopDbContext dbContext) : IP
                 FeedbackType = type,
                 DisplayName = item.Name,
                 FeedbackText = item.Text,
-                Rating = type == "reviews" ? item.Rating : null,
+                Rating = requiresRating ? item.Rating : null,
                 IdStatus = ProductFeedbackStatus.Pending,
                 CreatedAtUtc = createdAt
             };

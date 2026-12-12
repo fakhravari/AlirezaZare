@@ -4,6 +4,7 @@ namespace Shop.Data.Application.Store.Contracts;
 
 public interface IProductFeedbackRepository
 {
+    Task<ProductFeedbackTypeData?> ReadTypeAsync(string code, CancellationToken cancellationToken);
     Task<ProductFeedbackSnapshot?> ReadAsync(int productId, string type, long? profileId,
         CancellationToken cancellationToken);
 

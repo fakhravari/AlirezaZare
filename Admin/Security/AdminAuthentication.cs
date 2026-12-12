@@ -343,6 +343,13 @@ public sealed class AdminPermissionFilter : IAsyncAuthorizationFilter
             action = "List";
         }
 
+        if (string.Equals(area, "Store", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(controller, "StoreAccountMessagesAdminApi", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(action, "Categories", StringComparison.OrdinalIgnoreCase))
+        {
+            action = "List";
+        }
+
         if (string.Equals(controller, "Auth", StringComparison.OrdinalIgnoreCase)
             || (string.IsNullOrEmpty(area) && string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)))
             return Task.CompletedTask;
