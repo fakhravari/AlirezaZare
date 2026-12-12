@@ -271,7 +271,6 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                     ["icon"] = x.Icon ?? "",
                     ["source"] = x.SourceKey ?? "",
                     ["is_filterable"] = x.IsFilterable,
-                    ["filterColumns"] = x.FilterColumns,
                     ["is_highlight"] = x.IsHighlight
                 };
                 AddOptional(definition, "filterKey", x.FilterKey);

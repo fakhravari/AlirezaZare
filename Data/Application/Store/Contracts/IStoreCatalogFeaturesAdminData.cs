@@ -12,7 +12,7 @@ public interface IStoreCatalogFeaturesAdminData
     Task<CatalogFeatureMutationResult> CreateFeatureAsync(string name, byte kind, string? iconClass,
         CancellationToken cancellationToken);
 
-    Task<bool> UpdateFeatureIconAsync(long featureId, string iconClass, byte filterColumns, CancellationToken cancellationToken);
+    Task<bool> UpdateFeatureIconAsync(long featureId, string iconClass, byte? filterColumns, CancellationToken cancellationToken);
 
     Task<CatalogFeatureValueMutationResult> CreateValueAsync(long featureId, string name, string? valueKey,
         string? nameEn, string? hexCode,

@@ -1538,7 +1538,7 @@ public sealed class StoreCatalogAdminData(
 
         var item = await db.StoreAttributeDefinitions.AsNoTracking().Where(x => x.AttributeKey == attributeKey)
             .Select(x => new AttributeDefinitionRow(x.AttributeKey, x.Label, x.Icon, x.SourceKey,
-                x.FilterKey, x.IsFilterable, x.IsHighlight, x.IsActive, x.FilterColumns)).SingleOrDefaultAsync(cancellationToken);
+                x.FilterKey, x.IsFilterable, x.IsHighlight, x.IsActive)).SingleOrDefaultAsync(cancellationToken);
 
         return item is null ? Missing() : Success(item);
     }
@@ -1561,7 +1561,6 @@ public sealed class StoreCatalogAdminData(
             SourceKey = normalized.SourceKey,
             FilterKey = normalized.FilterKey,
             IsFilterable = normalized.IsFilterable,
-            FilterColumns = input.FilterColumns,
             IsHighlight = normalized.IsHighlight,
             IsActive = true
         });
@@ -1596,7 +1595,6 @@ public sealed class StoreCatalogAdminData(
         item.SourceKey = normalized.SourceKey;
         item.FilterKey = normalized.FilterKey;
         item.IsFilterable = normalized.IsFilterable;
-        item.FilterColumns = input.FilterColumns;
         item.IsHighlight = normalized.IsHighlight;
         await db.SaveChangesAsync(cancellationToken);
 
@@ -1622,7 +1620,7 @@ public sealed class StoreCatalogAdminData(
             filter.Length > 100 || (filter.Length > 0 &&
                                     !System.Text.RegularExpressions.Regex.IsMatch(filter,
                                         "^[A-Za-z][A-Za-z0-9_-]*$")) ||
-            input.IsFilterable && filter.Length == 0 || input.FilterColumns is not (1 or 2))
+            input.IsFilterable && filter.Length == 0)
         {
             value = new NormalizedAttribute("", "", null, null, null, false, false);
             error = "کلید، عنوان، آیکن یا منبع ویژگی معتبر نیست؛ ویژگی قابل‌فیلتر باید کلید فیلتر داشته باشد.";
@@ -1659,8 +1657,7 @@ public sealed class StoreCatalogAdminData(
         string? FilterKey,
         bool IsFilterable,
         bool IsHighlight,
-        bool IsActive,
-        byte FilterColumns);
+        bool IsActive);
 
     public async Task<AdminOperationResult> SetAttributeStatus(string key, CatalogStatusInput input,
         CancellationToken cancellationToken)
@@ -1755,7 +1752,7 @@ public sealed class StoreCatalogAdminData(
             int total = await attributes.CountAsync(cancellationToken);
             var items = await attributes.OrderBy(x => x.Id).Skip(paging.Offset).Take(paging.PageSize)
                 .Select(x => new AttributeDefinitionRow(x.AttributeKey, x.Label, x.Icon, x.SourceKey, x.FilterKey,
-                    x.IsFilterable, x.IsHighlight, x.IsActive, x.FilterColumns))
+                    x.IsFilterable, x.IsHighlight, x.IsActive))
                 .ToListAsync(cancellationToken);
 
             return Success(AdminListQuery.CreateResult(items, total, paging));

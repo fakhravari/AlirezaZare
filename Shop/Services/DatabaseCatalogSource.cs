@@ -387,8 +387,8 @@ public sealed record CatalogSnapshot(
                 throw new InvalidDataException(
                     "Catalog attribute ids must be lower-camel identifiers or lowercase slugs.");
             _ = Text(value, "label");
-            _ = Text(value, "icon");
-            _ = Text(value, "source");
+            if (value.GetProperty("icon").ValueKind != JsonValueKind.String || value.GetProperty("source").ValueKind != JsonValueKind.String)
+                throw new InvalidDataException("Catalog attribute icon and source must be strings.");
             _ = value.GetProperty("is_filterable").GetBoolean();
             _ = value.GetProperty("is_highlight").GetBoolean();
 

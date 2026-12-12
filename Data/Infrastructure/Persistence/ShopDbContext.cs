@@ -2056,8 +2056,7 @@ public partial class ShopDbContext : DbContext
             {
                 entity.HasKey(e => e.Id).HasName("PK_AttributeDefinition");
 
-                entity.ToTable("AttributeDefinition", "Store", table => table.HasCheckConstraint("CK_Store_AttributeDefinition_FilterColumns", "[FilterColumns] IN (1, 2)"));
-                entity.Property(e => e.FilterColumns).HasColumnType("tinyint").HasDefaultValue((byte)2);
+                entity.ToTable("AttributeDefinition", "Store");
                 entity.Property(e => e.Id)
                     .HasColumnType("bigint")
                     .UseIdentityColumn();

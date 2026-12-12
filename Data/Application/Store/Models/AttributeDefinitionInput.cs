@@ -10,5 +10,4 @@ public sealed record AttributeDefinitionInput(
     string? SourceKey,
     string? FilterKey,
     bool IsFilterable,
-    bool IsHighlight,
-    byte FilterColumns = 2);
+    bool IsHighlight);

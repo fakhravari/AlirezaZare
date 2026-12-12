@@ -28,7 +28,7 @@
                             </div>
                             <div class="modal-body">
                                 <label class="form-label" for="reference-feature-name">نام ویژگی</label><input id="reference-feature-name" name="name" class="form-control" maxlength="200" required/>
-                                <label class="form-label mt-3" for="reference-feature-icon">آیکن فیلتر</label><input id="reference-feature-icon" name="iconClass" class="form-control" dir="ltr" list="reference-feature-icons" pattern="bi-[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" value="bi-sliders" required/>
+                                <label class="form-label" for="reference-feature-icon">آیکن فیلتر</label><input id="reference-feature-icon" name="iconClass" class="form-control" dir="ltr" list="reference-feature-icons" pattern="bi-[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" value="bi-sliders" required/>
                                 <div class="form-text">یک آیکن Bootstrap انتخاب کنید یا کلاس آن را وارد کنید.</div>
                             </div>
                             <div class="modal-footer">
@@ -49,7 +49,7 @@
                             </div>
                             <div class="modal-body">
                                 <label class="form-label" for="reference-feature-icon-edit">کلاس آیکن فیلتر</label><input id="reference-feature-icon-edit" name="iconClass" class="form-control" dir="ltr" list="reference-feature-icons" pattern="bi-[a-z0-9]+(-[a-z0-9]+)*" maxlength="100" required/>
-                                <label class="form-label mt-3" for="reference-feature-columns">تعداد ستون فیلتر</label><select id="reference-feature-columns" name="filterColumns" class="form-select"><option value="1">تک‌ستونه</option><option value="2">دوستونه</option></select>
+                                <div data-reference-filter-columns><label class="form-label mt-3" for="reference-feature-columns">تعداد ستون فیلتر</label><select id="reference-feature-columns" name="filterColumns" class="form-select"><option value="1">تک‌ستونه</option><option value="2">دوستونه</option></select></div>
                                 <div class="form-text">یک آیکن Bootstrap انتخاب کنید یا کلاس آن را وارد کنید.</div>
                             </div>
                             <div class="modal-footer">
@@ -721,7 +721,6 @@
                     <label for="attribute-icon" class="form-label">کلاس آیکن (اختیاری)</label><input id="attribute-icon" name="icon" class="form-control mb-3" dir="ltr" maxlength="100" pattern="[a-z0-9-]*"/>
                     <label for="attribute-source" class="form-label">کلید منبع (اختیاری)</label><input id="attribute-source" name="sourceKey" class="form-control mb-3" maxlength="100" pattern="[A-Za-z][A-Za-z0-9_:-]*"/>
                     <label for="attribute-filter" class="form-label">کلید فیلتر (برای ویژگی قابل‌فیلتر اجباری)</label><input id="attribute-filter" name="filterKey" class="form-control mb-3" maxlength="100" pattern="[A-Za-z][A-Za-z0-9_-]*"/>
-                    <label for="attribute-filter-columns" class="form-label">تعداد ستون فیلتر</label><select id="attribute-filter-columns" name="filterColumns" class="form-select mb-3"><option value="1">تک‌ستونه</option><option value="2" selected>دوستونه</option></select>
                     <div class="form-check mb-2">
                         <input data-admin-switch role="switch" id="attribute-filterable" name="isFilterable" type="checkbox" class="form-check-input"/><label for="attribute-filterable" class="form-check-label">نمایش در فیلتر کاتالوگ</label>
                     </div>

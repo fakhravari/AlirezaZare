@@ -273,15 +273,15 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         return new CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus.Created, value.Id, value.Name);
     }
 
-    public async Task<bool> UpdateFeatureIconAsync(long featureId, string iconClass, byte filterColumns,
+    public async Task<bool> UpdateFeatureIconAsync(long featureId, string iconClass, byte? filterColumns,
         CancellationToken cancellationToken)
     {
         var feature =
             await db.StoreCatalogFeatures.SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null,
                 cancellationToken);
-        if (feature is null) return false;
+        if (feature is null || (filterColumns.HasValue && feature.Kind != 2)) return false;
         feature.IconClass = iconClass;
-        feature.FilterColumns = filterColumns;
+        if (filterColumns.HasValue) feature.FilterColumns = filterColumns.Value;
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }

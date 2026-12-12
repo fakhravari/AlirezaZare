@@ -168,7 +168,7 @@
                     });
                     const title = document.createElement("strong"); title.className = "admin-permission-name"; title.textContent = featurePathLabel(feature);
                     const editIcon = document.createElement("button"); editIcon.type = "button"; editIcon.className = "btn btn-sm btn-outline-secondary text-nowrap";
-                    editIcon.dataset.referenceEditIcon = String(feature.id); editIcon.dataset.iconClass = feature.iconClass || "bi-sliders"; editIcon.dataset.filterColumns = String(feature.filterColumns || 2); editIcon.textContent = "تنظیم فیلتر";
+                    editIcon.dataset.referenceEditIcon = String(feature.id); editIcon.dataset.iconClass = feature.iconClass || "bi-sliders"; editIcon.dataset.filterColumns = String(feature.filterColumns || 2); editIcon.dataset.featureKind = String(feature.kind); editIcon.textContent = feature.kind === 2 ? "تنظیم فیلتر" : "آیکن فیلتر";
                     const rename = document.createElement("button"); rename.type = "button"; rename.className = "btn btn-sm btn-outline-secondary";
                     rename.dataset.referenceRenameFeature = String(feature.id); rename.dataset.currentName = feature.name; rename.textContent = "ویرایش نام";
                     if (isColorFeature) { rename.disabled = true; rename.title = "نام ریشهٔ رنگ برای اتصال رنگ‌ها ثابت است."; }
@@ -2527,6 +2527,7 @@
             const form = manager.querySelector("[data-reference-feature-icon]");
             form.elements.featureId.value = editFeatureIcon.dataset.referenceEditIcon; form.elements.iconClass.value = editFeatureIcon.dataset.iconClass;
             form.elements.filterColumns.value = editFeatureIcon.dataset.filterColumns;
+            form.querySelector("[data-reference-filter-columns]").hidden = editFeatureIcon.dataset.featureKind !== "2";
             window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("reference-feature-icon-modal")).show();
             return;
         }
@@ -2818,7 +2819,6 @@
                 form.elements.sourceKey.value = attribute.sourceKey || "";
                 form.elements.filterKey.value = attribute.filterKey || "";
                 form.elements.isFilterable.checked = !!attribute.isFilterable;
-                form.elements.filterColumns.value = String(attribute.filterColumns || 2);
                 form.elements.isHighlight.checked = !!attribute.isHighlight;
                 window.bootstrap?.Modal?.getOrCreateInstance(document.getElementById("attribute-editor-modal")).show();
             }).catch(error => ui.notify(error.message || "دریافت ویژگی ناموفق بود.", "danger"))
@@ -3173,7 +3173,7 @@
             const manager = iconForm.closest("[data-catalog-feature-manager]"), button = iconForm.querySelector('[type="submit"]');
             const token = iconForm.querySelector('[name="__RequestVerificationToken"]')?.value || "";
             button.disabled = true;
-            void ui.getJson(`/api/admin/store/catalog-features/${encodeURIComponent(iconForm.elements.featureId.value)}/icon`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ iconClass: iconForm.elements.iconClass.value.trim(), filterColumns: Number(iconForm.elements.filterColumns.value) }) })
+            void ui.getJson(`/api/admin/store/catalog-features/${encodeURIComponent(iconForm.elements.featureId.value)}/icon`, { method: "PUT", headers: { "Content-Type": "application/json", RequestVerificationToken: token }, body: JSON.stringify({ iconClass: iconForm.elements.iconClass.value.trim(), filterColumns: iconForm.querySelector("[data-reference-filter-columns]").hidden ? null : Number(iconForm.elements.filterColumns.value) }) })
                 .then(result => { ui.notify(result.message, "success"); window.bootstrap?.Modal?.getInstance(document.getElementById("reference-feature-icon-modal"))?.hide(); return loadCatalogFeatureManager(manager.closest("[data-admin-page]")); })
                 .catch(error => ui.notify(error.message || "ذخیرهٔ آیکن ناموفق بود.", "danger"))
                 .finally(() => { button.disabled = false; });
@@ -3380,7 +3380,6 @@
                 sourceKey: attributeEditor.elements.sourceKey.value,
                 filterKey: attributeEditor.elements.filterKey.value,
                 isFilterable: attributeEditor.elements.isFilterable.checked,
-                filterColumns: Number(attributeEditor.elements.filterColumns.value),
                 isHighlight: attributeEditor.elements.isHighlight.checked
             };
             save.disabled = true;

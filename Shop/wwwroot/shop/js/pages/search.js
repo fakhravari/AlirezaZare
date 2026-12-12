@@ -368,11 +368,6 @@
     ((!offer.startsAtUtc || now >= Date.parse(offer.startsAtUtc)) &&
       (!offer.endsAtUtc || now < Date.parse(offer.endsAtUtc)));
   function buildFilters() {
-    for (const [key, slug] of [["brand", "brand"], ["category", "product-group"], ["color", "color"], ["availability", "availability"], ["sales-plan", "sales-plan"]]) {
-      const columns = attributeDefinitions[key]?.filterColumns;
-      const group = document.querySelector(`.filter-group[data-filter-slug="${slug}"]`);
-      if (group && (columns === 1 || columns === 2)) group.dataset.filterColumns = String(columns);
-    }
     Object.entries(filterConfig).forEach(([key, values]) => {
       const filterName = key === "brand" ? "برند" : "گروه محصول";
       const searchBox = ["brand", "type"].includes(key)
