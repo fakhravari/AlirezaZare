@@ -103,7 +103,7 @@ public sealed class StorePaidOrderDispatchData(ShopDbContext db, IWarehouseStock
                 : null;
             var type = await db.VoucherTypes.SingleOrDefaultAsync(x => x.IsSystemSalesDispatch && x.IsActive &&
                                                                        x.Direction == "I", ct);
-            var party = await db.WarehouseParties.SingleOrDefaultAsync(x => x.ExternalPartyKey == "STORE-SALES" &&
+            var party = await db.WarehouseParties.SingleOrDefaultAsync(x => x.Id == WarehouseParty.SystemSalesPartyId &&
                                                                             x.IsActive, ct);
             if (warehouse is null || type is null || party is null) return Fail("dispatch-config");
             long[] assigned = await db.WarehouseStockOwners.AsNoTracking().Where(x => x.IdWarehouse == warehouse.Id &&

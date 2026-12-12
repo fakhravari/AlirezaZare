@@ -39,6 +39,7 @@ public partial class ShopDbContext : DbContext
     public virtual DbSet<WarehouseUnit> WarehouseUnits { get; set; }
 
     public virtual DbSet<WarehouseParty> WarehouseParties { get; set; }
+    public virtual DbSet<WarehousePartyType> WarehousePartyTypes { get; set; }
 
     public virtual DbSet<WarehouseProductUnit> WarehouseProductUnits { get; set; }
 
@@ -185,6 +186,7 @@ public partial class ShopDbContext : DbContext
     public virtual DbSet<EmailVerificationCode> EmailVerificationCodes { get; set; }
 
     public virtual DbSet<AccountMessage> AccountMessages { get; set; }
+    public virtual DbSet<AccountMessageCategory> AccountMessageCategories { get; set; }
 
     public virtual DbSet<AccountGender> AccountGenders { get; set; }
 
@@ -719,6 +721,14 @@ public partial class ShopDbContext : DbContext
                     .IsUnique();
             });
 
+        modelBuilder.Entity<AccountMessageCategory>(entity =>
+        {
+            entity.ToTable("MessageCategory", "Account");
+            entity.HasKey(e => e.Code).HasName("PK_Account_MessageCategory");
+            entity.Property(e => e.Code).HasMaxLength(40);
+            entity.Property(e => e.Name).HasMaxLength(100);
+        });
+
         modelBuilder.Entity<AccountMessage>(
             entity =>
             {
@@ -760,6 +770,7 @@ public partial class ShopDbContext : DbContext
                     .HasForeignKey(e => e.IdProfile)
                     .OnDelete(DeleteBehavior.Cascade)
                     .HasConstraintName("FK_Account_Message_Profile");
+                entity.HasOne(e => e.CategoryReference).WithMany().HasForeignKey(e => e.Category).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Account_Message_Category");
             });
 
         modelBuilder.Entity<AccountPriceAlert>(
@@ -4432,6 +4443,16 @@ public partial class ShopDbContext : DbContext
                     .HasConstraintName("FK_Warehouse_Warehouse_Company");
             });
 
+        modelBuilder.Entity<WarehousePartyType>(entity =>
+        {
+            entity.ToTable("PartyType", "Warehouse");
+            entity.HasKey(e => e.Id).HasName("PK_Warehouse_PartyType");
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Code).HasColumnType("nvarchar(30)").HasMaxLength(30);
+            entity.HasIndex(e => e.Code).IsUnique().HasDatabaseName("UX_Warehouse_PartyType_Code");
+            entity.Property(e => e.Name).HasColumnType("nvarchar(100)").HasMaxLength(100);
+        });
+
         modelBuilder.Entity<WarehouseParty>(
             entity =>
             {
@@ -4441,10 +4462,9 @@ public partial class ShopDbContext : DbContext
                     table =>
                     {
                         table.HasCheckConstraint("CK_Warehouse_Party_Name_NotEmpty", "(len(ltrim(rtrim([Name])))>(0))");
-                        table.HasCheckConstraint("CK_Warehouse_Party_Type",
-                            "([PartyType]=N'Other' OR [PartyType]=N'Warehouse' OR [PartyType]=N'Organization' OR [PartyType]=N'Person')");
+                        table.HasCheckConstraint("CK_Warehouse_Party_SystemSalesActive", "([Id]<>(3) OR [IsActive]=(1))");
                         table.HasCheckConstraint("CK_Warehouse_Party_WarehouseLink",
-                            "([PartyType]=N'Warehouse' AND [IdWarehouse] IS NOT NULL OR [PartyType]<>N'Warehouse' AND [IdWarehouse] IS NULL)");
+                            "([IdPartyType]=(3) AND [IdWarehouse] IS NOT NULL OR [IdPartyType]<>(3) AND [IdWarehouse] IS NULL)");
                     });
                 entity.Property(e => e.Id)
                     .HasColumnType("bigint")
@@ -4453,9 +4473,6 @@ public partial class ShopDbContext : DbContext
                     .HasColumnType("datetime2(3)")
                     .ValueGeneratedOnAdd()
                     .HasDefaultValueSql("(sysutcdatetime())");
-                entity.Property(e => e.ExternalPartyKey)
-                    .HasColumnType("nvarchar(128)")
-                    .HasMaxLength(128);
                 entity.Property(e => e.IdWarehouse)
                     .HasColumnType("bigint");
                 entity.Property(e => e.IsActive)
@@ -4465,16 +4482,9 @@ public partial class ShopDbContext : DbContext
                 entity.Property(e => e.Name)
                     .HasColumnType("nvarchar(200)")
                     .HasMaxLength(200);
-                entity.Property(e => e.PartyType)
-                    .HasColumnType("nvarchar(30)")
-                    .HasMaxLength(30);
+                entity.HasOne(e => e.Type).WithMany().HasForeignKey(e => e.IdPartyType).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Warehouse_Party_PartyType");
                 entity.Property(e => e.UpdatedAtUtc)
                     .HasColumnType("datetime2(3)");
-
-                entity.HasIndex(e => e.ExternalPartyKey)
-                    .HasDatabaseName("UX_Warehouse_Party_ExternalKey")
-                    .IsUnique()
-                    .HasFilter("([ExternalPartyKey] IS NOT NULL)");
 
                 entity.HasIndex(e => e.IdWarehouse)
                     .HasDatabaseName("UX_Warehouse_Party_Warehouse")

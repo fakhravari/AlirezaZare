@@ -78,7 +78,7 @@
             types.length ? "انتخاب نوع سند" : "نوع سند مناسب تعریف نشده است", item => item.name, item => item.id);
         document.querySelector("[data-voucher-types-help]").hidden = types.length > 0;
         formWarehouse.onchange = () => updateVoucherOwners(formWarehouse.form);
-        fillSelect(document.querySelector("[data-voucher-parties]"), lookups.parties, "انتخاب مرجع", item => `${item.name} (${partyLabel(item.partyType)})`, item => item.id);
+        fillSelect(document.querySelector("[data-voucher-parties]"), lookups.parties, "انتخاب مرجع", item => `${item.name} (${item.partyTypeName || item.partyType})`, item => item.id);
         return true;
     }
 
@@ -94,10 +94,6 @@
         select.replaceChildren();
         option(select, "", emptyLabel);
         for (const item of items) option(select, value(item), label(item));
-    }
-
-    function partyLabel(value) {
-        return ({ Person: "شخص", Organization: "سازمان", Warehouse: "انبار", Other: "سایر" })[value] || value;
     }
 
     async function loadVouchers(page) {

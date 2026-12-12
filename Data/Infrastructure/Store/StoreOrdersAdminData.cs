@@ -56,7 +56,7 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
 
     public async Task<IReadOnlyList<PaymentBankData>> ReadPaymentBanksAsync(CancellationToken ct)
     {
-        return await db.StoreBanks.AsNoTracking().Where(x => x.IsActive && x.Code != "manualapproval")
+        return await db.StoreBanks.AsNoTracking().Where(x => x.IsActive)
             .OrderBy(x => x.Id).Select(x => new PaymentBankData(x.Id, x.NameFa)).ToArrayAsync(ct);
     }
 
@@ -97,7 +97,7 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
             return ManualPaymentStatus.Updated;
         }
 
-        if (!await db.StoreBanks.AnyAsync(x => x.Id == input.IdBank && x.IsActive && x.Code != "manualapproval", ct))
+        if (!await db.StoreBanks.AnyAsync(x => x.Id == input.IdBank && x.IsActive, ct))
             return ManualPaymentStatus.Invalid;
         bool activeAttempt = await payments.AnyAsync(x => x.IdTransaction != null, ct);
         if (activeAttempt) return ManualPaymentStatus.Conflict;
@@ -219,15 +219,15 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
                 StatusNameEn = x.StatusReference.NameEn,
                 StatusName = x.StatusReference.NameFa,
                 PaymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => p.Bank.Code).FirstOrDefault() ?? "",
                 IdBank = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => (long?)p.IdBank).FirstOrDefault(),
                 BankName = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => p.Bank.NameFa).FirstOrDefault(),
                 ItemCount = db.StoreCustomerOrderItems.Where(item => item.IdOrder == x.Id)
@@ -266,14 +266,14 @@ public sealed class StoreOrdersAdminData(ShopDbContext db) : IStoreOrdersAdminDa
                     .ThenByDescending(payment => payment.Id).Select(payment => payment.VerificationFailureReason)
                     .FirstOrDefault(),
                 PaymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => p.Bank.Code).FirstOrDefault() ?? "",
-                IdBank = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id).Where(p => p.Bank.Code != "manualapproval")
+                IdBank = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id).Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => (long?)p.IdBank).FirstOrDefault(),
                 BankName = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => p.Bank.NameFa).FirstOrDefault(),
                 ItemCount = db.StoreCustomerOrderItems.Where(item => item.IdOrder == x.Id)

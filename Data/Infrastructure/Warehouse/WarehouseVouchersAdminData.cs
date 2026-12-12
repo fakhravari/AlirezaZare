@@ -105,7 +105,7 @@ public sealed class WarehouseVouchersAdminData(
         if (!User.IsInRole("system.full-access"))
             partyQuery = partyQuery.Where(x => x.IdWarehouse == null || allowed.Contains(x.IdWarehouse.Value));
         var parties = await partyQuery.OrderBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.PartyType, x.IdWarehouse }).ToListAsync(cancellationToken);
+            .Select(x => new { x.Id, x.Name, PartyType = x.Type.Code, PartyTypeName = x.Type.Name, x.IdWarehouse }).ToListAsync(cancellationToken);
         var plans = await db.SalesPlanReferences.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.DisplayName)
             .Select(x => new { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IsRegular }).ToListAsync(cancellationToken);
         var units = await db.WarehouseProductUnits

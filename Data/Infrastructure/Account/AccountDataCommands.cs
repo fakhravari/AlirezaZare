@@ -119,7 +119,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
         return await db.AccountMessages.AsNoTracking()
             .Where(item => item.IdProfile == profileId).OrderByDescending(item => item.CreatedAtUtc)
             .ThenByDescending(item => item.Id)
-            .Select(item => new AccountMessageData(item.Id, item.Title, item.Category, item.Body, !item.IsRead,
+            .Select(item => new AccountMessageData(item.Id, item.Title, item.Category, item.CategoryReference.Name, item.Body, !item.IsRead,
                 item.CreatedAtUtc)).ToListAsync(cancellationToken);
     }
 

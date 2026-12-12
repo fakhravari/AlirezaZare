@@ -31,17 +31,27 @@ public sealed class WarehouseUnit
 
 public sealed class WarehouseParty
 {
+    public const long SystemSalesPartyId = 3;
+    public WarehousePartyType Type { get; set; } = null!;
     [JsonIgnore]
     public Warehouse? Warehouse { get; set; }
 
     public long Id { get; set; }
     public long? IdWarehouse { get; set; }
-    public string PartyType { get; set; } = "Other";
-    public string? ExternalPartyKey { get; set; }
+    public int IdPartyType { get; set; } = 4;
     public string Name { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
+}
+
+public sealed class WarehousePartyType
+{
+    public const int WarehouseId = 3;
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
 }
 
 public sealed class WarehouseProductUnit

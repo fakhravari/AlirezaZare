@@ -198,7 +198,7 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
             {
                 selectedAddressId = x.IdAddress,
                 paymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => p.Bank.Code).FirstOrDefault() ?? "zarinpal"
             })
@@ -214,11 +214,11 @@ public sealed class AccountStateQueryService(ShopDbContext db) : IAccountStateQu
                 StatusNameEn = x.StatusReference.NameEn,
                 StatusName = x.StatusReference.NameFa,
                 PaymentMethod = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => p.Bank.Code).FirstOrDefault(),
                 PaymentBankName = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)
-                    .Where(p => p.Bank.Code != "manualapproval")
+                    .Where(p => p.Bank.Code != "manualapproval" || p.IdStatus == OrderPaymentStatus.Paid)
                     .OrderByDescending(p => p.IdStatus == OrderPaymentStatus.Paid).ThenByDescending(p => p.Id)
                     .Select(p => p.Bank.NameFa).FirstOrDefault(),
                 PaymentStatusId = db.StoreOrderPayments.Where(p => p.IdOrder == x.Id)

@@ -731,6 +731,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 WarehouseParty? party =
                     await db.WarehouseParties.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
                 if (party is null) return Missing();
+                if (party.Id == WarehouseParty.SystemSalesPartyId) return Conflict(new { detail = "مرجع سیستمی فروش قابل غیرفعال‌کردن نیست." });
                 if (party.IdWarehouse.HasValue &&
                     !await CanAccessWarehouseAsync(party.IdWarehouse.Value, cancellationToken)) return Denied();
                 party.IsActive = false;
@@ -901,7 +902,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
 
                 StockOwnerInput? input = Parse<StockOwnerInput>(payload);
                 if (input is null || !ValidCodeName(input.StoreSalesPlanKey, input.DisplayName, 64, 200) ||
-                    input.IdStockOwnerType is not (1 or 2))
+                    !await db.WarehouseStockOwnerTypes.AnyAsync(type => type.Id == input.IdStockOwnerType, cancellationToken))
                     return Validation("کد، نام و نوع مالک معتبر الزامی است.");
 
                 if (!System.Text.RegularExpressions.Regex.IsMatch(input.StoreSalesPlanKey.Trim(),
@@ -1113,31 +1114,23 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             case "references":
             {
                 PartyInput? input = Parse<PartyInput>(payload);
-                if (input is null || !ValidCodeName(input.Name, input.Name, 200, 200)
-                                  || input.PartyType is not ("Person" or "Organization" or "Warehouse" or "Other")
-                                  || (input.ExternalPartyKey?.Trim().Length ?? 0) > 128)
+                if (input is null || !ValidCodeName(input.Name, input.Name, 200, 200))
                     return Validation("نوع و نام مرجع معتبر نیست.");
+                var partyType = await db.WarehousePartyTypes.SingleOrDefaultAsync(type => type.Code == input.PartyType, cancellationToken);
+                if (partyType is null) return Validation("نوع و نام مرجع معتبر نیست.");
 
-                long? linkedWarehouse = input.PartyType == "Warehouse" ? input.WarehouseId : null;
-                if (input.PartyType == "Warehouse" && (linkedWarehouse is null ||
+                long? linkedWarehouse = partyType.Id == WarehousePartyType.WarehouseId ? input.WarehouseId : null;
+                if (partyType.Id == WarehousePartyType.WarehouseId && (linkedWarehouse is null ||
                                                        !await db.Warehouses.AnyAsync(
                                                            x => x.Id == linkedWarehouse && x.IsActive,
                                                            cancellationToken)))
                     return Validation("برای مرجع انبار، انبار فعال را انتخاب کنید.");
 
-                string? externalPartyKey = string.IsNullOrWhiteSpace(input.ExternalPartyKey)
-                    ? null
-                    : input.ExternalPartyKey.Trim();
                 if (linkedWarehouse.HasValue && await db.WarehouseParties.AnyAsync(
                         party => party.IdWarehouse == linkedWarehouse.Value && (!id.HasValue || party.Id != id.Value),
                         cancellationToken))
                     return Conflict(new
                         { detail = "برای این انبار قبلاً مرجع ثبت شده است؛ همان مرجع را ویرایش کنید." });
-
-                if (externalPartyKey is not null && await db.WarehouseParties.AnyAsync(
-                        party => party.ExternalPartyKey == externalPartyKey && (!id.HasValue || party.Id != id.Value),
-                        cancellationToken))
-                    return Conflict(new { detail = "این شناسهٔ بیرونی قبلاً برای مرجع دیگری ثبت شده است." });
 
                 if (linkedWarehouse.HasValue &&
                     !await CanAccessWarehouseAsync(linkedWarehouse.Value, cancellationToken)) return Denied();
@@ -1147,12 +1140,13 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     : new WarehouseParty();
                 if (id.HasValue && entity is null) return Missing();
 
+                if (entity.Id == WarehouseParty.SystemSalesPartyId && !input.IsActive) return Conflict(new { detail = "مرجع سیستمی فروش قابل غیرفعال‌کردن نیست." });
+
                 if (entity.IdWarehouse.HasValue &&
                     !await CanAccessWarehouseAsync(entity.IdWarehouse.Value, cancellationToken)) return Denied();
 
                 entity.Name = input.Name.Trim();
-                entity.PartyType = input.PartyType;
-                entity.ExternalPartyKey = externalPartyKey;
+                entity.IdPartyType = partyType.Id;
                 entity.IdWarehouse = linkedWarehouse;
                 entity.IsActive = input.IsActive;
                 entity.UpdatedAtUtc = DateTime.UtcNow;
@@ -1475,7 +1469,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         if (User.IsInRole("system.full-access")) return true;
         if (string.Equals(section, "lookups", StringComparison.OrdinalIgnoreCase))
-            return new[] { "references", "product-units", "variants", "warehouses" }.Any(item =>
+            return new[] { "references", "product-units", "variants", "warehouses", "stock-owners" }.Any(item =>
                 User.HasClaim("admin_permission", $"Warehouse:Features:Index:{item}"));
         string feature = string.Equals(section, "unit-groups", StringComparison.OrdinalIgnoreCase)
             ? "units"
@@ -1698,7 +1692,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         }
 
         return Success(await query.OrderBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.PartyType, x.ExternalPartyKey, x.IdWarehouse, x.IsActive })
+            .Select(x => new { x.Id, x.Name, PartyType = x.Type.Code, PartyTypeName = x.Type.Name, x.IdWarehouse, x.IsActive })
             .ToListAsync(cancellationToken));
     }
 
@@ -1748,7 +1742,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         var owners = await db.SalesPlanReferences.AsNoTracking().OrderBy(x => x.DisplayName)
             .Select(x => new
-                { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IdStockOwnerType, x.IsActive, x.IsRegular })
+                { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IdStockOwnerType, StockOwnerTypeName = x.StockOwnerType.Name, x.IsActive, x.IsRegular })
             .ToListAsync(cancellationToken);
         var usedOwnerIds = (await GetUsedStockOwners().Where(x => x.IdStockOwnerType == 2).Select(x => x.Id)
             .ToListAsync(cancellationToken)).ToHashSet();
@@ -1767,6 +1761,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             owner.DisplayName,
             WarehouseLabel = labelsByOwner.GetValueOrDefault(owner.Id),
             owner.IdStockOwnerType,
+            owner.StockOwnerTypeName,
             owner.IsActive,
             CanDelete = owner.IdStockOwnerType == 2 && !owner.IsRegular && !usedOwnerIds.Contains(owner.Id),
             DeleteBlockReason = owner.IdStockOwnerType != 2 || owner.IsRegular
@@ -1857,7 +1852,10 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         var variantProducts = await db.Products.AsNoTracking().OrderBy(product => product.NameFa)
             .Select(product => new { product.Id, Name = product.NameFa }).ToListAsync(cancellationToken);
 
-        return Success(new { companies, warehouses, plans, units, products, variantProducts });
+        var partyTypes = await db.WarehousePartyTypes.AsNoTracking().OrderBy(type => type.SortOrder).ThenBy(type => type.Code)
+            .Select(type => new { type.Code, type.Name }).ToListAsync(cancellationToken);
+        var stockOwnerTypes = await db.WarehouseStockOwnerTypes.AsNoTracking().OrderBy(type => type.Id).Select(type => new { type.Id, type.Name }).ToListAsync(cancellationToken);
+        return Success(new { companies, warehouses, plans, units, products, variantProducts, partyTypes, stockOwnerTypes });
     }
 
     private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)
@@ -1947,7 +1945,6 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     private sealed record PartyInput(
         string Name,
         string PartyType,
-        string? ExternalPartyKey,
         long? WarehouseId,
         bool IsActive);
 
