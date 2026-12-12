@@ -67,7 +67,7 @@ public sealed class WarehouseVouchersAdminData(
                     x.document.IdParty, x.document.IdSalesPlanReference, x.document.Id,
                     x.document.VoucherDate, x.document.CreatedAtUtc,
                     x.document.StatusReference.Code, x.document.StatusReference.NameFa,
-                    x.warehouse.Company.Name + " / " + x.warehouse.Name + " (" + x.warehouse.Code + ")",
+                    x.warehouse.Company.Name + " / " + x.warehouse.Name,
                     x.type.Name, x.type.Direction, x.type.AffectsStock, x.type.IsSystemSalesDispatch,
                     x.type.IsSystemSalesDispatch &&
                     db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id) == db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id && order.IdStatus == CancellableOrderStatusId) &&

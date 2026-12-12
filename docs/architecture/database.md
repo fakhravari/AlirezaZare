@@ -2,6 +2,8 @@
 
 ## تطبیق جدول‌ها با مدل EF
 
+Migration `222-product-code-prefix.sql` ستون `Store.SiteSetting.ProductCodePrefix` را با مقدار اولیهٔ `bsp` اضافه می‌کند. این migration در ۱۲ دسامبر ۲۰۲۶ روی پایگاه پیکربندی‌شدهٔ `bsshopir_fakhravari` اجرا و ثبت marker و مقدار پیش‌فرض تنظیمات تأیید شد؛ وضعیت سایر پایگاه‌ها و استقرار برنامه جداگانه است. قرارداد کد کالا در [راهنمای کاتالوگ](../store/catalog.md) آمده است.
+
 در ۱۰ دسامبر ۲۰۲۶، بررسی فقط‌خواندنی اتصال پیکربندی‌شدهٔ `bsshopir_fakhravari` با `tests/DatabaseInventoryProbe` تعداد ۱۰۳ جدول قابل مشاهده یافت؛ هر ۱۰۳ جدول در مدل جاری `ShopDbContext` نگاشت دارند و هیچ جدول نگاشت‌نشده‌ای در این مشاهده یافت نشد. حساب بررسی مجوز `VIEW DEFINITION` در سطح پایگاه داشت. فهرست جدول‌ها، شمار تقریبی ردیف‌های partition، تعداد کلیدهای خارجی و وابستگی‌های SQL قابل مشاهده در `C:\AlirezaZare-build-artifacts\database-inventory\inventory.tsv` ثبت شده است. شمار ردیف و نبود وابستگی ثبت‌شده به‌تنهایی نشانهٔ بلااستفاده بودن نیست؛ SQL پویا، jobها، گزارش‌ها و مصرف‌کنندگان بیرونی ممکن است در این بررسی دیده نشوند.
 
 در جست‌وجوی نام `DbSet` و entity در کد اجرایی چهار جدول بدون فراخوانی مستقیم شناسایی شدند، اما نامزد حذف نیستند: `Store.SchemaMigration` و `Warehouse.SchemaMigration` سابقهٔ migration را نگه می‌دارند؛ `Store.ProductMediaType` و `Warehouse.StockOwnerType` جدول مرجع با کلید خارجی هستند. جدول‌های خالی `Account.ArticleFeedback`، `Account.CartAccessory`، `Account.EmailVerificationCode` و `Store.CategoryFeatureFilterSetting` نیز مسیر مصرف در برنامه دارند. در همین بررسی، جدول `Store.ProductSpecificationValue` وجود نداشت و marker مربوط به migration ۲۲۰ ثبت شده بود؛ وضعیت محیط‌های دیگر و برنامه‌های مستقر از این مشاهده معلوم نمی‌شود.

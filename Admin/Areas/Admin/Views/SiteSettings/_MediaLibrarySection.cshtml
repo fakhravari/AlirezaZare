@@ -12,6 +12,8 @@
     <div class="panel-body">
         <form class="visually-hidden" data-media-library-token>@Html.AntiForgeryToken()</form>
         <p class="text-muted">@Model.Description</p>
+        @if (Model.Kind != "identity")
+        {
         <form data-media-upload-form data-admin-confirm="فایل‌های انتخاب‌شده بارگذاری شوند؟" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <input type="hidden" name="kind" value="@Model.Kind"/>
@@ -30,6 +32,7 @@
             <button type="submit" class="btn btn-primary mt-3"><i class="fa fa-cloud-arrow-up me-1" aria-hidden="true"></i>بارگذاری @Model.Title</button>
             <div class="mt-2" data-media-upload-result role="status" aria-live="polite"></div>
         </form>
+        }
         <div class="admin-media-library mt-4" data-media-library-items aria-live="polite"></div>
         <p class="admin-data-status small text-muted mt-2" data-media-library-status role="status" aria-live="polite">در حال دریافت رسانه‌های موجود…</p>
     </div>

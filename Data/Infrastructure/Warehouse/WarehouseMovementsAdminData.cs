@@ -38,7 +38,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         var plans = await db.SalesPlanReferences.AsNoTracking()
             .Where(plan => plan.IsActive || usedPlans.Contains(plan.Id) || historicalPlans.Contains(plan.Id))
             .OrderBy(plan => plan.DisplayName).ThenBy(plan => plan.Id)
-            .Select(plan => new { id = plan.StoreSalesPlanKey, name = plan.DisplayName, isActive = plan.IsActive })
+            .Select(plan => new { id = plan.StoreSalesPlanKey, name = plan.DisplayName, isActive = plan.IsActive, isRegular = plan.IsRegular })
             .ToListAsync(cancellationToken);
         return Success(plans);
     }
@@ -101,9 +101,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
                     lineDetailsMovements.lineDetails.type.Direction,
                     lineDetailsMovements.lineDetails.type.AffectsStock,
                     WarehouseId = lineDetailsMovements.lineDetails.warehouse.Id,
-                    Warehouse = lineDetailsMovements.lineDetails.warehouse.Company.Name + " / " +
-                                lineDetailsMovements.lineDetails.warehouse.Name + " (" +
-                                lineDetailsMovements.lineDetails.warehouse.Code + ")",
+                    Warehouse = lineDetailsMovements.lineDetails.warehouse.Company.Name + " / " + lineDetailsMovements.lineDetails.warehouse.Name,
                     SalesPlan = lineDetailsMovements.lineDetails.planName,
                     SalesPlanKey = lineDetailsMovements.lineDetails.planKey,
                     lineDetailsMovements.lineDetails.line.ProductNameSnapshot,
@@ -239,7 +237,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         var grouped = query.GroupBy(x => new
         {
             WarehouseId = x.warehouse.Id,
-            Warehouse = x.warehouse.Company.Name + " / " + x.warehouse.Name + " (" + x.warehouse.Code + ")",
+            Warehouse = x.warehouse.Company.Name + " / " + x.warehouse.Name,
             ItemId = x.item.Id,
             Product = x.item.Product.NameFa,
             ProductKey = x.item.Product.ProductKey,
@@ -332,7 +330,7 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
                 (audit, warehouse) => new
                 {
                     audit,
-                    Warehouse = warehouse.Company.Name + " / " + warehouse.Name + " (" + warehouse.Code + ")"
+                    Warehouse = warehouse.Company.Name + " / " + warehouse.Name
                 });
         if (!User.IsInRole("system.full-access"))
         {

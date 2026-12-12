@@ -1121,11 +1121,9 @@ public sealed class StoreCatalogAdminData(
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        string key = input.Key?.Trim() ?? "",
-            name = input.Name?.Trim() ?? "",
+        string name = input.Name?.Trim() ?? "",
             english = input.EnglishName?.Trim() ?? "";
-        if (key.Length > 100 ||
-            name.Length is < 1 or > 300 || english.Length is < 1 or > 300 || input.BrandId < 1 ||
+        if (name.Length is < 1 or > 300 || english.Length is < 1 or > 300 || input.BrandId < 1 ||
             input.CategoryId < 1 || input.UnitId < 1 ||
             !ValidUnitConversions(input.UnitConversions, input.UnitId) || input.PriceAmount < 0 ||
             input.PriceAmount > 9007199254740991m || input.PriceAmount != decimal.Truncate(input.PriceAmount) ||
@@ -1137,7 +1135,9 @@ public sealed class StoreCatalogAdminData(
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         long id = await db.Products.Select(x => (long?)x.Id).MaxAsync(cancellationToken) is long maxId ? maxId + 1 : 1;
         if (id > int.MaxValue) return Conflict(new { title = "ظرفیت شناسهٔ کالا تکمیل شده است." });
-        if (key.Length == 0) key = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string? prefix = await db.StoreSiteIdentities.Where(x => x.Id == 1).Select(x => x.ProductCodePrefix).SingleOrDefaultAsync(cancellationToken);
+        if (string.IsNullOrEmpty(prefix)) return Conflict(new { title = "پیشوند کد کالا در تنظیمات سایت ثبت نشده است." });
+        string key = $"{prefix}-{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         string slug = $"product-{id}";
         while (await db.Products.AnyAsync(x => x.Slug == slug, cancellationToken))
             slug = $"product-{id}-{Guid.NewGuid():N}";
@@ -1152,7 +1152,8 @@ public sealed class StoreCatalogAdminData(
             new[] { input.UnitId }.Concat(input.UnitConversions?.Select(
                 x => { return x.UnitId; }) ?? []), cancellationToken);
         bool duplicate = await db.Products.AnyAsync(x => x.ProductKey == key, cancellationToken);
-        if (!validCategory || !validBrand || !validUnits || duplicate)
+        if (duplicate) return Conflict(new { title = "کد خودکار کالا قبلاً ثبت شده است؛ پیشوند کد کالا را در تنظیمات سایت تغییر دهید." });
+        if (!validCategory || !validBrand || !validUnits)
             return Conflict(new { title = "برند، دسته یا واحد معتبر نیست یا شناسه و کد قبلاً ثبت شده‌اند." });
 
         db.Products.Add(new Shop.Data.Domain.Warehouse.Entities.WarehouseProduct

@@ -91,7 +91,7 @@
                 }
                 if (key === "warehouseLabel") value = page.dataset.definitionSection === "stock-owners"
                     ? (item.warehouseLabel || "بدون تخصیص به انبار")
-                    : `${item.companyName} / ${item.name} (${item.code})`;
+                    : `${item.companyName} / ${item.name}`;
                 if (format === "active" && page.dataset.definitionSection === "voucher-types") {
                     const cell = element("td", null, "text-center");
                     const switchLabel = element("label", null, "d-inline-flex align-items-center gap-2 mb-0");
@@ -767,7 +767,7 @@
         const fill = (select, rows, label) => { select.replaceChildren(); for (const row of rows) { const option = element("option", label(row)); option.value = row.id; select.append(option); } };
         fill(form.elements.companyId, data.companies, item => item.name);
         const company = form.elements.companyId, warehouse = form.elements.warehouseId;
-        const fillWarehouses = () => fill(warehouse, data.warehouses.filter(item => item.idCompany === Number(company.value)), item => `${item.companyName || data.companies.find(companyItem => companyItem.id === item.idCompany)?.name || "—"} / ${item.name} (${item.code})`);
+        const fillWarehouses = () => fill(warehouse, data.warehouses.filter(item => item.idCompany === Number(company.value)), item => `${item.companyName || data.companies.find(companyItem => companyItem.id === item.idCompany)?.name || "—"} / ${item.name}`);
         company.onchange = fillWarehouses; fillWarehouses();
         fill(form.elements.salesPlanId, data.plans, item => item.displayName);
         const rows = page.querySelector("[data-mapping-rows]"), warehouseFilter = page.querySelector("[data-mapping-warehouse-filter]");
@@ -776,7 +776,7 @@
         warehouseFilter.options[0].value = "";
         for (const item of data.warehouses) {
             const companyName = item.companyName || data.companies.find(companyItem => companyItem.id === item.idCompany)?.name || "—";
-            const option = element("option", `${companyName} / ${item.name} (${item.code})`);
+            const option = element("option", `${companyName} / ${item.name}`);
             option.value = item.id;
             warehouseFilter.append(option);
         }
@@ -791,7 +791,7 @@
                 if (!warehouseRow || !planRow) continue;
                 const companyRow = data.companies.find(item => item.id === warehouseRow.idCompany);
                 const row = element("tr"); row.dataset.adminGroupKey = String(link.idWarehouse);
-                row.append(element("td", `${companyRow?.name || "—"} / ${warehouseRow.name} (${warehouseRow.code})`), element("td", planRow.displayName), element("td", link.isDefault ? "پیش‌فرض" : ""));
+                row.append(element("td", `${companyRow?.name || "—"} / ${warehouseRow.name}`), element("td", planRow.displayName), element("td", link.isDefault ? "پیش‌فرض" : ""));
                 const actions = element("td"), remove = actionButton("حذف اتصال", "fa-link-slash", "btn btn-sm btn-outline-danger");
                 remove.dataset.adminConfirm = "اتصال این مالک به انبار حذف شود؟";
                 remove.addEventListener("click", async () => {

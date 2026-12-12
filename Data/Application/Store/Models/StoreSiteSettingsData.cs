@@ -5,6 +5,7 @@ public sealed class StoreSiteSettingsData
     public string DisplayName { get; set; } = "";
     public string StoreName { get; set; } = "";
     public string VisualBrandName { get; set; } = "";
+    public string ProductCodePrefix { get; set; } = "bsp";
     public string SupportPhoneDisplay { get; set; } = "";
     public string SupportPhoneUri { get; set; } = "";
     public string WhatsAppNumber { get; set; } = "";

@@ -67,10 +67,12 @@
         formWarehouse.replaceChildren();
         option(formWarehouse, "", "انتخاب انبار");
         for (const warehouse of lookups.warehouses) {
-            const label = `${warehouse.companyName} / ${warehouse.name} (${warehouse.code})`;
+            const label = `${warehouse.companyName} / ${warehouse.name}`;
             option(filterWarehouse, warehouse.id, label);
             option(formWarehouse, warehouse.id, label);
         }
+        const salesWarehouse = lookups.warehouses.find(warehouse => warehouse.isSalesWarehouse && warehouse.isActive !== false);
+        if (salesWarehouse) { filterWarehouse.querySelector(`option[value="${salesWarehouse.id}"]`).defaultSelected = true; filterWarehouse.value = String(salesWarehouse.id); }
         const types = filteredTypes(page);
         fillSelect(document.querySelector("[data-voucher-types]"), types,
             types.length ? "انتخاب نوع سند" : "نوع سند مناسب تعریف نشده است", item => item.name, item => item.id);

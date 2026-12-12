@@ -3356,6 +3356,7 @@ public partial class ShopDbContext : DbContext
                 entity.Property(e => e.DisplayName)
                     .HasColumnType("nvarchar(160)")
                     .HasMaxLength(160);
+                entity.Property(e => e.ProductCodePrefix).HasColumnType("varchar(20)").HasMaxLength(20).IsUnicode(false).HasDefaultValue("bsp");
                 entity.Property(e => e.EmailVerificationCodeLifetimeMinutes)
                     .HasColumnType("int")
                     .ValueGeneratedOnAdd()

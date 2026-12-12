@@ -1659,6 +1659,11 @@ window.HNUI.ready(() => window.HNUI.mount("commerce", document, () => {
                 const baseAmount = currentPlanBaseAmount();
                 const inventoryVariant = selectedInventoryVariant();
                 const selectionRequired = hasWarehouseVariants && !inventoryVariant;
+                const productCode = productView.querySelector(".product-detail-image-code");
+                if (productCode) {
+                    productCode.dir = "ltr";
+                    productCode.lastChild.textContent = ` ${p.code}${inventoryVariant ? `/v${inventoryVariant.variantId}` : ""}`;
+                }
                 const variantDisabled = inventoryVariant?.disabledSalesPlanIds?.includes(selectedSalesPlanId) === true;
                 const unavailablePriceText = variantDisabled ? "این تنوع در طرح فروش غیرفعال است" : "قیمت این تنوع ثبت نشده";
                 const selectionMessage = inventoryVariants.length ? "ابتدا تنوع را انتخاب کنید" : "تنوع قابل عرضه موجود نیست";

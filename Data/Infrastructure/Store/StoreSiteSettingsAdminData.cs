@@ -15,7 +15,7 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
             ? null
             : new StoreSiteSettingsData
             {
-                DisplayName = x.DisplayName, StoreName = x.StoreName, VisualBrandName = x.VisualBrandName,
+                DisplayName = x.DisplayName, StoreName = x.StoreName, VisualBrandName = x.VisualBrandName, ProductCodePrefix = x.ProductCodePrefix,
                 SupportPhoneDisplay = x.SupportPhoneDisplay, SupportPhoneUri = x.SupportPhoneUri,
                 WhatsAppNumber = x.WhatsAppNumber, PublicEmail = x.PublicEmail, MediaCdnBaseUrl = x.MediaCdnBaseUrl,
                 FooterDescription = x.FooterDescription, InstagramUrl = x.InstagramUrl, TelegramUrl = x.TelegramUrl,
@@ -35,7 +35,7 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
         return await db.Warehouses.AsNoTracking()
             .Where(w => w.IsActive && w.IsSalesWarehouse && w.Company.IsActive)
             .OrderBy(w => w.Company.Name).ThenBy(w => w.Name)
-            .Select(w => new StoreSalesWarehouseData(w.Id, w.Company.Name + " / " + w.Name + " (" + w.Code + ")"))
+            .Select(w => new StoreSalesWarehouseData(w.Id, w.Company.Name + " / " + w.Name))
             .ToListAsync(cancellationToken);
     }
 
@@ -51,6 +51,7 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
         settings.DisplayName = model.DisplayName;
         settings.StoreName = model.StoreName;
         settings.VisualBrandName = model.VisualBrandName;
+        settings.ProductCodePrefix = model.ProductCodePrefix;
         settings.SupportPhoneDisplay = model.SupportPhoneDisplay;
         settings.SupportPhoneUri = model.SupportPhoneUri;
         settings.WhatsAppNumber = model.WhatsAppNumber;

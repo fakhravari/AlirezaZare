@@ -67,7 +67,7 @@ public sealed class StoreVariantPricesAdminData(
         return Success(await db.SalesPlanReferences.AsNoTracking()
             .Where(x => x.IdStockOwnerType == 1 && (offersOnly ? !x.IsRegular : x.IsActive))
             .OrderBy(x => x.DisplayName).ThenBy(x => x.Id)
-            .Select(x => new { x.Id, x.DisplayName, x.StoreSalesPlanKey })
+            .Select(x => new { x.Id, x.DisplayName, x.StoreSalesPlanKey, x.IsRegular })
             .ToListAsync(cancellationToken));
     }
 

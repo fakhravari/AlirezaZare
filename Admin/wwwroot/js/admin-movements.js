@@ -143,9 +143,14 @@
                 get("/api/admin/warehouse/movements/plans")
             ]);
             const select = page.querySelector("[name=warehouseId]");
-            for (const warehouse of warehouses) { const option = el("option", `${warehouse.companyName} / ${warehouse.name} (${warehouse.code})`); option.value = warehouse.id; select.append(option); }
+            const salesWarehouse = warehouses.find(warehouse => warehouse.isSalesWarehouse && warehouse.isActive);
+            for (const warehouse of warehouses) { const option = el("option", `${warehouse.companyName} / ${warehouse.name}`); option.value = warehouse.id; option.defaultSelected = warehouse.id === salesWarehouse?.id; select.append(option); }
             const salesPlan = page.querySelector("[name=salesPlan]");
-            for (const plan of plans) { const option = el("option", `${plan.name} (${plan.id})${plan.isActive === false ? " — غیرفعال" : ""}`); option.value = plan.id; salesPlan.append(option); }
+            for (const plan of plans) { const option = el("option", `${plan.name} (${plan.id})${plan.isActive === false ? " — غیرفعال" : ""}`); option.value = plan.id; option.defaultSelected = plan.isRegular && plan.isActive; salesPlan.append(option); }
+            if (salesWarehouse) select.value = String(salesWarehouse.id);
+            const regular = plans.find(plan => plan.isRegular && plan.isActive);
+            if (regular) salesPlan.value = regular.id;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
             salesPlan.dispatchEvent(new Event("change", { bubbles: true }));
             if (!["stock", "summary", "audit"].includes(page.dataset.mode)) page.dataset.mode = "stock";
             page.querySelector("[name=productId]").disabled = false;
