@@ -11,22 +11,27 @@ namespace Shop.Data.Infrastructure.Store;
 
 public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCatalogFeaturesAdminData
 {
+    public async Task<IReadOnlyList<CatalogFeatureKindData>> ReadKindsAsync(CancellationToken cancellationToken)
+    {
+        return await db.Set<StoreCatalogFeatureKind>().AsNoTracking().OrderBy(kind => kind.SortOrder).ThenBy(kind => kind.Id).Select(kind => new CatalogFeatureKindData(kind.Id, kind.Name, kind.IsPriceVariant, kind.MaxFeatureNameLength, kind.MaxValueNameLength)).ToListAsync(cancellationToken);
+    }
+
     public async Task<CatalogFeatureRenameStatus> RenameFeatureAsync(long featureId, string name,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
         var feature =
-            await db.StoreCatalogFeatures.SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null,
+            await db.StoreCatalogFeatures.Include(x => x.KindReference).SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null,
                 cancellationToken);
         if (feature is null) return CatalogFeatureRenameStatus.NotFound;
-        if (name.Length < 1 || name.Length > (feature.Kind == StoreCatalogFeatureKinds.PriceVariant ? 80 : 200))
+        if (name.Length < 1 || name.Length > feature.KindReference.MaxFeatureNameLength)
             return CatalogFeatureRenameStatus.InvalidName;
         if (IsColorFeature(feature) && !IsColorFeatureName(name))
             return CatalogFeatureRenameStatus.InvalidMetadata;
         if (await db.StoreCatalogFeatures.AnyAsync(x => x.Id != featureId && x.Kind == feature.Kind && x.Name == name,
                 cancellationToken)) return CatalogFeatureRenameStatus.Duplicate;
-        if (feature.Kind == StoreCatalogFeatureKinds.PriceVariant)
+        if (feature.KindReference.IsPriceVariant)
         {
             var attributeIds = await db.StoreVariantCatalogFeatureValues.AsNoTracking()
                 .SelectMany(selected => selected.ProductVariant.AttributeValues, (selected, oldLink) => new { selected, oldLink })
@@ -55,12 +60,12 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,
             cancellationToken);
         var feature =
-            await db.StoreCatalogFeatures.SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null,
+            await db.StoreCatalogFeatures.Include(x => x.KindReference).SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null,
                 cancellationToken);
         var value = await db.StoreCatalogFeatures.SingleOrDefaultAsync(x => x.Id == valueId && x.IdParent == featureId,
             cancellationToken);
         if (feature is null || value is null) return CatalogFeatureRenameStatus.NotFound;
-        if (name.Length < 1 || name.Length > (feature.Kind == StoreCatalogFeatureKinds.PriceVariant ? 100 : 300))
+        if (name.Length < 1 || name.Length > feature.KindReference.MaxValueNameLength)
             return CatalogFeatureRenameStatus.InvalidName;
         if (await db.StoreCatalogFeatures.AnyAsync(x => x.Id != valueId && x.Kind == feature.Kind && x.Name == name,
                 cancellationToken)) return CatalogFeatureRenameStatus.Duplicate;
@@ -76,7 +81,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             value.HexCode = hexCode!.Trim().ToUpperInvariant();
         }
 
-        if (feature.Kind == StoreCatalogFeatureKinds.PriceVariant)
+        if (feature.KindReference.IsPriceVariant)
         {
             var valueIds = await db.StoreVariantCatalogFeatureValues.AsNoTracking()
                 .SelectMany(selected => selected.ProductVariant.AttributeValues, (selected, oldLink) => new { selected, oldLink })
@@ -171,11 +176,11 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .Select(x => { return x.ValueId; }).Distinct().ToArray();
         var valid = await db.StoreCatalogFeatures.AsNoTracking()
             .Where(value => valueIds.Contains(value.Id) && value.IdParent != null && value.IsActive &&
-                            value.Parent!.IsActive && value.Parent.Kind == StoreCatalogFeatureKinds.Display)
-            .Select(value => new { value.Id, FeatureId = value.IdParent })
-            .ToDictionaryAsync(row => row.Id, row => row.FeatureId!.Value, cancellationToken);
-        if (selections.Any(x => { return !allowed.Contains(x.FeatureId) || !valid.TryGetValue(x.ValueId, out long featureId) ||
-                       featureId != x.FeatureId; }))
+                            value.Parent!.IsActive && !value.Parent.KindReference.IsPriceVariant)
+            .Select(value => new { value.Id, FeatureId = value.IdParent, value.Kind })
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
+        if (selections.Any(x => { return !allowed.Contains(x.FeatureId) || !valid.TryGetValue(x.ValueId, out var value) ||
+                       value.FeatureId != x.FeatureId; }))
             return SaveProductFeaturesStatus.InvalidSelections;
         var existing = await db.StoreProductCatalogFeatureValues.Where(x => x.IdProduct == productId)
             .ToListAsync(cancellationToken);
@@ -194,7 +199,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
             .Select(x =>
             {
                 return new StoreProductCatalogFeatureValue
-                    { IdProduct = productId, IdFeature = x.FeatureId, IdFeatureValue = x.ValueId };
+                    { IdProduct = productId, IdFeature = x.FeatureId, IdFeatureValue = x.ValueId, Kind = valid[x.ValueId].Kind };
             }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -228,11 +233,11 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         string? valueKey, string? nameEn, string? hexCode,
         CancellationToken cancellationToken)
     {
-        var feature = await db.StoreCatalogFeatures.AsNoTracking()
+        var feature = await db.StoreCatalogFeatures.AsNoTracking().Include(x => x.KindReference)
             .SingleOrDefaultAsync(x => x.Id == featureId && x.IdParent == null && x.IsActive, cancellationToken);
         if (feature is null)
             return new CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus.NotFound, 0, name);
-        if (feature.Kind == StoreCatalogFeatureKinds.PriceVariant && name.Length > 100)
+        if (name.Length > feature.KindReference.MaxValueNameLength)
             return new CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus.TooLong, 0, name);
         bool isColor = IsColorFeature(feature);
         if (isColor && !IsValidColorMetadata(valueKey, nameEn, hexCode))
@@ -400,7 +405,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         if (ids.Distinct().Count() != ids.Length) return SaveCategoryFeaturesStatus.InvalidFeatures;
         int valid = await db.StoreCategoryCatalogFeatures
             .Where(link => chain.Contains(link.IdCategory) && ids.Contains(link.IdFeature) &&
-                           link.Feature.IdParent == null && link.Feature.IsActive && link.Feature.Kind == StoreCatalogFeatureKinds.Display)
+                           link.Feature.IdParent == null && link.Feature.IsActive && !link.Feature.KindReference.IsPriceVariant)
             .Select(link => link.Feature.Id)
             .Distinct().CountAsync(cancellationToken);
         if (valid != ids.Length) return SaveCategoryFeaturesStatus.InvalidFeatures;
@@ -457,8 +462,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
 
     private static bool IsColorFeature(StoreCatalogFeature feature)
     {
-        return (feature.Kind is StoreCatalogFeatureKinds.PriceVariant or StoreCatalogFeatureKinds.Display) &&
-               IsColorFeatureName(feature.Name);
+        return IsColorFeatureName(feature.Name);
     }
 
     private static bool IsColorFeatureName(string? name)

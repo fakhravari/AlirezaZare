@@ -12,8 +12,7 @@ test('catalog feature manager creates and edits color metadata', { skip: !exists
   await page.setContent(`<div dir="rtl" data-admin-page="catalog" data-admin-section="attributes" data-admin-api="/api/admin/store/catalog/attributes">
     <form data-admin-filter><input name="q"></form><div data-admin-status></div><span data-admin-count></span><div data-admin-results></div><div data-admin-pagination></div>
     <section data-catalog-feature-manager><input name="__RequestVerificationToken" value="token"><div data-feature-manager-status></div>
-      <div data-reference-feature-list="1"></div><form data-reference-feature-create><input name="kind" value="1"><input name="name"><button type="submit">add</button></form>
-      <div data-reference-feature-list="2"></div><form data-reference-feature-create><input name="kind" value="2"><input name="name"><button type="submit">add</button></form>
+      <div data-reference-feature-kinds></div><form data-reference-feature-create><input name="kind" value="1"><input name="name"><button type="submit">add</button></form>
     </section></div>`);
   await page.evaluate(() => {
     window.calls = [];
@@ -27,6 +26,7 @@ test('catalog feature manager creates and edits color metadata', { skip: !exists
       const url = String(input);
       window.calls.push({ url, method: options?.method || 'GET', body: options?.body });
       if (url.includes('/catalog/attributes')) return { items: [], total: 0, page: 1, pageSize: 50 };
+      if (url.endsWith('/catalog-features/kinds')) return [{id: 1, name: 'تنوع قیمتی'}, {id: 2, name: 'ویژگی نمایشی'}];
       if (url.endsWith('/catalog-features') && (options?.method || 'GET') === 'GET') return window.features;
       if (options?.method === 'POST' && url.endsWith('/2/values')) {
         const body = JSON.parse(options.body);

@@ -21,7 +21,7 @@ public sealed class ProductFeedbackApiController(IProductFeedbackRepository feed
     [HttpGet("{type}")]
     public async Task<IActionResult> List(int productId, string type, CancellationToken cancellationToken)
     {
-        if (!IsValidType(type)) return BadRequest(new { code = "invalid-feedback-type" });
+        if (await feedback.ReadTypeAsync(type, cancellationToken) is null) return BadRequest(new { code = "invalid-feedback-type" });
 
         ProductFeedbackSnapshot? snapshot = await feedback.ReadAsync(productId, type, ProfileId, cancellationToken);
 
@@ -33,15 +33,16 @@ public sealed class ProductFeedbackApiController(IProductFeedbackRepository feed
     public async Task<IActionResult> Submit(int productId, string type, [FromBody] FeedbackRequest request,
         CancellationToken cancellationToken)
     {
-        if (!IsValidType(type)) return BadRequest(new { code = "invalid-feedback-type" });
+        var feedbackType = await feedback.ReadTypeAsync(type, cancellationToken);
+        if (feedbackType is null) return BadRequest(new { code = "invalid-feedback-type" });
 
         string name = (request.Name ?? string.Empty).Trim();
         string text = (request.Text ?? string.Empty).Trim();
-        int maxTextLength = type == "reviews" ? 800 : 600;
+        int maxTextLength = feedbackType.MaxTextLength;
         if (name.Length is < 5 or > 80 || name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 2 ||
             text.Length is < 1 || text.Length > maxTextLength ||
-            type == "reviews" && request.Rating is not (>= 1 and <= 5) ||
-            type == "questions" && request.Rating is not null)
+            feedbackType.RequiresRating && request.Rating is not (>= 1 and <= 5) ||
+            !feedbackType.RequiresRating && request.Rating is not null)
             return BadRequest(new { code = "invalid-feedback" });
 
         decimal? id =
@@ -59,30 +60,26 @@ public sealed class ProductFeedbackApiController(IProductFeedbackRepository feed
     public async Task<IActionResult> ImportLegacy(int productId, string type,
         [FromBody] LegacyFeedbackRequest request, CancellationToken cancellationToken)
     {
-        if (!IsValidType(type) || request.Items is null || request.Items.Count is < 1 or > 50)
+        var feedbackType = await feedback.ReadTypeAsync(type, cancellationToken);
+        if (feedbackType is null || request.Items is null || request.Items.Count is < 1 or > 50)
             return BadRequest(new { code = "invalid-feedback-import" });
 
-        int maxTextLength = type == "reviews" ? 800 : 600;
+        int maxTextLength = feedbackType.MaxTextLength;
         if (request.Items.Any(
                 item => { return item is null || (item.Name?.Trim().Length ?? 0) is < 5 or > 80 ||
                            item.Name!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 2 ||
                            (item.Text?.Trim().Length ?? 0) is < 1 ||
                            item.Text!.Trim().Length > maxTextLength ||
-                           type == "reviews" && item.Rating is not (>= 1 and <= 5); }))
+                           feedbackType.RequiresRating && item.Rating is not (>= 1 and <= 5); }))
             return BadRequest(new { code = "invalid-feedback-import" });
 
         ProductFeedbackLegacyItem[] items = request.Items.Select(
             item => { return new ProductFeedbackLegacyItem(item.Name!.Trim(), item.Text!.Trim(),
-                    type == "reviews" ? item.Rating : null, item.CreatedAt); }).ToArray();
+                    feedbackType.RequiresRating ? item.Rating : null, item.CreatedAt); }).ToArray();
         int? imported = await feedback.ImportLegacyAsync(productId, ProfileId, type, items, cancellationToken);
         if (!imported.HasValue) return NotFound();
 
         return Ok(new { saved = true, imported });
-    }
-
-    private static bool IsValidType(string type)
-    {
-        return type is "reviews" or "questions";
     }
 
     public sealed record FeedbackRequest(string? Name, string? Text, byte? Rating);

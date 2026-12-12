@@ -85,8 +85,8 @@
     function filteredTypes(page) {
         const feature = page.dataset.voucherFeature;
         let types = lookups.types.filter(type => !type.isSystemSalesDispatch);
-        if (feature === "receipts") types = types.filter(type => type.direction === "R");
-        if (feature === "dispatches") types = types.filter(type => type.direction === "I");
+        if (feature === "receipts") types = types.filter(type => type.stockMultiplier === 1);
+        if (feature === "dispatches") types = types.filter(type => type.stockMultiplier === -1);
         return types;
     }
 
@@ -107,8 +107,10 @@
         }
         query.set("page", String(pageNumber));
         query.set("pageSize", "50");
-        if (page.dataset.voucherFeature === "receipts") query.set("direction", "R");
-        if (page.dataset.voucherFeature === "dispatches") query.set("direction", "I");
+        const multiplier = page.dataset.voucherFeature === "receipts" ? 1 : page.dataset.voucherFeature === "dispatches" ? -1 : null;
+        const direction = (lookups.directions || []).find(item => item.stockMultiplier === multiplier);
+        if (multiplier !== null && !direction) { status(page, "جهت سند در جدول مرجع تعریف نشده است.", true); return; }
+        if (direction) query.set("direction", direction.code);
         try {
             const result = await send(`${page.dataset.api}?${query}`);
             if (serial !== requestSerial) return;

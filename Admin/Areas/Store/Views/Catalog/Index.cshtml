@@ -7,9 +7,9 @@
     @await Html.PartialAsync("_AdminPageIntro", ((string)ViewData["Title"]!, (string)ViewData["Description"]!))
     @if (catalogSection == "attributes" && (User.IsInRole("system.full-access") || User.HasClaim("admin_permission", "Store:Catalog:Attributes")))
     {
-        <section class="panel panel-inverse mb-3" data-catalog-feature-manager>
+        <section class="panel panel-inverse mb-3" data-catalog-feature-manager data-selected-kind="@catalogFeatureKind">
             <div class="panel-heading">
-                <h2 class="panel-title">مرجع ویژگی‌های کالا@(catalogFeatureKind is null ? "" : $" | {(catalogFeatureKind == 1 ? "تنوع قیمتی" : "ویژگی نمایشی")}")</h2>
+                <h2 class="panel-title">مرجع ویژگی‌های کالا</h2>
                 <button class="btn btn-xs btn-icon btn-default" type="button" data-feature-manager-refresh aria-label="بارگذاری دوبارهٔ مرجع ویژگی‌ها">
                     <i class="fa fa-rotate" aria-hidden="true"></i>
                 </button>
@@ -18,24 +18,11 @@
                 @Html.AntiForgeryToken()
                 <p class="text-muted">نام و مقدار ویژگی‌ها در یک مرجع نگهداری می‌شوند؛ سپس در دسته‌ها تخصیص می‌یابند و ویژگی‌های دستهٔ والد به زیر‌دسته ارث می‌رسد.</p>
                 <div class="small text-muted mb-3" data-feature-manager-status role="status" aria-live="polite">در حال دریافت مرجع ویژگی‌ها…</div>
-                <div class="row g-3">
-                    @foreach (var kind in new[] { (Id: 1, Title: "تنوع قیمتی"), (Id: 2, Title: "ویژگی نمایشی و جست‌وجو") }.Where(kind => catalogFeatureKind is null || kind.Id == catalogFeatureKind))
-                    {
-                        <div class="col-lg-12">
-                            <section class="border rounded p-3 h-100" data-reference-feature-kind="@kind.Id">
-                                <h3 class="h5">@kind.Title</h3>
-                                <div class="d-flex justify-content-end mb-2">
-                                    <button class="btn btn-outline-primary" type="button" data-reference-feature-open="@kind.Id"><i class="fa fa-plus me-1" aria-hidden="true"></i>افزودن ویژگی</button>
-                                </div>
-                                <div class="admin-permission-tree overflow-auto border rounded mb-3 p-2" data-reference-feature-list="@kind.Id" role="tree" aria-label="درخت @kind.Title"></div>
-                            </section>
-                        </div>
-                    }
-                </div>
+                <div class="row g-3" data-reference-feature-kinds></div>
                 <div class="modal fade" id="reference-feature-create-modal" tabindex="-1" aria-labelledby="reference-feature-create-title" aria-hidden="true">
                     <div class="modal-dialog">
                         <form class="modal-content" data-reference-feature-create data-admin-confirm="ویژگی جدید ثبت شود؟">
-                            @Html.AntiForgeryToken()<input type="hidden" name="kind" value="@(catalogFeatureKind ?? 1)"/>
+                            @Html.AntiForgeryToken()<input type="hidden" name="kind" value="@catalogFeatureKind"/>
                             <div class="modal-header">
                                 <h2 class="modal-title fs-5" id="reference-feature-create-title" data-reference-feature-create-title>افزودن ویژگی</h2><button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="بستن"></button>
                             </div>
@@ -651,7 +638,7 @@
                                 <div class="col-md-4">
                                     <label class="form-label" for="category-feature-kind">نوع ویژگی</label>
                                     <select id="category-feature-kind" class="form-select" data-feature-kind>
-                                        <option value="1">تنوع قیمتی</option><option value="2">ویژگی نمایشی</option>
+                                        <option value="">در حال دریافت انواع…</option>
                                     </select>
                                 </div>
                                 <div class="col-md-4 d-flex align-items-end">

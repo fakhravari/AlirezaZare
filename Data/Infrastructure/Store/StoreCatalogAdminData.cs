@@ -63,7 +63,7 @@ public sealed class StoreCatalogAdminData(
 
     private IQueryable<Shop.Data.Domain.Warehouse.Entities.SalesPlanReference> PurchaseLimitSalesPlans()
         => db.SalesPlanReferences.AsNoTracking().Where(plan =>
-            plan.IsActive && plan.IdStockOwnerType == 1 && db.WarehouseStockOwners.Any(link =>
+            plan.IsActive && plan.StockOwnerType.IsSalesPlan && db.WarehouseStockOwners.Any(link =>
                 link.IdSalesPlan == plan.Id &&
                 db.StoreSiteIdentities.Any(identity => identity.Id == 1 && identity.IdWarehouse == link.IdWarehouse) &&
                 db.Warehouses.Any(warehouse =>
@@ -214,7 +214,7 @@ public sealed class StoreCatalogAdminData(
         return db.StorePriceVersions
             .AsNoTracking()
             .Where(version => version.IsActive && version.SalesPlan.IsRegular &&
-                              version.SalesPlan.IdStockOwnerType == 1 &&
+                              version.SalesPlan.StockOwnerType.IsSalesPlan &&
                               version.IdVariant == null && version.IdAccessory == null)
             .OrderBy(version => version.SalesPlan.Id)
             .ThenByDescending(version => version.Id);
@@ -246,7 +246,7 @@ public sealed class StoreCatalogAdminData(
                 PriceAmount = db.StorePriceVersions
                     .AsNoTracking()
                     .Where(version => version.IdProduct == id && version.IdAccessory == link.IdAccessory &&
-                                      version.IsActive && version.SalesPlan.IsRegular && version.SalesPlan.IdStockOwnerType == 1)
+                                      version.IsActive && version.SalesPlan.IsRegular && version.SalesPlan.StockOwnerType.IsSalesPlan)
                     .OrderBy(version => version.SalesPlan.Id)
                     .Select(version => (decimal?)version.FinalPriceAmount)
                     .FirstOrDefault()
@@ -283,7 +283,7 @@ public sealed class StoreCatalogAdminData(
                 };
             }));
         await db.SaveChangesAsync(cancellationToken);
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         foreach (long planId in regularPlans
                      .Concat(offers.Select(
@@ -351,7 +351,7 @@ public sealed class StoreCatalogAdminData(
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         foreach (long planId in regularPlans)
             if (!await db.StorePriceVersions.AnyAsync(
@@ -860,7 +860,7 @@ public sealed class StoreCatalogAdminData(
         product.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
 
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         if (regularPlans.Count == 0) return Conflict(new { title = "طرح فروش عادی تعریف نشده است." });
         foreach (long planId in regularPlans)
@@ -1192,7 +1192,7 @@ public sealed class StoreCatalogAdminData(
             });
         await db.SaveChangesAsync(cancellationToken);
 
-        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.IdStockOwnerType == 1)
+        var regularPlans = await db.SalesPlanReferences.Where(x => x.IsRegular && x.StockOwnerType.IsSalesPlan)
             .Select(x => x.Id).ToListAsync(cancellationToken);
         if (regularPlans.Count == 0) return Conflict(new { title = "طرح فروش عادی تعریف نشده است." });
         foreach (long planId in regularPlans)

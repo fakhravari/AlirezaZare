@@ -17,21 +17,21 @@ public sealed class WarehouseVouchersAdminData(
     IWarehouseStockLedger stockLedger,
     System.Security.Claims.ClaimsPrincipal User) : IWarehouseVouchersAdminData
 {
-    private const int CancellableOrderStatusId = 7;
-
     public async Task<AdminOperationResult> List(long? warehouseId, string? status,
         string? q, DateOnly? from, DateOnly? to,
         int page = 1, int pageSize = AdminListQuery.DefaultPageSize, string? direction = null,
         CancellationToken cancellationToken = default)
     {
         if (!AdminListQuery.TryCreate(page, pageSize, q, out AdminPageRequest paging)
-            || status is not (null or "D" or "F") || direction is not (null or "R" or "I"))
+            || status is not (null or "D" or "F"))
             return Validation("فیلتر صفحه یا وضعیت سند معتبر نیست.");
+        short? directionMultiplier = direction is null ? null : await db.Set<WarehouseVoucherDirection>().Where(item => item.Code == direction).Select(item => (short?)item.StockMultiplier).SingleOrDefaultAsync(cancellationToken);
+        if (direction is not null && !directionMultiplier.HasValue) return Validation("جهت سند معتبر نیست.");
         if (from.HasValue && to.HasValue && from.Value > to.Value)
             return Validation("تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.");
-        bool canReceive = CanAccessDirection("R");
-        bool canIssue = CanAccessDirection("I");
-        if ((!canReceive && !canIssue) || (direction == "R" && !canReceive) || (direction == "I" && !canIssue))
+        bool canReceive = CanAccessDirection(1);
+        bool canIssue = CanAccessDirection(-1);
+        if ((!canReceive && !canIssue) || (directionMultiplier.HasValue && !CanAccessDirection(directionMultiplier.Value)))
             return Denied();
 
         long[] allowed = await AllowedWarehouseIdsAsync(cancellationToken);
@@ -43,8 +43,8 @@ public sealed class WarehouseVouchersAdminData(
             .Select(document => new { document, warehouse = document.Warehouse, type = document.VoucherType, party = document.Party, plan = document.SalesPlanReference });
 
         if (direction is not null) query = query.Where(x => x.type.Direction == direction);
-        else if (!canReceive) query = query.Where(x => x.type.Direction == "I");
-        else if (!canIssue) query = query.Where(x => x.type.Direction == "R");
+        else if (!canReceive) query = query.Where(x => x.type.DirectionReference.StockMultiplier == -1);
+        else if (!canIssue) query = query.Where(x => x.type.DirectionReference.StockMultiplier == 1);
         if (warehouseId.HasValue) query = query.Where(x => x.document.IdWarehouse == warehouseId.Value);
         else if (!User.IsInRole("system.full-access"))
             query = query.Where(x => allowed.Contains(x.document.IdWarehouse));
@@ -70,9 +70,9 @@ public sealed class WarehouseVouchersAdminData(
                     x.warehouse.Company.Name + " / " + x.warehouse.Name,
                     x.type.Name, x.type.Direction, x.type.AffectsStock, x.type.IsSystemSalesDispatch,
                     x.type.IsSystemSalesDispatch &&
-                    db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id) == db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id && order.IdStatus == CancellableOrderStatusId) &&
+                    db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id) == db.StoreCustomerOrders.Count(order => order.IdVoucher == x.document.Id && order.StatusReference.NameEn == StoreOrderStatusNames.WarehouseConfirmed) &&
                     !db.StoreCustomerOrders.Any(order => order.IdVoucher == x.document.Id && (
-                        !db.StoreOrderPayments.Any(payment => payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid && payment.Amount == order.TotalAmount && payment.PaidAtUtc != null))),
+                        !db.StoreOrderPayments.Any(payment => payment.IdOrder == order.Id && payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed && payment.Amount == order.TotalAmount && payment.PaidAtUtc != null))),
                     x.party.Name, x.plan.DisplayName, x.document.Reason, x.document.ExternalReference,
                     x.document.CustomerOrderKey)).ToListAsync(cancellationToken);
 
@@ -81,8 +81,8 @@ public sealed class WarehouseVouchersAdminData(
 
     public async Task<AdminOperationResult> Lookups(CancellationToken cancellationToken)
     {
-        bool canReceive = CanAccessDirection("R");
-        bool canIssue = CanAccessDirection("I");
+        bool canReceive = CanAccessDirection(1);
+        bool canIssue = CanAccessDirection(-1);
         if (!canReceive && !canIssue) return Denied();
         long[] allowed = await AllowedWarehouseIdsAsync(cancellationToken);
         var warehouseQuery = db.Warehouses.AsNoTracking().Where(x => x.IsActive);
@@ -97,9 +97,9 @@ public sealed class WarehouseVouchersAdminData(
             }).ToListAsync(cancellationToken);
         var types = await db.VoucherTypes.AsNoTracking().Where(x =>
                 x.IsActive && !x.IsSystemSalesDispatch &&
-                ((canReceive && x.Direction == "R") || (canIssue && x.Direction == "I")))
+                ((canReceive && x.DirectionReference.StockMultiplier == 1) || (canIssue && x.DirectionReference.StockMultiplier == -1)))
             .OrderBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.Direction, x.AffectsStock, x.IsSystemSalesDispatch })
+            .Select(x => new { x.Id, x.Name, x.Direction, x.DirectionReference.StockMultiplier, x.AffectsStock, x.IsSystemSalesDispatch })
             .ToListAsync(cancellationToken);
         var partyQuery = db.WarehouseParties.AsNoTracking().Where(x => x.IsActive);
         if (!User.IsInRole("system.full-access"))
@@ -186,7 +186,8 @@ public sealed class WarehouseVouchersAdminData(
 
         var statuses = await db.VoucherStatuses.AsNoTracking().OrderBy(x => x.Code)
             .Select(x => new { x.Code, x.NameFa, x.NameEn }).ToListAsync(cancellationToken);
-        return Success(new { warehouses, types, parties, plans, inventoryItems, ownerLinks, statuses });
+        var directions = await db.Set<WarehouseVoucherDirection>().AsNoTracking().Where(x => (canReceive && x.StockMultiplier == 1) || (canIssue && x.StockMultiplier == -1)).OrderBy(x => x.SortOrder).Select(x => new { x.Code, x.StockMultiplier }).ToListAsync(cancellationToken);
+        return Success(new { warehouses, types, parties, plans, inventoryItems, ownerLinks, statuses, directions });
     }
 
     public async Task<AdminOperationResult> Detail(decimal id, CancellationToken cancellationToken)
@@ -402,15 +403,18 @@ public sealed class WarehouseVouchersAdminData(
 
         bool salesDispatch = await db.VoucherTypes.AnyAsync(x => x.Id == document.IdVoucherType && x.IsSystemSalesDispatch, cancellationToken);
         var orders = await db.StoreCustomerOrders.FromSqlInterpolated($"SELECT * FROM [Store].[Order] WITH (UPDLOCK, HOLDLOCK) WHERE [IdVoucher] = {id}").OrderBy(x => x.Id).ToListAsync(cancellationToken);
+        int? paidOrderStatusId = null;
         if (salesDispatch)
         {
-            if (orders.Count != orders.Count(order => order.IdStatus == CancellableOrderStatusId))
-                return Conflict(new { detail = "حذف حواله فقط وقتی مجاز است که همهٔ سفارش‌های مرتبط در وضعیت ۷ باشند." });
+            int? confirmedStatusId = await db.OrderStatuses.Where(status => status.NameEn == StoreOrderStatusNames.WarehouseConfirmed).Select(status => (int?)status.Id).SingleOrDefaultAsync(cancellationToken);
+            if (orders.Any(order => order.IdStatus != confirmedStatusId))
+                return Conflict(new { detail = "حذف حواله فقط وقتی مجاز است که همهٔ سفارش‌های مرتبط در وضعیت تأیید انبار باشند." });
             decimal[] orderIds = orders.Select(order => order.Id).ToArray();
-            var payments = await db.StoreOrderPayments.Where(payment => orderIds.Contains(payment.IdOrder) && payment.IdStatus == OrderPaymentStatus.Paid && payment.PaidAtUtc != null).ToListAsync(cancellationToken);
+            var payments = await db.StoreOrderPayments.Where(payment => orderIds.Contains(payment.IdOrder) && payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed && payment.PaidAtUtc != null).ToListAsync(cancellationToken);
             if (orders.Any(order => !payments.Any(payment => payment.IdOrder == order.Id && payment.Amount == order.TotalAmount)))
                 return Conflict(new { detail = "پرداخت تأییدشده و هم‌مبلغ برای همهٔ سفارش‌های حواله لازم است." });
-            if (!await db.OrderStatuses.AnyAsync(status => status.Id == OrderPaymentStatus.Paid && status.NameEn == StoreOrderStatusNames.PaymentConfirmed, cancellationToken))
+            paidOrderStatusId = await db.OrderStatuses.Where(status => status.NameEn == StoreOrderStatusNames.PaymentConfirmed).Select(status => (int?)status.Id).SingleOrDefaultAsync(cancellationToken);
+            if (!paidOrderStatusId.HasValue)
                 return Conflict(new { detail = "وضعیت پرداخت تأییدشده معتبر نیست." });
         }
         else
@@ -424,7 +428,7 @@ public sealed class WarehouseVouchersAdminData(
         {
             string before = await WarehouseVoucherSnapshot.CaptureAsync(db, id, cancellationToken, salesDispatch ? orders.Select(order => order.Id).ToArray() : null);
             await ReverseMovementsAndClearLinesAsync(id, cancellationToken);
-            foreach (var order in orders) { order.IdVoucher = null; order.IdStatus = OrderPaymentStatus.Paid; }
+            foreach (var order in orders) { order.IdVoucher = null; order.IdStatus = paidOrderStatusId!.Value; }
             if (salesDispatch) await db.SaveChangesAsync(cancellationToken);
             db.VoucherAudits.Add(new VoucherAudit
             {
@@ -504,8 +508,8 @@ public sealed class WarehouseVouchersAdminData(
             return Denied();
 
         var selectedType = await db.VoucherTypes.AsNoTracking().Where(x => x.Id == input.VoucherTypeId)
-            .Select(x => new { x.IsSystemSalesDispatch, x.Direction }).SingleAsync(cancellationToken);
-        if (!CanAccessDirection(selectedType.Direction)) return Denied();
+            .Select(x => new { x.IsSystemSalesDispatch, x.DirectionReference.StockMultiplier }).SingleAsync(cancellationToken);
+        if (!CanAccessDirection(selectedType.StockMultiplier)) return Denied();
         if (selectedType.IsSystemSalesDispatch)
             return Validation("حوالهٔ فروش فقط از صفحهٔ صدور حوالهٔ سفارش‌ها صادر می‌شود.");
 
@@ -615,18 +619,18 @@ public sealed class WarehouseVouchersAdminData(
         await db.VoucherLines.Where(x => x.IdVoucher == voucherId).ExecuteDeleteAsync(cancellationToken);
     }
 
-    private bool CanAccessDirection(string direction)
+    private bool CanAccessDirection(short multiplier)
     {
         if (User.IsInRole("system.full-access")) return true;
-        string? feature = direction switch { "R" => "receipts", "I" => "dispatches", _ => null };
+        string? feature = multiplier switch { 1 => "receipts", -1 => "dispatches", _ => null };
         return feature is not null && User.HasClaim("admin_permission", $"Warehouse:Features:Index:{feature}");
     }
 
     private async Task<bool> CanAccessVoucherTypeAsync(long id, CancellationToken cancellationToken)
     {
-        string? direction = await db.VoucherTypes.AsNoTracking().Where(type => type.Id == id)
-            .Select(type => type.Direction).SingleOrDefaultAsync(cancellationToken);
-        return direction is not null && CanAccessDirection(direction);
+        short? multiplier = await db.VoucherTypes.AsNoTracking().Where(type => type.Id == id)
+            .Select(type => (short?)type.DirectionReference.StockMultiplier).SingleOrDefaultAsync(cancellationToken);
+        return multiplier.HasValue && CanAccessDirection(multiplier.Value);
     }
 
     private async Task<bool> CanAccessWarehouseAsync(long id, CancellationToken cancellationToken)

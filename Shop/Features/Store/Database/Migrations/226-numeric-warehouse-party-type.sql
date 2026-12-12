@@ -22,7 +22,7 @@ BEGIN TRY
         CREATE UNIQUE INDEX [UX_Warehouse_PartyType_Code] ON [Warehouse].[PartyType] ([Code]);
         ALTER TABLE [Warehouse].[Party] DROP COLUMN [PartyType];
         EXEC(N'ALTER TABLE [Warehouse].[Party] WITH CHECK ADD CONSTRAINT [FK_Warehouse_Party_PartyType] FOREIGN KEY ([IdPartyType]) REFERENCES [Warehouse].[PartyType] ([Id])');
-        EXEC(N'ALTER TABLE [Warehouse].[Party] WITH CHECK ADD CONSTRAINT [CK_Warehouse_Party_WarehouseLink] CHECK ([IdPartyType] = 3 AND [IdWarehouse] IS NOT NULL OR [IdPartyType] <> 3 AND [IdWarehouse] IS NULL');
+        EXEC(N'ALTER TABLE [Warehouse].[Party] WITH CHECK ADD CONSTRAINT [CK_Warehouse_Party_WarehouseLink] CHECK ([IdPartyType] = 3 AND [IdWarehouse] IS NOT NULL OR [IdPartyType] <> 3 AND [IdWarehouse] IS NULL)');
         INSERT INTO [Store].[SchemaMigration] ([MigrationKey]) VALUES (N'226-numeric-warehouse-party-type');
     END;
     COMMIT TRANSACTION;

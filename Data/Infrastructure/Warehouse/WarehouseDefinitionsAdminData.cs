@@ -28,7 +28,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             "voucher-types" => Success(await db.VoucherTypes.AsNoTracking().OrderBy(x => x.Name)
                 .Select(x => new
                 {
-                    x.Id, x.Name, x.Direction, x.AffectsStock, x.IsSystemSalesDispatch, x.IsActive,
+                    x.Id, x.Name, x.Direction, DirectionName = x.DirectionReference.Name, x.AffectsStock, x.IsSystemSalesDispatch, x.IsActive,
                     CanDelete = !x.IsSystemSalesDispatch && !db.Vouchers.Any(voucher => voucher.IdVoucherType == x.Id),
                     DeleteBlockReason = x.IsSystemSalesDispatch
                         ? "نوع سیستمی حوالهٔ فروش قابل حذف نیست."
@@ -329,7 +329,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             .Select(value => new { attribute = value.Parent!, value })
             .Where(attributeValue =>
                 attributeValue.attribute.IdParent == null &&
-                attributeValue.attribute.Kind == StoreCatalogFeatureKinds.PriceVariant &&
+                attributeValue.attribute.KindReference.IsPriceVariant &&
                 attributeValue.attribute.IsActive && attributeValue.value.IsActive &&
                 db.StoreCategoryCatalogFeatures.Any(link =>
                     categoryIds.Contains(link.IdCategory) && link.IdFeature == attributeValue.attribute.Id))
@@ -412,9 +412,9 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         if (section == "stock-owners")
         {
             SalesPlanReference? owner =
-                await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+                await db.SalesPlanReferences.Include(x => x.StockOwnerType).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (owner is null) return Missing();
-            if (owner.IdStockOwnerType != 2 || owner.IsRegular)
+            if (!owner.StockOwnerType.CanDeleteOwners || owner.IsRegular)
                 return Conflict(new { detail = "فقط مالک کالا قابل حذف است و طرح فروش قابل حذف نیست." });
             if (await GetUsedStockOwners().AnyAsync(x => x.Id == id, cancellationToken))
                 return Conflict(new { detail = "این مالک در انبار یا فروشگاه استفاده شده و قابل حذف نیست." });
@@ -1084,7 +1084,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             {
                 VoucherTypeInput? input = Parse<VoucherTypeInput>(payload);
                 if (input is null || string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > 150 ||
-                    input.Direction is not ("R" or "I"))
+                    !await db.Set<WarehouseVoucherDirection>().AnyAsync(direction => direction.Code == input.Direction, cancellationToken))
                     return Validation("نام و جهت سند را درست وارد کنید.");
 
                 VoucherType entity = id.HasValue
@@ -1097,7 +1097,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     return Conflict(new
                         { detail = "جهت و اثر موجودی سندی که سابقه دارد قابل تغییر نیست؛ نوع تازه تعریف کنید." });
 
-                if (entity.IsSystemSalesDispatch && (input.Direction != "I" || !input.AffectsStock))
+                if (entity.IsSystemSalesDispatch && (!input.AffectsStock || !await db.Set<WarehouseVoucherDirection>().AnyAsync(direction => direction.Code == input.Direction && direction.StockMultiplier == -1, cancellationToken)))
                     return Conflict(new { detail = "حوالهٔ سیستمی فروش باید خروجی و مؤثر بر موجودی باشد." });
 
                 entity.Name = input.Name.Trim();
@@ -1456,7 +1456,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                     .Select(value => new { value, feature = value.Parent! })
                     .AnyAsync(valueFeature =>
                             valueFeature.value.Id == item.ValueId && valueFeature.feature.Id == item.AttributeId &&
-                            valueFeature.feature.Kind == StoreCatalogFeatureKinds.PriceVariant &&
+                            valueFeature.feature.KindReference.IsPriceVariant &&
                             valueFeature.feature.IsActive && valueFeature.value.IsActive &&
                             db.StoreCategoryCatalogFeatures.Any(link =>
                                 categoryIds.Contains(link.IdCategory) && link.IdFeature == valueFeature.feature.Id),
@@ -1469,7 +1469,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         if (User.IsInRole("system.full-access")) return true;
         if (string.Equals(section, "lookups", StringComparison.OrdinalIgnoreCase))
-            return new[] { "references", "product-units", "variants", "warehouses", "stock-owners" }.Any(item =>
+            return new[] { "references", "product-units", "variants", "warehouses", "stock-owners", "voucher-types" }.Any(item =>
                 User.HasClaim("admin_permission", $"Warehouse:Features:Index:{item}"));
         string feature = string.Equals(section, "unit-groups", StringComparison.OrdinalIgnoreCase)
             ? "units"
@@ -1528,7 +1528,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
                 db.ProductVariantAttributeValues.Add(new ProductVariantAttributeValue
                     { IdProduct = variant.IdProduct, ProductVariant = variant, AttributeValue = preserved });
                 db.StoreVariantCatalogFeatureValues.Add(new StoreVariantCatalogFeatureValue
-                    { IdProductVariant = variant.Id, IdFeature = feature.Id, IdFeatureValue = selected.Id });
+                    { IdProductVariant = variant.Id, IdFeature = feature.Id, IdFeatureValue = selected.Id, Kind = feature.Kind });
                 continue;
             }
 
@@ -1563,7 +1563,7 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             db.ProductVariantAttributeValues.Add(new ProductVariantAttributeValue
                 { IdProduct = variant.IdProduct, ProductVariant = variant, AttributeValue = value });
             db.StoreVariantCatalogFeatureValues.Add(new StoreVariantCatalogFeatureValue
-                { IdProductVariant = variant.Id, IdFeature = feature.Id, IdFeatureValue = selected.Id });
+                { IdProductVariant = variant.Id, IdFeature = feature.Id, IdFeatureValue = selected.Id, Kind = feature.Kind });
         }
     }
 
@@ -1742,9 +1742,9 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
     {
         var owners = await db.SalesPlanReferences.AsNoTracking().OrderBy(x => x.DisplayName)
             .Select(x => new
-                { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IdStockOwnerType, StockOwnerTypeName = x.StockOwnerType.Name, x.IsActive, x.IsRegular })
+                { x.Id, x.StoreSalesPlanKey, x.DisplayName, x.IdStockOwnerType, StockOwnerTypeName = x.StockOwnerType.Name, x.StockOwnerType.CanDeleteOwners, x.IsActive, x.IsRegular })
             .ToListAsync(cancellationToken);
-        var usedOwnerIds = (await GetUsedStockOwners().Where(x => x.IdStockOwnerType == 2).Select(x => x.Id)
+        var usedOwnerIds = (await GetUsedStockOwners().Where(x => x.StockOwnerType.CanDeleteOwners).Select(x => x.Id)
             .ToListAsync(cancellationToken)).ToHashSet();
         var warehouseLinks = await db.WarehouseStockOwners.AsNoTracking()
             .Select(link => new { link.IdSalesPlan, link.Warehouse.Name, CompanyName = link.Warehouse.Company.Name })
@@ -1763,8 +1763,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
             owner.IdStockOwnerType,
             owner.StockOwnerTypeName,
             owner.IsActive,
-            CanDelete = owner.IdStockOwnerType == 2 && !owner.IsRegular && !usedOwnerIds.Contains(owner.Id),
-            DeleteBlockReason = owner.IdStockOwnerType != 2 || owner.IsRegular
+            CanDelete = owner.CanDeleteOwners && !owner.IsRegular && !usedOwnerIds.Contains(owner.Id),
+            DeleteBlockReason = !owner.CanDeleteOwners || owner.IsRegular
                 ?
                 "فقط مالک کالا قابل حذف است و طرح فروش قابل حذف نیست."
                 : usedOwnerIds.Contains(owner.Id)
@@ -1855,7 +1855,8 @@ public sealed class WarehouseDefinitionsAdminData(ShopDbContext db, System.Secur
         var partyTypes = await db.WarehousePartyTypes.AsNoTracking().OrderBy(type => type.SortOrder).ThenBy(type => type.Code)
             .Select(type => new { type.Code, type.Name }).ToListAsync(cancellationToken);
         var stockOwnerTypes = await db.WarehouseStockOwnerTypes.AsNoTracking().OrderBy(type => type.Id).Select(type => new { type.Id, type.Name }).ToListAsync(cancellationToken);
-        return Success(new { companies, warehouses, plans, units, products, variantProducts, partyTypes, stockOwnerTypes });
+        var voucherDirections = await db.Set<WarehouseVoucherDirection>().AsNoTracking().OrderBy(direction => direction.SortOrder).Select(direction => new { direction.Code, direction.Name }).ToListAsync(cancellationToken);
+        return Success(new { companies, warehouses, plans, units, products, variantProducts, partyTypes, stockOwnerTypes, voucherDirections });
     }
 
     private Task<bool> IsSiteWarehouseAsync(long warehouseId, CancellationToken cancellationToken)

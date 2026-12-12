@@ -25,7 +25,7 @@ public sealed class StoreVariantPricesAdminData(
         if (search.Length > 100) return Validation("عبارت جست‌وجو طولانی است.");
         if (!TryDateRange(from, to, out var start, out var end))
             return Validation("بازهٔ تاریخ معتبر نیست.");
-        var plans = db.SalesPlanReferences.AsNoTracking().Where(x => x.IdStockOwnerType == 1);
+        var plans = db.SalesPlanReferences.AsNoTracking().Where(x => x.StockOwnerType.IsSalesPlan);
         var startOffset = start.HasValue ? new DateTimeOffset(start.Value) : (DateTimeOffset?)null;
         var endOffset = end.HasValue ? new DateTimeOffset(end.Value) : (DateTimeOffset?)null;
         if (startOffset.HasValue)
@@ -65,7 +65,7 @@ public sealed class StoreVariantPricesAdminData(
         if (!CanManage()) return Denied();
 
         return Success(await db.SalesPlanReferences.AsNoTracking()
-            .Where(x => x.IdStockOwnerType == 1 && (offersOnly ? !x.IsRegular : x.IsActive))
+            .Where(x => x.StockOwnerType.IsSalesPlan && (offersOnly ? !x.IsRegular : x.IsActive))
             .OrderBy(x => x.DisplayName).ThenBy(x => x.Id)
             .Select(x => new { x.Id, x.DisplayName, x.StoreSalesPlanKey, x.IsRegular })
             .ToListAsync(cancellationToken));
@@ -135,13 +135,15 @@ public sealed class StoreVariantPricesAdminData(
             return Conflict(new { message = "این شناسه قبلاً ثبت شده است." });
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        byte? salesPlanOwnerTypeId = await db.WarehouseStockOwnerTypes.Where(type => type.IsSalesPlan).Select(type => (byte?)type.Id).SingleOrDefaultAsync(cancellationToken);
+        if (!salesPlanOwnerTypeId.HasValue) return Conflict(new { message = "نوع مالک طرح فروش در جدول مرجع تعریف نشده است." });
         var plan = new Shop.Data.Domain.Warehouse.Entities.SalesPlanReference
         {
             StoreSalesPlanKey = key,
             DisplayName = name,
             IsRegular = false,
             IsActive = false,
-            IdStockOwnerType = 1,
+            IdStockOwnerType = salesPlanOwnerTypeId.Value,
             StartsAtUtc = input.StartsAtUtc?.ToUniversalTime(),
             EndsAtUtc = input.EndsAtUtc?.ToUniversalTime(),
             Label = NormalizeLabel(input.Label),
@@ -162,7 +164,7 @@ public sealed class StoreVariantPricesAdminData(
         await transaction.CommitAsync(cancellationToken);
 
         var created = await db.SalesPlanReferences.AsNoTracking()
-            .Where(x => x.IdStockOwnerType == 1 && x.StoreSalesPlanKey == key)
+            .Where(x => x.StockOwnerType.IsSalesPlan && x.StoreSalesPlanKey == key)
             .Select(x => new { x.Id, x.StoreSalesPlanKey }).SingleAsync(cancellationToken);
 
         return Success(new { created.Id, created.StoreSalesPlanKey, message = "طرح فروش به‌صورت پیش‌نویس ساخته شد." });
@@ -176,7 +178,7 @@ public sealed class StoreVariantPricesAdminData(
         var error = ValidatePlan(input, false);
         if (error is not null) return Validation(error);
 
-        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.IdStockOwnerType == 1,
+        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.StockOwnerType.IsSalesPlan,
             cancellationToken);
         if (plan is null) return Missing();
 
@@ -193,7 +195,7 @@ public sealed class StoreVariantPricesAdminData(
     {
         if (!User.IsInRole("system.full-access")) return Denied();
 
-        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.IdStockOwnerType == 1,
+        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.StockOwnerType.IsSalesPlan,
             cancellationToken);
         if (plan is null) return Missing();
 
@@ -213,7 +215,7 @@ public sealed class StoreVariantPricesAdminData(
 
         await using var transaction =
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
-        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.IdStockOwnerType == 1,
+        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.StockOwnerType.IsSalesPlan,
             cancellationToken);
         if (plan is null) return Missing();
 
@@ -281,7 +283,7 @@ public sealed class StoreVariantPricesAdminData(
             (input.ShowCountdown && !input.EndsAtUtc.HasValue))
             return Validation("بازهٔ طرح یا برچسب نامعتبر است؛ شمارش معکوس به تاریخ پایان نیاز دارد.");
 
-        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.IdStockOwnerType == 1,
+        var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(x => x.Id == id && x.StockOwnerType.IsSalesPlan,
             cancellationToken);
         if (plan is null) return Missing();
 
@@ -321,7 +323,7 @@ public sealed class StoreVariantPricesAdminData(
             .Select(variant => new { variant, product = variant.Product })
             .SelectMany(
                 variantProduct => db.SalesPlanReferences.AsNoTracking()
-                    .Where(plan => plan.IdStockOwnerType == 1 && plan.IsActive),
+                    .Where(plan => plan.StockOwnerType.IsSalesPlan && plan.IsActive),
                 (variantProduct, plan) => new { variantProduct.variant, variantProduct.product, plan })
             .Select(variantProductPlan => new { variantProductPlan })
             .SelectMany(
@@ -412,7 +414,7 @@ public sealed class StoreVariantPricesAdminData(
         await using var transaction =
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(
-            x => x.Id == salesPlanId && x.IsActive && x.IdStockOwnerType == 1, cancellationToken);
+            x => x.Id == salesPlanId && x.IsActive && x.StockOwnerType.IsSalesPlan, cancellationToken);
         if (plan is null) return Missing(new { code = "variant-or-plan-not-found" });
 
         var variant = await db.ProductVariants.SingleOrDefaultAsync(
@@ -499,7 +501,7 @@ public sealed class StoreVariantPricesAdminData(
         var rows = db.Products
             .AsNoTracking()
             .SelectMany(
-                product => db.SalesPlanReferences.AsNoTracking().Where(plan => plan.IdStockOwnerType == 1),
+                product => db.SalesPlanReferences.AsNoTracking().Where(plan => plan.StockOwnerType.IsSalesPlan),
                 (product, plan) => new { product, plan })
             .Select(productPlan => new { productPlan })
             .SelectMany(
@@ -562,7 +564,7 @@ public sealed class StoreVariantPricesAdminData(
         await using var transaction =
             await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var plan = await db.SalesPlanReferences.SingleOrDefaultAsync(
-            x => x.Id == salesPlanId && x.IdStockOwnerType == 1 && !x.IsRegular, cancellationToken);
+            x => x.Id == salesPlanId && x.StockOwnerType.IsSalesPlan && !x.IsRegular, cancellationToken);
         var product =
             await db.Products.SingleOrDefaultAsync(x => x.Id == productId && x.IsStoreEnabled, cancellationToken);
         if (plan is null || product is null) return Missing(new { code = "product-or-plan-not-found" });
@@ -596,7 +598,7 @@ public sealed class StoreVariantPricesAdminData(
                             versionPlan.version.IdProduct == productId &&
                             versionPlan.version.IdAccessory == productAccessory.productAccessory.IdAccessory &&
                             versionPlan.version.IsActive && versionPlan.regular.IsRegular &&
-                            versionPlan.regular.IdStockOwnerType == 1)
+                            versionPlan.regular.StockOwnerType.IsSalesPlan)
                         .OrderBy(versionPlan => versionPlan.regular.Id)
                         .Select(versionPlan => (decimal?)versionPlan.version.FinalPriceAmount)
                         .FirstOrDefault()
@@ -684,7 +686,7 @@ public sealed class StoreVariantPricesAdminData(
                         versionPlan.version.IdProduct == productId &&
                         versionPlan.version.IdAccessory == productAccessory.accessory.Id &&
                         versionPlan.version.IsActive && versionPlan.regular.IsRegular &&
-                        versionPlan.regular.IdStockOwnerType == 1)
+                        versionPlan.regular.StockOwnerType.IsSalesPlan)
                     .OrderBy(versionPlan => versionPlan.regular.Id)
                     .Select(versionPlan => (decimal?)versionPlan.version.FinalPriceAmount)
                     .FirstOrDefault() ?? 0m,
@@ -839,7 +841,7 @@ public sealed class StoreVariantPricesAdminData(
             .Where(offerProductPlan =>
                 offerProductPlan.offer.IdProduct == productId &&
                 offerProductPlan.plan.Id == salesPlanId &&
-                offerProductPlan.plan.IdStockOwnerType == 1 && !offerProductPlan.plan.IsRegular &&
+                offerProductPlan.plan.StockOwnerType.IsSalesPlan && !offerProductPlan.plan.IsRegular &&
                 offerProductPlan.product.IsStoreEnabled)
             .Select(offerProductPlan => new OfferAccessoryMatch
             {

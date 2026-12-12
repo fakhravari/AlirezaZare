@@ -340,7 +340,7 @@ public sealed class AccountDataCommands(ShopDbContext db) : IAccountDataCommands
             .Where(product => productIds.Contains(product.Id) && product.IsStoreEnabled).Select(product => product.Id)
             .ToHashSetAsync(cancellationToken);
         var planIds = await db.SalesPlanReferences.AsNoTracking()
-            .Where(plan => planKeys.Contains(plan.StoreSalesPlanKey) && plan.IsActive && plan.IdStockOwnerType == 1)
+            .Where(plan => planKeys.Contains(plan.StoreSalesPlanKey) && plan.IsActive && plan.StockOwnerType.IsSalesPlan)
             .ToDictionaryAsync(
                 plan => { return plan.StoreSalesPlanKey; }, plan => { return plan.Id; },
                 cancellationToken);

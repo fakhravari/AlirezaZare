@@ -5,6 +5,7 @@ namespace Shop.Data.Domain.Store.Entities;
 
 public sealed class ProductFeedback
 {
+    public ProductFeedbackType TypeReference { get; set; } = null!;
     public decimal Id { get; set; }
     public decimal IdProduct { get; set; }
     public decimal? IdProfile { get; set; }
@@ -19,6 +20,14 @@ public sealed class ProductFeedback
     public DateTime? RepliedAtUtc { get; set; }
     public WarehouseProduct Product { get; set; } = null!;
     public AccountProfile? Profile { get; set; }
+}
+
+public sealed class ProductFeedbackType
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int MaxTextLength { get; set; }
+    public bool RequiresRating { get; set; }
 }
 
 public sealed class ProductFeedbackStatus

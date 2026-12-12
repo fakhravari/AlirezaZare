@@ -4,6 +4,7 @@ namespace Shop.Data.Domain.Warehouse.Entities;
 
 public sealed class VoucherType
 {
+    public WarehouseVoucherDirection DirectionReference { get; set; } = null!;
     public long Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Direction { get; set; } = "R";
@@ -12,6 +13,14 @@ public sealed class VoucherType
     public bool IsActive { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
+}
+
+public sealed class WarehouseVoucherDirection
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public short StockMultiplier { get; set; }
 }
 
 public sealed class WarehouseUnit

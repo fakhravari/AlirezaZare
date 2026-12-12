@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Shop.Data.Application.Store.Contracts;
 
 namespace Shop.Admin.Areas.Store.Controllers;
 
 [Area("Store")]
-public sealed class CatalogController : Controller
+public sealed class CatalogController(IStoreCatalogFeaturesAdminData featureData) : Controller
 {
     public IActionResult PurchaseLimits()
     {
@@ -51,15 +52,19 @@ public sealed class CatalogController : Controller
         return CatalogPage("attributes", "ویژگی‌های کالا", "تعریف ویژگی‌های فیلتر و مشخصات کالا.");
     }
 
-    public IActionResult PriceVariations()
+    public async Task<IActionResult> PriceVariations(CancellationToken cancellationToken)
     {
-        ViewData["CatalogFeatureKind"] = 1;
+        var kind = (await featureData.ReadKindsAsync(cancellationToken)).SingleOrDefault(item => item.IsPriceVariant);
+        if (kind is null) return Problem("نوع ویژگی تنوع قیمتی در جدول مرجع تعریف نشده است.");
+        ViewData["CatalogFeatureKind"] = (int)kind.Id;
         return CatalogPage("attributes", "تنوع قیمتی", "مدیریت مرجع ویژگی‌هایی که قیمت و موجودی مستقل دارند.");
     }
 
-    public IActionResult DisplayFeatures()
+    public async Task<IActionResult> DisplayFeatures(CancellationToken cancellationToken)
     {
-        ViewData["CatalogFeatureKind"] = 2;
+        var kind = (await featureData.ReadKindsAsync(cancellationToken)).SingleOrDefault(item => !item.IsPriceVariant);
+        if (kind is null) return Problem("نوع ویژگی نمایشی در جدول مرجع تعریف نشده است.");
+        ViewData["CatalogFeatureKind"] = (int)kind.Id;
         return CatalogPage("attributes", "ویژگی نمایشی", "مدیریت ویژگی‌های نمایشی و قابل جست‌وجوی کالا.");
     }
 

@@ -61,7 +61,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
             order.CreatedAtUtc >= start && order.CreatedAtUtc < end &&
             SalesStatuses.Contains(order.StatusReference.NameEn) &&
             !db.StoreOrderPayments.Any(payment => payment.IdOrder == order.Id &&
-                                                  payment.IdStatus == OrderPaymentStatus.Paid &&
+                                                  payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                                                   payment.Amount == order.TotalAmount), ct);
         var daily = await orders.GroupBy(x => x.CreatedAtUtc.Date).Select(group => new
         {
@@ -461,7 +461,7 @@ public sealed class StoreReportsAdminData(ShopDbContext db) : IStoreReportsAdmin
     {
         return db.StoreCustomerOrders.AsNoTracking().Where(order =>
             SalesStatuses.Contains(order.StatusReference.NameEn) && db.StoreOrderPayments.Any(payment =>
-                payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid &&
+                payment.IdOrder == order.Id && payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
                 payment.Amount == order.TotalAmount));
     }
 

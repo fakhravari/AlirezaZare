@@ -15,7 +15,7 @@ public static class CouponPaymentUsage
     public static IQueryable<StoreCustomerOrderReference> PaidOrders(ShopDbContext db)
     {
         return db.StoreCustomerOrders.Where(order => db.StoreOrderPayments.Any(payment =>
-            payment.IdOrder == order.Id && payment.IdStatus == OrderPaymentStatus.Paid &&
+            payment.IdOrder == order.Id && payment.StatusReference.NameEn == StoreOrderStatusNames.PaymentConfirmed &&
             payment.Amount == order.TotalAmount && payment.PaidAtUtc != null && payment.IdRef != null &&
             payment.IdTransaction != null));
     }

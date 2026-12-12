@@ -4,14 +4,9 @@ using System.Text.Json.Serialization;
 
 namespace Shop.Data.Domain.Store.Entities;
 
-public static class StoreCatalogFeatureKinds
-{
-    public const byte PriceVariant = 1;
-    public const byte Display = 2;
-}
-
 public sealed class StoreCatalogFeature
 {
+    public StoreCatalogFeatureKind KindReference { get; set; } = null!;
     [JsonIgnore]
     public StoreCatalogFeature? Parent { get; set; }
 
@@ -26,6 +21,16 @@ public sealed class StoreCatalogFeature
     public string? IconClass { get; set; }
     public byte Kind { get; set; }
     public bool IsActive { get; set; } = true;
+}
+
+public sealed class StoreCatalogFeatureKind
+{
+    public byte Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public bool IsPriceVariant { get; set; }
+    public int MaxFeatureNameLength { get; set; }
+    public int MaxValueNameLength { get; set; }
 }
 
 public sealed class StoreCategoryCatalogFeature
@@ -67,7 +72,7 @@ public sealed class StoreProductCatalogFeatureValue
     public decimal IdProduct { get; set; }
     public long IdFeature { get; set; }
     public long IdFeatureValue { get; set; }
-    public byte Kind { get; set; } = StoreCatalogFeatureKinds.Display;
+    public byte Kind { get; set; }
 }
 
 public sealed class StoreVariantCatalogFeatureValue
@@ -85,5 +90,5 @@ public sealed class StoreVariantCatalogFeatureValue
     public long IdProductVariant { get; set; }
     public long IdFeature { get; set; }
     public long IdFeatureValue { get; set; }
-    public byte Kind { get; set; } = StoreCatalogFeatureKinds.PriceVariant;
+    public byte Kind { get; set; }
 }

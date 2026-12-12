@@ -132,8 +132,19 @@
         const status = host.querySelector("[data-feature-manager-status]");
         status.textContent = "در حال دریافت مرجع ویژگی‌ها…";
         try {
-            const features = await ui.getJson("/api/admin/store/catalog-features");
-            for (const kind of [1, 2]) {
+            const [features, kinds] = await Promise.all([ui.getJson("/api/admin/store/catalog-features"), ui.getJson("/api/admin/store/catalog-features/kinds")]);
+            const kindsHost = host.querySelector("[data-reference-feature-kinds]");
+            if (kindsHost) {
+                kindsHost.replaceChildren();
+                for (const kind of kinds.filter(item => !host.dataset.selectedKind || String(item.id) === host.dataset.selectedKind)) {
+                    const column = document.createElement("div"), section = document.createElement("section"), heading = document.createElement("h3"), actions = document.createElement("div"), button = document.createElement("button"), list = document.createElement("div");
+                    column.className = "col-lg-12"; section.className = "border rounded p-3 h-100"; section.dataset.referenceFeatureKind = kind.id; heading.className = "h5"; heading.textContent = kind.name;
+                    actions.className = "d-flex justify-content-end mb-2"; button.className = "btn btn-outline-primary"; button.type = "button"; button.dataset.referenceFeatureOpen = kind.id; button.textContent = "افزودن ویژگی"; actions.append(button);
+                    list.className = "admin-permission-tree overflow-auto border rounded mb-3 p-2"; list.dataset.referenceFeatureList = kind.id; list.setAttribute("role", "tree"); list.setAttribute("aria-label", `درخت ${kind.name}`);
+                    section.append(heading, actions, list); column.append(section); kindsHost.append(column);
+                }
+            }
+            for (const { id: kind } of kinds) {
                 const list = host.querySelector(`[data-reference-feature-list="${kind}"]`);
                 if (!list) continue;
                 list.replaceChildren();
@@ -229,17 +240,20 @@
         filterSave.disabled = true;
         message.textContent = "در حال دریافت ویژگی‌ها...";
         try {
-            const [features, assigned] = await Promise.all([
+            const [features, assigned, kinds] = await Promise.all([
                 ui.getJson("/api/admin/store/catalog-features"),
-                ui.getJson(`/api/admin/store/catalog-features/categories/${encodeURIComponent(key)}`)
+                ui.getJson(`/api/admin/store/catalog-features/categories/${encodeURIComponent(key)}`),
+                ui.getJson("/api/admin/store/catalog-features/kinds")
             ]);
             if (request !== host.__featureRequest || form.elements.key.value !== key) return;
             const direct = previous || new Set(assigned.direct.map(String));
             const inherited = new Set(assigned.inherited.map(String));
             const groups = host.querySelector("[data-feature-groups]");
             const select = host.querySelector("[data-feature-value-owner]");
+            const kindSelect = host.querySelector("[data-feature-kind]"), selectedKind = kindSelect.value;
+            kindSelect.replaceChildren(...kinds.map(kind => new Option(kind.name, kind.id))); if (selectedKind) kindSelect.value = selectedKind;
             groups.replaceChildren(); select.replaceChildren(new Option("انتخاب ویژگی", ""));
-            for (const [kind, title] of [[1, "تنوع قیمتی"], [2, "ویژگی نمایشی"]]) {
+            for (const { id: kind, name: title } of kinds) {
                 const section = document.createElement("section"); section.className = "border rounded p-2 mb-2";
                 const heading = document.createElement("h4"); heading.className = "fs-6"; heading.textContent = title; section.append(heading);
                 const rootList = document.createElement("ul"); rootList.className = "admin-permission-list"; rootList.setAttribute("role", "tree"); section.append(rootList);

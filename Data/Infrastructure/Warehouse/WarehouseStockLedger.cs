@@ -19,7 +19,7 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
     {
         var document = await db.Vouchers.SingleOrDefaultAsync(x => x.Id == voucherId, ct) ??
                        throw new InvalidOperationException("Warehouse voucher was not found.");
-        var type = await db.VoucherTypes.AsNoTracking().SingleAsync(x => x.Id == document.IdVoucherType, ct);
+        var type = await db.VoucherTypes.AsNoTracking().Include(x => x.DirectionReference).SingleAsync(x => x.Id == document.IdVoucherType, ct);
         var previous = await db.WarehouseStockMovements.Where(x => x.IdVoucher == voucherId).ToListAsync(ct);
         var lineQuery = db.VoucherLines.Where(x => x.IdVoucher == voucherId);
         if (excludedLineIds is { Count: > 0 }) lineQuery = lineQuery.Where(x => !excludedLineIds.Contains(x.Id));
@@ -36,7 +36,7 @@ public sealed class WarehouseStockLedger(ShopDbContext db) : IWarehouseStockLedg
         if (type.AffectsStock &&
             await db.VoucherStatuses.AnyAsync(x => x.Id == document.IdVoucherStatus && x.Code == "F", ct))
         {
-            decimal direction = type.Direction switch { "R" => 1m, "I" => -1m, _ => 0m };
+            decimal direction = type.DirectionReference.StockMultiplier;
             foreach (var line in lines)
             {
                 decimal delta = line.BaseQuantity * direction;

@@ -1935,18 +1935,25 @@ public partial class ShopDbContext : DbContext
                     .HasMaxLength(80);
             });
 
+        modelBuilder.Entity<ProductFeedbackType>(entity =>
+        {
+            entity.ToTable("ProductFeedbackType", "Store");
+            entity.HasKey(e => e.Code).HasName("PK_Store_ProductFeedbackType");
+            entity.Property(e => e.Code).HasMaxLength(20);
+            entity.Property(e => e.Name).HasMaxLength(100);
+        });
+
         modelBuilder.Entity<ProductFeedback>(
             entity =>
             {
                 entity.HasKey(e => e.Id).HasName("PK_ProductFeedback");
+                entity.HasOne(e => e.TypeReference).WithMany().HasForeignKey(e => e.FeedbackType).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Store_ProductFeedback_Type");
 
                 entity.ToTable("ProductFeedback", "Store",
                     table =>
                     {
                         table.HasCheckConstraint("CK_Store_ProductFeedback_Rating",
-                            "([FeedbackType]=N'reviews' AND [Rating] IS NOT NULL AND ([Rating]>=(1) AND [Rating]<=(5)) OR [FeedbackType]=N'questions' AND [Rating] IS NULL)");
-                        table.HasCheckConstraint("CK_Store_ProductFeedback_Type",
-                            "([FeedbackType]=N'questions' OR [FeedbackType]=N'reviews')");
+                            "([Rating] IS NULL OR ([Rating]>=(1) AND [Rating]<=(5)))");
                     });
                 entity.Property(e => e.Id)
                     .HasColumnType("numeric(30,0)")
@@ -2230,15 +2237,23 @@ public partial class ShopDbContext : DbContext
                     .HasConstraintName("FK_Store_BrandEditorial_Brand");
             });
 
+        modelBuilder.Entity<StoreCatalogFeatureKind>(entity =>
+        {
+            entity.ToTable("CatalogFeatureKind", "Store");
+            entity.HasKey(e => e.Id).HasName("PK_Store_CatalogFeatureKind");
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Name).HasMaxLength(100);
+        });
+
         modelBuilder.Entity<StoreCatalogFeature>(
             entity =>
             {
                 entity.HasKey(e => e.Id).HasName("PK_CatalogFeature");
+                entity.HasOne(e => e.KindReference).WithMany().HasForeignKey(e => e.Kind).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Store_CatalogFeature_Kind");
 
                 entity.ToTable("CatalogFeature", "Store",
                     table =>
                     {
-                        table.HasCheckConstraint("CK_Store_CatalogFeature_Kind", "([Kind]=(2) OR [Kind]=(1))");
                         table.HasCheckConstraint("CK_Store_CatalogFeature_Name", "(len(ltrim(rtrim([Name])))>(0))");
                         table.HasCheckConstraint("CK_Store_CatalogFeature_HexCode",
                             "([HexCode] IS NULL OR [HexCode] like '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]')");
@@ -3040,7 +3055,6 @@ public partial class ShopDbContext : DbContext
                     table =>
                     {
                         table.UseSqlOutputClause(false);
-                        table.HasCheckConstraint("CK_Store_ProductCatalogFeatureValue_Kind", "([Kind]=(2))");
                     });
                 entity.Property(e => e.IdProduct)
                     .HasColumnType("numeric(30,0)")
@@ -3053,8 +3067,7 @@ public partial class ShopDbContext : DbContext
                     .ValueGeneratedNever();
                 entity.Property(e => e.Kind)
                     .HasColumnType("tinyint")
-                    .ValueGeneratedOnAdd()
-                    .HasDefaultValueSql("((2))");
+                    .ValueGeneratedNever();
 
                 entity.HasIndex(e => new { e.IdFeature, e.Kind })
                     .HasDatabaseName("IX_ProductCatalogFeatureValue_IdFeature_Kind");
@@ -3586,7 +3599,6 @@ public partial class ShopDbContext : DbContext
                 entity.ToTable("VariantCatalogFeatureValue", "Store",
                     table =>
                     {
-                        table.HasCheckConstraint("CK_Store_VariantCatalogFeatureValue_Kind", "([Kind]=(1))");
                         table.UseSqlOutputClause(false);
                     });
                 entity.Property(e => e.Id)
@@ -3600,8 +3612,7 @@ public partial class ShopDbContext : DbContext
                     .HasColumnType("bigint");
                 entity.Property(e => e.Kind)
                     .HasColumnType("tinyint")
-                    .ValueGeneratedOnAdd()
-                    .HasDefaultValueSql("((1))");
+                    .ValueGeneratedNever();
 
                 entity.HasIndex(e => new { e.IdFeature, e.Kind })
                     .HasDatabaseName("IX_VariantCatalogFeatureValue_IdFeature_Kind");
@@ -4339,10 +4350,19 @@ public partial class ShopDbContext : DbContext
                     .HasConstraintName("FK_Warehouse_WarehouseDocumentLine_Unit");
             });
 
+        modelBuilder.Entity<WarehouseVoucherDirection>(entity =>
+        {
+            entity.ToTable("VoucherDirection", "Warehouse");
+            entity.HasKey(e => e.Code).HasName("PK_Warehouse_VoucherDirection");
+            entity.Property(e => e.Code).HasColumnType("char(1)");
+            entity.Property(e => e.Name).HasMaxLength(100);
+        });
+
         modelBuilder.Entity<VoucherType>(
             entity =>
             {
                 entity.HasKey(e => e.Id).HasName("PK_VoucherType");
+                entity.HasOne(e => e.DirectionReference).WithMany().HasForeignKey(e => e.Direction).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Warehouse_VoucherType_Direction");
 
                 entity.ToTable("VoucherType", "Warehouse",
                     table =>
@@ -4797,6 +4817,8 @@ public partial class ShopDbContext : DbContext
                 entity.HasKey(e => e.Id).HasName("PK_StockOwnerType");
 
                 entity.ToTable("StockOwnerType", "Warehouse");
+                entity.Property(e => e.CanDeleteOwners).HasColumnType("bit");
+                entity.Property(e => e.IsSalesPlan).HasColumnType("bit");
                 entity.Property(e => e.Id)
                     .HasColumnType("tinyint")
                     .ValueGeneratedNever();

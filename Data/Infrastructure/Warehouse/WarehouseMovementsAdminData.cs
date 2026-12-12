@@ -1,5 +1,6 @@
 using Shop.Data.Application.Admin.Models;
 using Microsoft.EntityFrameworkCore;
+using Shop.Data.Domain.Warehouse.Entities;
 using System.Text.Json;
 using Shop.Data.Infrastructure.Persistence;
 using Shop.Data.Helpers;
@@ -63,8 +64,10 @@ public sealed class WarehouseMovementsAdminData(ShopDbContext db, System.Securit
         if (warehouseId is <= 0 || productId?.Any(id => { return id <= 0; }) == true ||
             (from.HasValue && to.HasValue && from > to)
             || to == DateOnly.MaxValue || salesPlan?.Length > AdminListQuery.MaximumSearchLength
-            || direction is not (null or "" or "R" or "I") || (audit && summary))
+            || (audit && summary))
             return Validation("فیلترها، بازهٔ تاریخ یا شمارهٔ صفحه معتبر نیست.");
+        if (!string.IsNullOrEmpty(direction) && !await db.Set<WarehouseVoucherDirection>().AnyAsync(item => item.Code == direction, cancellationToken))
+            return Validation("جهت سند معتبر نیست.");
 
         if (audit)
             return await GetAuditAsync(warehouseId, productId, search, salesPlan, from, to, paging, cancellationToken);

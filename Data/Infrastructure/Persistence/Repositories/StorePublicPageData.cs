@@ -210,7 +210,7 @@ public sealed class StorePublicPageData(ShopDbContext dbContext) : IStorePublicP
         long? variantId, CancellationToken cancellationToken)
     {
         long? planId = await dbContext.SalesPlanReferences.AsNoTracking()
-            .Where(plan => plan.IdStockOwnerType == 1 && plan.StoreSalesPlanKey == salesPlanKey)
+            .Where(plan => plan.StockOwnerType.IsSalesPlan && plan.StoreSalesPlanKey == salesPlanKey)
             .Select(plan => (long?)plan.Id).SingleOrDefaultAsync(cancellationToken);
         if (!planId.HasValue) return null;
         return await dbContext.StorePriceVersions.AsNoTracking()

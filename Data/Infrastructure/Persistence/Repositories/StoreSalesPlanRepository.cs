@@ -10,7 +10,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
 {
     public async Task<StoreSalesPlanSnapshot> ReadSalesPlanSnapshotAsync(CancellationToken cancellationToken)
     {
-        var planEntities = await dbContext.SalesPlanReferences.AsNoTracking().Where(x => x.IdStockOwnerType == 1)
+        var planEntities = await dbContext.SalesPlanReferences.AsNoTracking().Where(x => x.StockOwnerType.IsSalesPlan)
             .OrderByDescending(x => x.IsRegular).ThenBy(x => x.StoreSalesPlanKey).ToListAsync(cancellationToken);
         List<StoreSalesPlanRow> plans = planEntities
             .Select(x => new StoreSalesPlanRow(x.StoreSalesPlanKey, x.StoreSalesPlanKey, x.DisplayName,
@@ -82,7 +82,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             .AsNoTracking()
             .Select(offer => new { offer, variant = offer.Variant, plan = offer.SalesPlan })
             .Where(offerVariantPlan =>
-                offerVariantPlan.offer.IsEnabled && offerVariantPlan.plan.IdStockOwnerType == 1 &&
+                offerVariantPlan.offer.IsEnabled && offerVariantPlan.plan.StockOwnerType.IsSalesPlan &&
                 offerVariantPlan.variant.IsActive && offerVariantPlan.variant.Product.IsStoreEnabled &&
                 dbContext.InventoryItems.Any(inventory =>
                     inventory.IdVariant == offerVariantPlan.variant.Id && inventory.IsActive))
@@ -180,7 +180,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
                 inventoryBalancePlan.inventory.IsActive && inventoryBalancePlan.inventory.Product.IsWarehouseEnabled &&
                 inventoryBalancePlan.inventory.IdVariant.HasValue &&
                 siteWarehouseIds.Contains(inventoryBalancePlan.balance.IdWarehouse) &&
-                inventoryBalancePlan.plan.IdStockOwnerType == 1 &&
+                inventoryBalancePlan.plan.StockOwnerType.IsSalesPlan &&
                 dbContext.StoreProductVariantSalesPlanOffers.Any(offer =>
                     offer.IdVariant == inventoryBalancePlan.inventory.IdVariant &&
                     offer.IdSalesPlan == inventoryBalancePlan.plan.Id && offer.IsEnabled) &&
@@ -218,7 +218,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
             .AsNoTracking()
             .Select(offer => new { offer, plan = offer.SalesPlan })
             .Where(offerPlan =>
-                !offerPlan.offer.IsEnabled && offerPlan.plan.IdStockOwnerType == 1 &&
+                !offerPlan.offer.IsEnabled && offerPlan.plan.StockOwnerType.IsSalesPlan &&
                 eligibleVariantIds.Contains(offerPlan.offer.IdVariant))
             .Select(offerPlan => new { IdProductVariant = offerPlan.offer.IdVariant, offerPlan.plan.StoreSalesPlanKey })
             .ToListAsync(cancellationToken);
@@ -320,7 +320,7 @@ public sealed class StoreSalesPlanRepository(ShopDbContext dbContext) : IStoreSa
         if (!maxPurchaseQuantity.HasValue) return null;
 
         long? planId = await dbContext.SalesPlanReferences.AsNoTracking()
-            .Where(x => x.IdStockOwnerType == 1 && x.StoreSalesPlanKey == salesPlanId).Select(x => (long?)x.Id)
+            .Where(x => x.StockOwnerType.IsSalesPlan && x.StoreSalesPlanKey == salesPlanId).Select(x => (long?)x.Id)
             .SingleOrDefaultAsync(cancellationToken);
         if (!planId.HasValue) return null;
         var accessoryRows = await dbContext.StoreProductAccessories
