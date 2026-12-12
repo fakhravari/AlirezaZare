@@ -368,6 +368,11 @@
     ((!offer.startsAtUtc || now >= Date.parse(offer.startsAtUtc)) &&
       (!offer.endsAtUtc || now < Date.parse(offer.endsAtUtc)));
   function buildFilters() {
+    const filterLayout = window.HNCatalog?.filterLayout || {};
+    $$(".filter-group[data-filter-slug]").forEach(group => {
+      const columns = filterLayout[group.dataset.filterSlug];
+      if (columns === 1 || columns === 2) group.dataset.filterColumns = String(columns);
+    });
     Object.entries(filterConfig).forEach(([key, values]) => {
       const filterName = key === "brand" ? "برند" : "گروه محصول";
       const searchBox = ["brand", "type"].includes(key)
@@ -394,6 +399,7 @@
     if (!priceGroup) return;
     for (const [id, feature] of featureFilters) {
       const group = document.createElement("div"); group.className = "filter-group"; group.dataset.filterSlug = `feature-${id}`;
+      if (filterLayout[group.dataset.filterSlug] === 1 || filterLayout[group.dataset.filterSlug] === 2) group.dataset.filterColumns = String(filterLayout[group.dataset.filterSlug]);
       const button = document.createElement("button"); button.type = "button"; button.setAttribute("aria-expanded", "false");
       const title = document.createElement("span"); title.className = "filter-group-title";
       const featureIcon = document.createElement("i"); featureIcon.className = `bi ${feature.icon}`; featureIcon.setAttribute("aria-hidden", "true");

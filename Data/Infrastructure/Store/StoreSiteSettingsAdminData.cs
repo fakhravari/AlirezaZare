@@ -15,7 +15,7 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
             ? null
             : new StoreSiteSettingsData
             {
-                DisplayName = x.DisplayName, StoreName = x.StoreName, VisualBrandName = x.VisualBrandName,
+                DisplayName = x.DisplayName, StoreName = x.StoreName, VisualBrandName = x.VisualBrandName, FilterLayoutJson = x.FilterLayoutJson,
                 SupportPhoneDisplay = x.SupportPhoneDisplay, SupportPhoneUri = x.SupportPhoneUri,
                 WhatsAppNumber = x.WhatsAppNumber, PublicEmail = x.PublicEmail, MediaCdnBaseUrl = x.MediaCdnBaseUrl,
                 FooterDescription = x.FooterDescription, InstagramUrl = x.InstagramUrl, TelegramUrl = x.TelegramUrl,
@@ -39,6 +39,14 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<StoreFilterGroupData>> ReadFilterGroupsAsync(CancellationToken cancellationToken)
+    {
+        List<StoreFilterGroupData> groups = [new("availability", "وضعیت موجودی", 1), new("sales-plan", "طرح فروش", 1), new("brand", "برند", 2), new("product-group", "گروه محصول", 1), new("color", "رنگ", 2)];
+        var features = await db.StoreCatalogFeatures.AsNoTracking().Where(feature => feature.IdParent == null && feature.Kind == 2 && feature.IsActive).OrderBy(feature => feature.Name).Select(feature => new { feature.Id, feature.Name }).ToListAsync(cancellationToken);
+        groups.AddRange(features.Select(feature => new StoreFilterGroupData($"feature-{feature.Id}", feature.Name, 2)));
+        return groups;
+    }
+
     public async Task<StoreSettingsSaveStatus> SaveAsync(StoreSiteSettingsData model, string updatedByUserKey,
         CancellationToken cancellationToken)
     {
@@ -56,6 +64,10 @@ public sealed class StoreSiteSettingsAdminData(ShopDbContext db) : IStoreSiteSet
         settings.WhatsAppNumber = model.WhatsAppNumber;
         settings.PublicEmail = model.PublicEmail;
         settings.MediaCdnBaseUrl = model.MediaCdnBaseUrl;
+        var storedLayouts = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, int>>(settings.FilterLayoutJson) ?? new();
+        var submittedLayouts = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, int>>(model.FilterLayoutJson) ?? new();
+        foreach (var layout in submittedLayouts) storedLayouts[layout.Key] = layout.Value;
+        settings.FilterLayoutJson = System.Text.Json.JsonSerializer.Serialize(storedLayouts);
         if (settings.IdWarehouse != model.IdWarehouse) settings.IdentityUpdatedAtUtc = DateTime.UtcNow;
         settings.IdWarehouse = model.IdWarehouse;
         settings.FooterDescription = model.FooterDescription;

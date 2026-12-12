@@ -316,7 +316,7 @@
   window.HNProductUrl = productUrl;
   window.HNCatalog = Object.freeze({schemaVersion: data.schemaVersion, products: window.HNProducts,
     brands: freeze(data.brands), categories: freeze(data.categories), attributeDefinitions: freeze(attributeDefinitions),
-    catalogFeatureOptions: freeze(data.catalogFeatureOptions || []),
+    catalogFeatureOptions: freeze(data.catalogFeatureOptions || []), filterLayout: freeze(data.filterLayout || {}),
     specificationGroups: freeze(specificationGroups), specificationCategories: freeze(specificationCategories),
     specificationFeatures: freeze(specificationFeatures), collections: freeze(data.collections), homeCategoryTabs: freeze(data.homeCategoryTabs || []),
     find: (id) => byId.get(String(id)) || null, url: productUrl, searchText,

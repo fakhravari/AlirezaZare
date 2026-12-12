@@ -22,6 +22,7 @@ public sealed class StoreSiteIdentity
     public string? TelegramUrl { get; set; }
     public string? LinkedInUrl { get; set; }
     public string MediaCdnBaseUrl { get; set; } = "https://cdn.bs-shop.ir/";
+    public string FilterLayoutJson { get; set; } = "{}";
     public string? SmtpHost { get; set; }
     public int? SmtpPort { get; set; }
     public bool? SmtpEnableSsl { get; set; }

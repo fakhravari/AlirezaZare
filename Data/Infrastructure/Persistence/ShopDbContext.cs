@@ -3344,6 +3344,7 @@ public partial class ShopDbContext : DbContext
                     {
                         table.HasCheckConstraint("CK_Store_SiteSetting_DisplayName",
                             "(len(ltrim(rtrim([DisplayName])))>(0))");
+                        table.HasCheckConstraint("CK_Store_SiteSetting_FilterLayoutJson", "(isjson([FilterLayoutJson])=(1))");
                         table.HasCheckConstraint("CK_Store_SiteSetting_Singleton", "([Id]=(1))");
                         table.HasCheckConstraint("CK_Store_SiteSetting_StoreName",
                             "(len(ltrim(rtrim([StoreName])))>(0))");
@@ -3365,6 +3366,7 @@ public partial class ShopDbContext : DbContext
                     .HasMaxLength(1000)
                     .ValueGeneratedOnAdd()
                     .HasDefaultValueSql("(N'')");
+                entity.Property(e => e.FilterLayoutJson).HasColumnType("nvarchar(max)").HasDefaultValueSql("(N'{}')");
                 entity.Property(e => e.FtpHost)
                     .HasColumnType("nvarchar(255)")
                     .HasMaxLength(255);

@@ -10,6 +10,7 @@ public sealed class StoreSiteSettingsData
     public string WhatsAppNumber { get; set; } = "";
     public string PublicEmail { get; set; } = "";
     public string MediaCdnBaseUrl { get; set; } = "";
+    public string FilterLayoutJson { get; set; } = "{}";
     public string FooterDescription { get; set; } = "";
     public string? InstagramUrl { get; set; }
     public string? TelegramUrl { get; set; }

@@ -219,6 +219,8 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             specCategories.ToDictionary(x => { return x.Id; });
 
         var root = new JsonObject { ["schemaVersion"] = 2 };
+        var filterLayoutJson = await dbContext.StoreSiteIdentities.AsNoTracking().Where(setting => setting.Id == 1).Select(setting => setting.FilterLayoutJson).SingleAsync(cancellationToken);
+        root["filterLayout"] = JsonNode.Parse(filterLayoutJson) ?? new JsonObject();
         root["categoryFeatureFilterSettings"] = new JsonArray(categoryFilterSettings
             .Where(x => categoryById.ContainsKey(x.IdCategory)).Select(x => (JsonNode?)new JsonObject
             {

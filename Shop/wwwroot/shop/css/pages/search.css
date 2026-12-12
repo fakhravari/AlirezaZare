@@ -1441,7 +1441,7 @@ select {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.filter-group.open #typeFilters,
+.filter-group.open:not([data-filter-columns]) #typeFilters,
 .filter-group.open #movementFilters,
 .filter-group.open #strapFilters {
   grid-template-columns: minmax(0, 1fr);
@@ -1704,12 +1704,20 @@ select {
   flex: 1;
 }
 
-.filter-group.open #salesPlanFilters {
+.filter-group.open:not([data-filter-columns]) #salesPlanFilters {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.filter-group.open #availabilityFilters {
+.filter-group.open:not([data-filter-columns]) #availabilityFilters {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.filter-group.open[data-filter-columns="1"] .filter-options {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.filter-group.open[data-filter-columns="2"] .filter-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .filter-discount-option {
