@@ -82,6 +82,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                 FeatureId = assignmentFeatureValue.feature.Id,
                 FeatureName = assignmentFeatureValue.feature.Name,
                 FeatureIcon = assignmentFeatureValue.feature.IconClass,
+                FilterColumns = assignmentFeatureValue.feature.FilterColumns,
                 ValueId = assignmentFeatureValue.value.Id,
                 ValueName = assignmentFeatureValue.value.Name,
                 assignmentFeatureValue.value.ValueKey,
@@ -116,6 +117,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             {
                 FeatureId = featureValue.feature.Id,
                 FeatureName = featureValue.feature.Name,
+                FilterColumns = featureValue.feature.FilterColumns,
                 ValueId = featureValue.value.Id,
                 ValueName = featureValue.value.Name,
                 featureValue.value.ValueKey,
@@ -219,8 +221,6 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
             specCategories.ToDictionary(x => { return x.Id; });
 
         var root = new JsonObject { ["schemaVersion"] = 2 };
-        var filterLayoutJson = await dbContext.StoreSiteIdentities.AsNoTracking().Where(setting => setting.Id == 1).Select(setting => setting.FilterLayoutJson).SingleAsync(cancellationToken);
-        root["filterLayout"] = JsonNode.Parse(filterLayoutJson) ?? new JsonObject();
         root["categoryFeatureFilterSettings"] = new JsonArray(categoryFilterSettings
             .Where(x => categoryById.ContainsKey(x.IdCategory)).Select(x => (JsonNode?)new JsonObject
             {
@@ -232,6 +232,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
         root["catalogFeatureOptions"] = new JsonArray(catalogFeatureOptions.Select(x => (JsonNode?)new JsonObject
         {
             ["featureId"] = x.FeatureId, ["featureName"] = x.FeatureName, ["valueId"] = x.ValueId,
+            ["filterColumns"] = x.FilterColumns,
             ["valueName"] = x.ValueName, ["kind"] = x.Kind, ["valueKey"] = x.ValueKey,
             ["nameEn"] = x.NameEn, ["hexCode"] = x.HexCode
         }).ToArray());
@@ -270,6 +271,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                     ["icon"] = x.Icon ?? "",
                     ["source"] = x.SourceKey ?? "",
                     ["is_filterable"] = x.IsFilterable,
+                    ["filterColumns"] = x.FilterColumns,
                     ["is_highlight"] = x.IsHighlight
                 };
                 AddOptional(definition, "filterKey", x.FilterKey);
@@ -386,6 +388,7 @@ public sealed class StoreRuntimeDatasetRepository(ShopDbContext dbContext, IMedi
                         ["featureId"] = x.FeatureId,
                         ["featureName"] = x.FeatureName,
                         ["featureIcon"] = x.FeatureIcon,
+                        ["filterColumns"] = x.FilterColumns,
                         ["valueId"] = x.ValueId,
                         ["valueName"] = x.ValueName,
                         ["kind"] = 2,

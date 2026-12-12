@@ -70,7 +70,7 @@
     if (item.kind !== 2) continue;
     const featureId = String(item.featureId), valueId = String(item.valueId);
     if (!/^\d+$/.test(featureId) || !/^\d+$/.test(valueId) || !item.featureName || !item.valueName) continue;
-    if (!featureFilters.has(featureId)) featureFilters.set(featureId, { name: item.featureName, icon: /^bi-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.featureIcon || "") ? item.featureIcon : "bi-sliders", values: new Map(), selected: new Set() });
+    if (!featureFilters.has(featureId)) featureFilters.set(featureId, { name: item.featureName, icon: /^bi-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.featureIcon || "") ? item.featureIcon : "bi-sliders", columns: item.filterColumns, values: new Map(), selected: new Set() });
     featureFilters.get(featureId).values.set(valueId, item.valueName);
   }
   let searchRenderTimer = 0;
@@ -368,11 +368,11 @@
     ((!offer.startsAtUtc || now >= Date.parse(offer.startsAtUtc)) &&
       (!offer.endsAtUtc || now < Date.parse(offer.endsAtUtc)));
   function buildFilters() {
-    const filterLayout = window.HNCatalog?.filterLayout || {};
-    $$(".filter-group[data-filter-slug]").forEach(group => {
-      const columns = filterLayout[group.dataset.filterSlug];
-      if (columns === 1 || columns === 2) group.dataset.filterColumns = String(columns);
-    });
+    for (const [key, slug] of [["brand", "brand"], ["category", "product-group"], ["color", "color"], ["availability", "availability"], ["sales-plan", "sales-plan"]]) {
+      const columns = attributeDefinitions[key]?.filterColumns;
+      const group = document.querySelector(`.filter-group[data-filter-slug="${slug}"]`);
+      if (group && (columns === 1 || columns === 2)) group.dataset.filterColumns = String(columns);
+    }
     Object.entries(filterConfig).forEach(([key, values]) => {
       const filterName = key === "brand" ? "برند" : "گروه محصول";
       const searchBox = ["brand", "type"].includes(key)
@@ -399,7 +399,7 @@
     if (!priceGroup) return;
     for (const [id, feature] of featureFilters) {
       const group = document.createElement("div"); group.className = "filter-group"; group.dataset.filterSlug = `feature-${id}`;
-      if (filterLayout[group.dataset.filterSlug] === 1 || filterLayout[group.dataset.filterSlug] === 2) group.dataset.filterColumns = String(filterLayout[group.dataset.filterSlug]);
+      if (feature.columns === 1 || feature.columns === 2) group.dataset.filterColumns = String(feature.columns);
       const button = document.createElement("button"); button.type = "button"; button.setAttribute("aria-expanded", "false");
       const title = document.createElement("span"); title.className = "filter-group-title";
       const featureIcon = document.createElement("i"); featureIcon.className = `bi ${feature.icon}`; featureIcon.setAttribute("aria-hidden", "true");

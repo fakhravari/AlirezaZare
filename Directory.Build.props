@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT' and '$(ArtifactsPath)' == ''">
+    <ArtifactsPath>C:\AlirezaZare-build-artifacts\visual-studio</ArtifactsPath>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+  </PropertyGroup>
+</Project>

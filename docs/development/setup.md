@@ -4,6 +4,8 @@
 
 ## ساخت
 
+در ویندوز، `Directory.Build.props` خروجی پیش‌فرض Visual Studio را به `C:\AlirezaZare-build-artifacts\visual-studio` هدایت می‌کند؛ مقدار صریح `--artifacts-path` همچنان اولویت دارد.
+
 ```powershell
 dotnet restore Shop.sln --artifacts-path C:\AlirezaZare-build-artifacts\restore
 dotnet build Shop.sln --artifacts-path C:\AlirezaZare-build-artifacts\build

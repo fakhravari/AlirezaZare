@@ -2056,7 +2056,8 @@ public partial class ShopDbContext : DbContext
             {
                 entity.HasKey(e => e.Id).HasName("PK_AttributeDefinition");
 
-                entity.ToTable("AttributeDefinition", "Store");
+                entity.ToTable("AttributeDefinition", "Store", table => table.HasCheckConstraint("CK_Store_AttributeDefinition_FilterColumns", "[FilterColumns] IN (1, 2)"));
+                entity.Property(e => e.FilterColumns).HasColumnType("tinyint").HasDefaultValue((byte)2);
                 entity.Property(e => e.Id)
                     .HasColumnType("bigint")
                     .UseIdentityColumn();
@@ -2248,12 +2249,14 @@ public partial class ShopDbContext : DbContext
         modelBuilder.Entity<StoreCatalogFeature>(
             entity =>
             {
+                entity.Property(e => e.FilterColumns).HasColumnType("tinyint").HasDefaultValue((byte)2);
                 entity.HasKey(e => e.Id).HasName("PK_CatalogFeature");
                 entity.HasOne(e => e.KindReference).WithMany().HasForeignKey(e => e.Kind).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Store_CatalogFeature_Kind");
 
                 entity.ToTable("CatalogFeature", "Store",
                     table =>
                     {
+                        table.HasCheckConstraint("CK_Store_CatalogFeature_FilterColumns", "[FilterColumns] IN (1, 2)");
                         table.HasCheckConstraint("CK_Store_CatalogFeature_Name", "(len(ltrim(rtrim([Name])))>(0))");
                         table.HasCheckConstraint("CK_Store_CatalogFeature_HexCode",
                             "([HexCode] IS NULL OR [HexCode] like '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]')");
@@ -3368,7 +3371,6 @@ public partial class ShopDbContext : DbContext
                     {
                         table.HasCheckConstraint("CK_Store_SiteSetting_DisplayName",
                             "(len(ltrim(rtrim([DisplayName])))>(0))");
-                        table.HasCheckConstraint("CK_Store_SiteSetting_FilterLayoutJson", "(isjson([FilterLayoutJson])=(1))");
                         table.HasCheckConstraint("CK_Store_SiteSetting_Singleton", "([Id]=(1))");
                         table.HasCheckConstraint("CK_Store_SiteSetting_StoreName",
                             "(len(ltrim(rtrim([StoreName])))>(0))");
@@ -3391,7 +3393,6 @@ public partial class ShopDbContext : DbContext
                     .HasMaxLength(1000)
                     .ValueGeneratedOnAdd()
                     .HasDefaultValueSql("(N'')");
-                entity.Property(e => e.FilterLayoutJson).HasColumnType("nvarchar(max)").HasDefaultValueSql("(N'{}')");
                 entity.Property(e => e.FtpHost)
                     .HasColumnType("nvarchar(255)")
                     .HasMaxLength(255);

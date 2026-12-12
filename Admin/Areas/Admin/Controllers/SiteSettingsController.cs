@@ -1,6 +1,5 @@
 using Shop.Data.Application.Store.Models;
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -81,8 +80,6 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
         ViewData["SmtpPasswordStatus"] =
             string.IsNullOrEmpty(model.SmtpPassword) ? "ثبت نشده" : "ثبت شده و نمایش داده می‌شود";
         await PopulateWarehouses(cancellationToken);
-        var storedLayouts = JsonSerializer.Deserialize<Dictionary<string, int>>(settings.FilterLayoutJson) ?? new();
-        model.FilterLayouts = (await data.ReadFilterGroupsAsync(cancellationToken)).Select(group => new FilterLayoutInput { Key = group.Key, Name = group.Name, Columns = storedLayouts.GetValueOrDefault(group.Key, group.DefaultColumns) }).ToList();
 
         return View(model);
     }
@@ -91,11 +88,6 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(SiteSettingsInput model, CancellationToken cancellationToken)
     {
-        var groups = await data.ReadFilterGroupsAsync(cancellationToken);
-        var allowedKeys = groups.Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
-        if (model.FilterLayouts.Count != allowedKeys.Count || model.FilterLayouts.Select(layout => layout.Key).Distinct(StringComparer.Ordinal).Count() != allowedKeys.Count || model.FilterLayouts.Any(layout => !allowedKeys.Contains(layout.Key) || layout.Columns is not (1 or 2)))
-            ModelState.AddModelError(nameof(model.FilterLayouts), "تنظیم نمایش فیلترها معتبر نیست؛ صفحه را تازه‌سازی کنید.");
-        foreach (var layout in model.FilterLayouts) layout.Name = groups.FirstOrDefault(group => group.Key == layout.Key)?.Name ?? "فیلتر";
         ValidateHttpsUrl(model.InstagramUrl, nameof(model.InstagramUrl));
         ValidateHttpsUrl(model.TelegramUrl, nameof(model.TelegramUrl));
         ValidateHttpsUrl(model.LinkedInUrl, nameof(model.LinkedInUrl));
@@ -121,7 +113,7 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
             DisplayName = model.DisplayName, StoreName = model.StoreName, VisualBrandName = model.VisualBrandName, ProductCodePrefix = model.ProductCodePrefix,
             SupportPhoneDisplay = model.SupportPhoneDisplay, SupportPhoneUri = model.SupportPhoneUri,
             WhatsAppNumber = model.WhatsAppNumber, PublicEmail = model.PublicEmail,
-            MediaCdnBaseUrl = model.MediaCdnBaseUrl, IdWarehouse = model.IdWarehouse, FilterLayoutJson = JsonSerializer.Serialize(model.FilterLayouts.ToDictionary(layout => layout.Key, layout => layout.Columns)),
+            MediaCdnBaseUrl = model.MediaCdnBaseUrl, IdWarehouse = model.IdWarehouse,
             FooterDescription = model.FooterDescription, InstagramUrl = NormalizeOptionalUrl(model.InstagramUrl),
             TelegramUrl = NormalizeOptionalUrl(model.TelegramUrl),
             LinkedInUrl = NormalizeOptionalUrl(model.LinkedInUrl),
@@ -169,7 +161,6 @@ public sealed class SiteSettingsController(IStoreSiteSettingsAdminData data, IDa
 
 public sealed class SiteSettingsInput
 {
-    public List<FilterLayoutInput> FilterLayouts { get; set; } = [];
     [Required, StringLength(160)] public string DisplayName { get; set; } = "";
     [Required, StringLength(240)] public string StoreName { get; set; } = "";
     [Required, StringLength(160)] public string VisualBrandName { get; set; } = "";

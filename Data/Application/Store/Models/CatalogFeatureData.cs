@@ -6,6 +6,7 @@ public sealed record CatalogFeatureData(
     byte Kind,
     bool IsActive,
     string? IconClass,
+    byte FilterColumns,
     string TreePathIds,
     string TreePathNames,
     IReadOnlyList<CatalogFeatureValueData> Values,

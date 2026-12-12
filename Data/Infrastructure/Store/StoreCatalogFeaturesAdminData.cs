@@ -273,7 +273,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
         return new CatalogFeatureValueMutationResult(CatalogFeatureValueMutationStatus.Created, value.Id, value.Name);
     }
 
-    public async Task<bool> UpdateFeatureIconAsync(long featureId, string iconClass,
+    public async Task<bool> UpdateFeatureIconAsync(long featureId, string iconClass, byte filterColumns,
         CancellationToken cancellationToken)
     {
         var feature =
@@ -281,6 +281,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
                 cancellationToken);
         if (feature is null) return false;
         feature.IconClass = iconClass;
+        feature.FilterColumns = filterColumns;
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -289,7 +290,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
     {
         var features = await db.StoreCatalogFeatures.AsNoTracking().Where(x => x.IdParent == null).OrderBy(x => x.Kind)
             .ThenBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.Kind, x.IsActive, x.IconClass, x.TreePathIds, x.TreePathNames })
+            .Select(x => new { x.Id, x.Name, x.Kind, x.IsActive, x.IconClass, x.FilterColumns, x.TreePathIds, x.TreePathNames })
             .ToListAsync(cancellationToken);
         var values = await db.StoreCatalogFeatures.AsNoTracking().Where(x => x.IdParent != null).OrderBy(x => x.Name)
             .Select(x => new
@@ -315,7 +316,7 @@ public sealed class StoreCatalogFeaturesAdminData(ShopDbContext db) : IStoreCata
                 .Where(x => valueIds.Contains(x.IdFeatureValue))
                 .Select(x => x.IdFeatureValue).Distinct().ToListAsync(cancellationToken)).ToHashSet();
         return features.Select(feature => new CatalogFeatureData(feature.Id, feature.Name, feature.Kind,
-                feature.IsActive, feature.IconClass, feature.TreePathIds, feature.TreePathNames, values
+                feature.IsActive, feature.IconClass, feature.FilterColumns, feature.TreePathIds, feature.TreePathNames, values
                     .Where(value => value.IdFeature == feature.Id)
                     .Select(value => new CatalogFeatureValueData(value.Id, value.Name, value.IsActive,
                         value.TreePathIds, value.TreePathNames, value.ValueKey, value.NameEn, value.HexCode,

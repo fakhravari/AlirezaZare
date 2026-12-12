@@ -9,6 +9,7 @@ public sealed class StoreAttributeDefinition
     public string? SourceKey { get; set; }
     public string? FilterKey { get; set; }
     public bool IsFilterable { get; set; }
+    public byte FilterColumns { get; set; } = 2;
     public bool IsHighlight { get; set; }
     public bool IsActive { get; set; } = true;
 }

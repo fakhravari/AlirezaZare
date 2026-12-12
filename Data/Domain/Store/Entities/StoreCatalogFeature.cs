@@ -19,6 +19,7 @@ public sealed class StoreCatalogFeature
     public string? NameEn { get; set; }
     public string? HexCode { get; set; }
     public string? IconClass { get; set; }
+    public byte FilterColumns { get; set; } = 2;
     public byte Kind { get; set; }
     public bool IsActive { get; set; } = true;
 }

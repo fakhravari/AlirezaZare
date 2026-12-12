@@ -49,8 +49,8 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
     {
         if (!CanManageFeatures()) return Forbid();
         string iconClass = (input.IconClass ?? "").Trim();
-        if (!IsValidIconClass(iconClass)) return BadRequest(new { title = "کلاس آیکن معتبر نیست." });
-        if (!await featureData.UpdateFeatureIconAsync(id, iconClass, cancellationToken)) return NotFound();
+        if (!IsValidIconClass(iconClass) || input.FilterColumns is not (1 or 2)) return BadRequest(new { title = "آیکن یا تعداد ستون فیلتر معتبر نیست." });
+        if (!await featureData.UpdateFeatureIconAsync(id, iconClass, input.FilterColumns, cancellationToken)) return NotFound();
         return Ok(new { message = "آیکن ویژگی ذخیره شد." });
     }
 
@@ -243,7 +243,7 @@ public sealed class StoreCatalogFeaturesApiController(IStoreCatalogFeaturesAdmin
 
 public sealed record FeatureInput(string? Name, byte Kind, string? IconClass);
 
-public sealed record FeatureIconInput(string? IconClass);
+public sealed record FeatureIconInput(string? IconClass, byte FilterColumns = 2);
 
 public sealed record FeatureValueInput(string? Name, string? ValueKey, string? NameEn, string? HexCode);
 
